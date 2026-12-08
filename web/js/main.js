@@ -89,6 +89,7 @@ function render() {
   // Backdrop: Marco's scene, a ship, glints on the water and the swaying palm.
   const at = sk.lowRes ? Math.floor(t * 4) / 4 : t;  // the pixel look animates in steps
   drawBackdrop(ctx, v);
+  drawPalmHole(ctx);
   drawFlood(ctx, at);
   drawLowTide(ctx, at);
   drawShip(ctx, C);
@@ -123,8 +124,12 @@ function render() {
   drawWilson(ctx, C);
   drawCutlery(ctx, C);
   if (wet) { ctx.restore(); if (!g.ride && g.under < 0.9) { ctx.globalAlpha = 0.75; ell(ctx, g.x, SEA_Y, 8, 1.2, C.foam); ctx.globalAlpha = 1; } }
+  drawSapling(ctx, C);
+  if (W.animals.ranger.visible && !W.animals.ranger.boat) drawRanger(ctx, C, W.animals.ranger);
   drawLifeboat(ctx, C);
   drawDinghy(ctx, C);
+  const rg = W.animals.ranger; if (rg.visible && rg.boat) drawRanger(ctx, C, rg);
+  drawRangerBoat(ctx, C);
   if (sk2.visible && sk2.front) drawShark(ctx, C, sk2);   // round the front of the boat, or leaping at it
   drawSandwich(ctx, C);
   drawFloatingHat(ctx, C);

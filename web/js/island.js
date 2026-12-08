@@ -330,10 +330,10 @@ function drawSmallProps(ctx, C) {
 function drawFire(ctx, C) {
   const p = W.props.fire;
   if (p.state === 'hidden' || p.size <= 0) return;
-  const s = ease(clamp(p.size, 0, 1)), t = W.t, night = W.time === 'night';
+  const s = ease(clamp(p.size, 0, 1)) * (p.big || 1), t = W.t, night = W.time === 'night';   // big: a bonfire
   if (!INK) {
     ctx.fillStyle = rad(ctx, p.x, p.y - 2, 0, p.x, p.y - 2, (night ? 26 : 12) * s, [[0, `rgba(255,170,70,${night ? 0.5 : 0.25})`], [1, 'rgba(255,170,70,0)']]);
-    ctx.fillRect(p.x - 26, p.y - 28, 52, 40);
+    ctx.fillRect(p.x - 26 * Math.max(1, s), p.y - 28 * Math.max(1, s), 52 * Math.max(1, s), 40 * Math.max(1, s));
   }
   const stone = night ? '#5d5a66' : '#9b8f7d';
   inked(ctx, () => scaled(ctx, p.x, p.y, () => {
@@ -349,7 +349,7 @@ function drawFire(ctx, C) {
       if (!INK) { ell(ctx, x2, y2, 0.42, 0.47, '#e2c08e'); ell(ctx, x2, y2, 0.2, 0.22, '#a77a4a'); }
     }
     ell(ctx, 3.4, 0.6, 1, 0.62, stone);
-  }, 1.6));
+  }, 1.6 * (1 + ((p.big || 1) - 1) * 0.35)));
   if (INK) return;
   scaled(ctx, p.x, p.y - 0.9, () => {
     ell(ctx, 0, 0.6, 2.6 * s, 0.6, `rgba(255,${140 + Math.round(60 * Math.sin(t * 7))},40,0.8)`);

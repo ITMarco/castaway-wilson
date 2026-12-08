@@ -148,7 +148,7 @@ const W = {
   visitors: [],         // passers-by that come and go on their own (see island.js)
   // fat 0..1 (the feast), depth: how far he has waded in, under 0..1 (right under), ride: the boat he sits in
   wilson: { x: 157, y: GROUND, dir: -1, anim: 'sleep', at: 0, pose: null, from: null, blend: 1, walkPhase: 0, rig: null, fat: 0, depth: 0, under: 0, ride: null, flush: 0 },
-  palm: { shake: 0, amt: 0, sway: 0, dry: 0 },   // dry: 0 green .. 1 parched (drought)
+  palm: { shake: 0, amt: 0, sway: 0, dry: 0, fall: 0, grow: 1, gone: false },   // dry: 0 green .. 1 parched (drought); fall/grow/gone: see forester.js
   island: { damage: 0 },                          // how much of the island the sea has taken, 0..100 (as drawn)
   weather: { rain: 0, dark: 0, flash: 0, glare: 0 },        // a downpour over the whole scene, and how dark the sky is
   props: {
@@ -164,6 +164,8 @@ const W = {
     boot: { kind: 'boot', state: 'hidden', x: 0, y: 0, vx: 0, vy: 0, rot: 0 },
     book: { kind: 'book', state: 'hidden', x: 0, y: 0, vx: 0, vy: 0, rot: 0 },
     fire: { kind: 'fire', state: 'hidden', x: 0, y: GROUND, size: 0 },
+    rangerboat: { kind: 'rangerboat', state: 'hidden', x: 0, y: GROUND + 2, dir: 1, rot: 0 },
+    sapling: { kind: 'sapling', state: 'hidden', x: 0, y: 0 },
     phone: { kind: 'phone', state: 'hidden', x: 0, y: 0, vx: 0, vy: 0, rot: 0, screen: null, zoom: 0, progress: 0 },
     cig: { kind: 'cig', state: 'hidden', x: 0, y: 0, vx: 0, vy: 0, rot: 0, lit: 0 },
     // the feast
@@ -185,6 +187,8 @@ const W = {
     // water: the sea's surface where it swims (set by the move block); it is drawn only above it
     dolphin: { kind: 'dolphin', visible: false, x: 0, y: 0, dir: 1, phase: 0, state: 'free', water: null, ang: 0 },
     // pose 'stand' or 'beg' (sat up, with its own knife and fork if cutlery), eyes 'open' or 'wide'
+    // the forester: pose stand, wave, scold, plant, water, tip; carry null, 'sapling' or 'can'; boat: standing in his boat
+    ranger: { kind: 'ranger', visible: false, x: 0, y: GROUND, dir: 1, phase: 0, state: 'free', pose: 'stand', carry: null, boat: false },
     hog: { kind: 'hog', visible: false, x: 0, y: GROUND, dir: -1, phase: 0, state: 'free', pose: 'stand', cutlery: false, eyes: 'open' },
     // the air drop: an old biplane, and a shark (water: its waterline, bite 0..1 opens its jaws)
     plane: { kind: 'plane', visible: false, x: 0, y: 40, dir: 1, phase: 0, state: 'free' },
@@ -199,10 +203,10 @@ const view = { s: 1, px: 1, pw: 320, ph: 180, vw: 320, vh: 180, left: 0, right: 
 
 function art() { return ART[W.time] || ART.day; }
 // The palm sways around the point where the art's trunk was cut; angle in radians.
-function palmAngle() { return W.palm.sway * 0.035; }
+function palmAngle() { return W.palm.sway * 0.035 + (typeof palmFall === 'function' ? palmFall().ang : 0); }
 function rotAround(p, o, a) { const c = Math.cos(a), s = Math.sin(a), dx = p.x - o.x, dy = p.y - o.y; return { x: o.x + dx * c - dy * s, y: o.y + dx * s + dy * c }; }
 // Where the coconut that falls hangs in the palm.
-function palmTop() { const a = art(); return a.nut ? rotAround(a.nut, a.pivot, palmAngle()) : { x: PALM_BASE.x, y: 70 }; }
+function palmTop() { const a = art(); return a.nut ? palmXf(a.nut) : { x: PALM_BASE.x, y: 70 }; }
 // The tide follows the clock (two high tides a day, about 12 h 25 min apart); low for a third of the time.
 // ?tide=low or ?tide=high fixes it.
 function currentTide() {

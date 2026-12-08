@@ -300,7 +300,7 @@ function build(s) {
     // Ease numbers on a prop, an animal or Wilson ("what": "wilson") over "for"; anything else is set
     // at the start: { "do": "tweak", "what": "lifeboat", "sink": 1, "for": 2 }, { "what": "hog", "pose": "beg" }.
     case 'tweak': {
-      const o = s.what === 'wilson' ? g : s.what === 'ship' ? W.ship : W.props[s.what] || W.animals[s.what];
+      const o = s.what === 'wilson' ? g : s.what === 'ship' ? W.ship : s.what === 'palm' ? W.palm : W.props[s.what] || W.animals[s.what];
       const keys = Object.keys(s).filter(k => !['do', 'what', 'for'].includes(k));
       const nums = keys.filter(k => typeof s[k] === 'number');
       for (const k of keys) if (!nums.includes(k)) o[k] = s[k];

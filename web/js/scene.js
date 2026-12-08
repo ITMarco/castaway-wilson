@@ -19,7 +19,7 @@ function drawHole(ctx, C) {
 }
 function drawPalm(ctx, C) {
   drawPalmArt(ctx);
-  if (W.props.coconut.state === 'palm') { const p = palmTop(); drawCoconut(ctx, C, p.x, p.y, palmAngle(), 'coconut'); }
+  if (W.props.coconut.state === 'palm' && !W.palm.gone && (W.palm.grow ?? 1) > 0.9) { const p = palmTop(); drawCoconut(ctx, C, p.x, p.y, palmAngle(), 'coconut'); }
 }
 function drawCoconut(ctx, C, x, y, rot, kind) {
   if (kind === 'shell') {
@@ -59,6 +59,7 @@ function drawGlints(ctx, C, t, skin) {
 /* ---------------------------------------------------------- bubbles */
 function bubbleAnchor(who) {
   if (who === 'forest') { const f = W.props.forest; return { x: f.x, y: f.y - 4 * PROP_SCALE, d: 1 }; }
+  if (who === 'ranger') { const r = W.animals.ranger; return { x: r.x + (r.dir || 1) * 1, y: r.y - 40 * RANGER_K, d: r.dir || 1 }; }
   const r = W.wilson.rig; return { x: r.head.x, y: r.head.y - 4 * WILSON_SCALE, d: r.front ? 1 : r.d };
 }
 const GRAWLIX = '#@$%&!*?';
@@ -281,6 +282,15 @@ function drawParts(ctx, C, skin) {
     }
     else if (p.k === 'puff') ell(ctx, p.x, p.y, 2.2 * (1.3 - k), 1.8 * (1.3 - k), C.bubble);
     else if (p.k === 'spark') { ctx.globalAlpha = clamp(k * 1.5, 0, 1) * (0.7 + 0.3 * Math.sin(W.t * 40 + p.x)); ell(ctx, p.x, p.y, 1.2, 1.2, p.col); ell(ctx, p.x, p.y, 0.5, 0.5, '#ffffff'); ctx.globalAlpha = 1; }
+    else if (p.k === 'chip') { ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot + p.life * 12); ctx.fillStyle = W.time === 'night' ? '#9a8058' : '#e8c890'; ctx.fillRect(-0.7, -0.35, 1.4, 0.7); ctx.restore(); }
+    else if (p.k === 'signal') {
+      // a big round puff of smoke, rising and spreading, darker at its heart
+      const age = 1 - k, r = 4.5 + age * 10;
+      ctx.globalAlpha = 0.75 * Math.min(1, k * 2);
+      for (let i = 0; i < 5; i++) { const a = i / 5 * TAU + age; ell(ctx, p.x + Math.cos(a) * r * 0.45, p.y + Math.sin(a) * r * 0.3, r * 0.6, r * 0.5, i % 2 ? '#8d9096' : '#a3a6ab'); }
+      ell(ctx, p.x, p.y, r * 0.7, r * 0.55, '#6f7278'); ell(ctx, p.x - r * 0.25, p.y - r * 0.25, r * 0.3, r * 0.2, 'rgba(255,255,255,0.25)');
+      ctx.globalAlpha = 1;
+    }
     else if (p.k === 'sparkle') star(ctx, p.x, p.y, 1.6 * Math.sin(k * Math.PI), C.glint);
     else if (p.k === 'z') text(ctx, 'z', p.x, p.y, (4 + (1 - k) * 4) * K, W.time === 'night' ? C.bubble : C.ink, skin.font);
     ctx.globalAlpha = 1;

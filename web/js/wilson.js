@@ -93,6 +93,12 @@ const ANIMS = {
   phoneUp: t => ({ armR: 3.05 + 0.12 * Math.sin(t * 2.3), bendR: 0.1, wristR: 0.2 * Math.sin(t * 3), armL: 0.35, lift: 0.8 + 0.3 * Math.sin(t * 4.6), head: 0.5, lean: -0.08, eyes: 'open', mouth: 'flat' }),
   sad: t => ({ lean: 0.22 + 0.03 * Math.sin(t * 1.1), head: -0.38 + 0.03 * Math.sin(t * 1.1), armL: 0.04, armR: 0.02, bendL: 0.05, bendR: 0.05, eyes: 'sad', mouth: 'frown' }),
   sadSit: t => Object.assign({}, SIT, { lean: 0.35 + 0.04 * Math.sin(t * 1.4), armL: 0.7, armR: 0.75, bendL: 0.9, bendR: 0.9, head: -0.45, eyes: 'sad', mouth: 'frown' }),
+  // chopping with an axe (two-handed, swung back over his shoulder and into the trunk)
+  chop: t => { const c = (t % CHOP_T) / CHOP_T, k = c < 0.5 ? ease(c / 0.5) : c < 0.62 ? 1 - ease((c - 0.5) / 0.12) : 0;
+    return { gear: 'axe', armL: lerp(1.3, 4.1, k), armR: lerp(1.35, 4.05, k), bendL: lerp(0.12, 0.7, k), bendR: lerp(0.1, 0.7, k), lean: lerp(0.22, -0.15, k), legL: 0.3, legR: -0.15, kneeL: 0.2, kneeR: 0.1, head: 0.05, eyes: c > 0.5 && c < 0.7 ? 'closed' : 'open', mouth: c > 0.5 && c < 0.75 ? 'o' : 'flat' }; },
+  // smoke signals: a blanket held low over the fire, then whipped up and away
+  signal: t => { const c = (t % SIGNAL_T) / SIGNAL_T, k = c < 0.55 ? 0 : c < 0.68 ? ease((c - 0.55) / 0.13) : 1 - ease(clamp((c - 0.85) / 0.15, 0, 1));
+    return { gear: 'blanket', armL: lerp(1.75, 2.7, k), armR: lerp(1.8, 2.75, k), bendL: 0.15, bendR: 0.15, lean: lerp(0.3, -0.08, k), head: lerp(-0.1, 0.35, k), mouth: k > 0.5 ? 'o' : 'flat' }; },
   // a drag on a cigarette: hand up to the mouth, eyes shut, then a long contented breath out
   smoke: t => { const c = (t % SMOKE_T) / SMOKE_T, up = c < 0.2 ? ease(c / 0.2) : c < 0.42 ? 1 : c < 0.6 ? 1 - ease((c - 0.42) / 0.18) : 0;
     return { armL: -0.25, bendL: 0.9, armR: 0.75, bendR: 0.55, reachR: 'mouth', awayR: 1 - up, lean: -0.08 + 0.03 * Math.sin(t * 1.3), head: 0.06 + 0.12 * up + (c > 0.55 && c < 0.85 ? 0.12 : 0),
@@ -679,6 +685,8 @@ function drawWilson(ctx, C) {
     if (gear === 'bucket' && !dark) drawBucket(ctx, other, A, r.d);
     drawXf(ctx, A.hand);
     if (gear === 'flaregun' && !dark) drawFlareGun(ctx, A);
+    if (gear === 'axe' && !dark) drawAxe(ctx, other, A);
+    if (gear === 'blanket' && !dark) drawBlanket(ctx, other, A);
   });
   const leg = (l, dark) => shade(dark, () => { drawXf(ctx, l.shin); drawXf(ctx, l.thigh); drawXf(ctx, l.foot); });
   // back to front: far arm and leg, near leg, torso, tie, head, near arm

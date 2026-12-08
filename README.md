@@ -124,6 +124,8 @@ The phone (`phone`) shows a `screen` (`boot`, `nosignal`, `search`, `wifi`, `sos
 
 The cigarette (`cig`, picked up from nowhere; `tweak` `lit`) smokes while lit, the `smoke` anim draws on it and breathes out, and `cough` coughs it up; a crab with `"cig": true` has one in its mouth, and with `"puff": true` blows smoke rings.
 
+The palm can be cut down: the `chop` anim swings the axe (each stroke shakes the palm and throws chips), `tweak` `palm` `fall` (0..1) topples it into the sea, `gone` takes it away leaving the stump, and `grow` (0..1) grows it back from a sapling. The fire takes `big` for a bonfire, and the `signal` anim waves a blanket over it to send up puffs of smoke. The forester (`ranger`, poses `stand`, `walk`, `wave`, `scold`, `plant`, `water`, `tip`; `carry` a `sapling` or `can`) arrives in his boat (`rangerboat`, `dir` 1 or -1) and rides it while `boat` is set.
+
 Any `for` can be a range, `"for": [3, 6]`, and any x a stretch, `"to": { "random": [100, 190] }`: picked each time the block starts, so everyday activities never look quite the same. `drop` with `"catch": true` lands the prop in Wilson's hand. Extra anchors: `wilson.hand`, `bob` (the fishing float).
 
 `think` icons: `coconut`, `x`, `rain`, `heart`, `brokenheart`, `drumstick`, `boat`, or any short text.

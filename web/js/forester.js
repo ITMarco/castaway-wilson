@@ -1,0 +1,255 @@
+'use strict';
+/* Castaway Wilson - the palm comes down, and the forester puts it back.
+   Wilson's axe and blanket (gear), the felled palm (W.palm.fall, gone, grow: see palmAngle and
+   drawPalmArt), smoke signals, the forester (an animal, 'ranger') and his little green boat
+   (a prop, 'rangerboat'), and the sapling he plants. */
+
+const CHOP_T = 0.85, SIGNAL_T = 2.4, RANGER_K = 1.15;   // RANGER_K: the forester's size (Wilson's height)
+
+/* ------------------------------------------------------------ the palm */
+// How far the palm has keeled over (radians, to the right) and dropped (world units).
+function palmFall() { const f = ease(clamp(W.palm.fall || 0, 0, 1)); return { ang: f * f * Math.PI / 2 * 0.97, drop: f * f * f * 12 }; }
+// A point on the palm sprite as drawn now: swayed or felled about the pivot, grown from it.
+function palmXf(pt) {
+  const a = art(), g = W.palm.grow ?? 1, f = palmFall(), p = rotAround(pt, a.pivot, palmAngle());
+  return { x: a.pivot.x + (p.x - a.pivot.x) * g, y: a.pivot.y + (p.y - a.pivot.y) * g + f.drop };
+}
+// The top of the stump that is left (where the art's trunk was cut).
+function stumpTop() { const a = art(); return { x: a.pivot.x, y: a.pivot.y }; }
+
+/* ------------------------------------------------------------ Wilson's gear */
+// An axe in both hands: a long wooden haft through his fists, a steel head at the far end.
+function drawAxe(ctx, top, low) {
+  const a = top.hand.P, b = low.hand.P, S = WILSON_SCALE;
+  let vx = b.x - a.x, vy = b.y - a.y, l = Math.hypot(vx, vy);
+  if (l < 0.5) { vx = low.hand.P.x - low.elbow.x; vy = low.hand.P.y - low.elbow.y; l = Math.hypot(vx, vy) || 1; }
+  const v = { x: vx / l, y: vy / l }, grip = { x: a.x - v.x * 1.2 * S, y: a.y - v.y * 1.2 * S }, end = { x: b.x + v.x * 5.5 * S, y: b.y + v.y * 5.5 * S };
+  woodStroke(ctx, grip, end, 0.6);
+  ctx.save(); ctx.translate(end.x, end.y); ctx.rotate(Math.atan2(v.y, v.x));
+  // the head: a wedge of steel across the end of the haft, its edge facing where he swings
+  const n = W.wilson.rig.d || 1, side = (v.x * n >= 0) ? -1 : 1;
+  ctx.beginPath(); ctx.moveTo(-1 * S, -0.7 * S); ctx.lineTo(1 * S, -0.7 * S); ctx.lineTo(1.6 * S, side * 2.6 * S); ctx.quadraticCurveTo(0, side * 3.1 * S, -1.6 * S, side * 2.6 * S); ctx.closePath();
+  ctx.fillStyle = lin(ctx, 0, 0, 0, side * 3 * S, [[0, nc('#5e6870')], [0.7, nc('#aab3ba')], [1, nc('#e4e9ec')]]); ctx.fill();
+  ctx.strokeStyle = '#1a0e08'; ctx.lineWidth = 0.3; ctx.stroke();
+  ctx.fillStyle = nc('#3a3f45'); ctx.fillRect(-1 * S, -0.9 * S, 2 * S, 1.2 * S);
+  ctx.restore();
+}
+// A tartan blanket hanging from both hands (over the fire, for smoke signals).
+function drawBlanket(ctx, far, near) {
+  const a = far.hand.P, b = near.hand.P, S = WILSON_SCALE, d = W.wilson.rig.d || 1;
+  const L = 7.5 * S, sway = Math.sin(W.t * 3) * 0.6;
+  const p0 = { x: Math.min(a.x, b.x) - 0.6, y: (a.x < b.x ? a.y : b.y) }, p1 = { x: Math.max(a.x, b.x) + 0.6, y: (a.x < b.x ? b.y : a.y) };
+  if (p1.x - p0.x < 7 * S) { const m = (p0.x + p1.x) / 2; p0.x = m - 3.5 * S; p1.x = m + 3.5 * S; }
+  const body = c => { c.moveTo(p0.x, p0.y); c.lineTo(p1.x, p1.y); c.quadraticCurveTo(p1.x + sway, p1.y + L * 0.6, p1.x + sway * 1.5 + d * 0.5, p1.y + L); c.lineTo(p0.x + sway * 1.5 - d * 0.5, p0.y + L); c.quadraticCurveTo(p0.x + sway, p0.y + L * 0.5, p0.x, p0.y); c.closePath(); };
+  ctx.save();
+  ctx.beginPath(); body(ctx); ctx.fillStyle = nc('#b8322a'); ctx.fill();
+  ctx.clip();
+  ctx.globalAlpha = 0.5;
+  for (let i = 0; i < 6; i++) { const x = p0.x + (i + 0.5) * (p1.x - p0.x) / 6 + sway * 0.8; ctx.fillStyle = i % 2 ? nc('#1f3e6e') : nc('#2d5a2a'); ctx.fillRect(x - 0.6, p0.y - 2, 1.2, L + 4); }
+  for (let i = 0; i < 5; i++) { const y = p0.y + (i + 0.5) * L / 5; ctx.fillStyle = i % 2 ? nc('#1f3e6e') : nc('#e8c04a'); ctx.fillRect(p0.x - 2, y - 0.4, p1.x - p0.x + 4, 0.8); }
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = 'rgba(0,0,0,0.2)'; ctx.fillRect(p0.x - 2, p0.y + L * 0.55, p1.x - p0.x + 6, L);
+  ctx.restore();
+  ctx.beginPath(); body(ctx); ctx.strokeStyle = '#1a0e08'; ctx.lineWidth = 0.35; ctx.stroke();
+}
+
+/* ------------------------------------------------------------ the forester */
+// A forest ranger seen side on, about Wilson's size: campaign hat, khaki shirt with a badge,
+// olive trousers, boots, a big moustache. pose: stand, walk (while he moves), wave, scold,
+// plant (reaching up), water (with a watering can), tip (his hat).
+function drawRanger(ctx, C, r) {
+  const night = W.time === 'night', n = c => night ? mixHex(c, '#040818', 0.36) : c;
+  const walking = r.moving, ph = r.phase || 0, t = W.t;
+  const pose = walking ? 'walk' : r.pose || 'stand';
+  const sw = walking ? Math.sin(ph) * 0.45 : 0, bob = walking ? Math.abs(Math.cos(ph)) * 0.5 : 0;
+  const skin = n('#e6b088'), khaki = n('#c2ab6c'), olive = n('#5c6a36'), boot = n('#3b2416'), hat = n('#b4884a');
+  // arm angles (0 down, + forward), near and far
+  let near = -sw * 0.8, far = sw * 0.8, nearBend = 0.3, farBend = 0.3, head = 0;
+  if (pose === 'wave') { near = 2.9 + 0.25 * Math.sin(t * 10); nearBend = 0.3; }
+  if (pose === 'scold') { near = 1.5; nearBend = 1.0 + 0.25 * Math.sin(t * 14); far = -0.3; head = 0.05 * Math.sin(t * 7); }
+  if (pose === 'plant') { near = 2.0; far = 1.9; nearBend = 0.25; farBend = 0.25; head = 0.15; }
+  if (pose === 'water') { near = 1.45; nearBend = 0.2; far = 0.2; }
+  if (pose === 'tip') { near = 2.6; nearBend = 1.9; }
+  inked(ctx, () => scaled(ctx, r.x, r.y, () => {
+    ctx.scale(r.dir || 1, 1); ctx.translate(0, -bob);
+    const leg = (a, col) => { const k = { x: Math.sin(a) * 7.5, y: -15 + Math.cos(a) * 7.5 }, f = { x: k.x + Math.sin(a * 0.4) * 7, y: k.y + 7.2 };
+      line(ctx, 0, -15, k.x, k.y, 3.9, col); line(ctx, k.x, k.y, f.x, f.y, 3.4, col);
+      shape(ctx, boot, c => blob(c, [[f.x - 1.6, f.y - 1.4], [f.x + 1.4, f.y - 1.4], [f.x + 3, f.y - 0.2], [f.x + 3, f.y + 0.7], [f.x - 1.7, f.y + 0.7]])); };
+    const arm = (a, bend, col, front) => { const s = { x: 0.6, y: -26 }, e = { x: s.x + Math.sin(a) * 5.4, y: s.y + Math.cos(a) * 5.4 }, h = { x: e.x + Math.sin(a + bend) * 5, y: e.y + Math.cos(a + bend) * 5 };
+      line(ctx, s.x, s.y, e.x, e.y, 2.6, col); line(ctx, e.x, e.y, h.x, h.y, 2.3, col); ell(ctx, h.x, h.y, 1.3, 1.3, skin); return h; };
+    leg(-sw, dim(olive, 0.15));
+    const farHand = arm(far, farBend, dim(khaki, 0.12));
+    leg(sw, olive);
+    // body: shirt, belt, badge, pocket
+    shape(ctx, lin(ctx, -4, -28, 4, -15, [[0, lit(khaki, 0.15)], [1, dim(khaki, 0.15)]]), c => blob(c, [[-3.4, -15], [-3.8, -24], [-2.6, -28.4], [2.4, -28.4], [3.8, -25], [3.6, -15]]));
+    rect(ctx, -3.7, -16.4, 7.4, 1.5, n('#4a3020'));
+    if (!INK) { rect(ctx, 0.8, -16.2, 1.2, 1.1, '#d8b040'); star(ctx, 1.6, -23.5, 0.9, '#f0c840'); curve(ctx, 0.25, dim(khaki, 0.3), c => { c.moveTo(-2, -24); c.lineTo(-0.2, -24); c.lineTo(-0.2, -21.6); c.lineTo(-2, -21.6); }); }
+    // head: neck, face, ear, nose, moustache, eye
+    rect(ctx, -0.9, -30, 2, 2.2, skin);
+    shape(ctx, rad(ctx, 1, -33, 0.5, 0.4, -32, 4.4, [[0, lit(skin, 0.15)], [1, dim(skin, 0.12)]]), c => blob(c, [[-2.8, -30.2], [-3.2, -33.4], [-1.2, -35.6], [2.4, -35.2], [3.4, -33], [4.1, -32.2], [3.3, -31.4], [2.6, -29.6]]));
+    ell(ctx, -1.4, -32.6, 0.8, 1.1, dim(skin, 0.1));
+    if (!INK) { ell(ctx, 1.9, -33.6, 0.42, 0.42, '#1a0e08'); ell(ctx, 2.6, -31.2, 1.9, 0.75, n('#6a4428'), 0.15); ell(ctx, 4.1, -32.4, 0.9, 0.7, lit(skin, 0.05)); }
+    // the campaign hat, tipped when he tips it
+    ctx.save(); if (pose === 'tip') { ctx.translate(0, -1.2); ctx.rotate(-0.25); }
+    ell(ctx, 0.3 + head, -35.2, 6.2, 1.1, hat);
+    shape(ctx, lin(ctx, 0, -39.5, 0, -35, [[0, lit(hat, 0.2)], [1, dim(hat, 0.1)]]), c => { c.moveTo(-2.9, -35.3); c.lineTo(-2.2, -39); c.lineTo(-0.5, -38.2); c.lineTo(0.5, -39.6); c.lineTo(1.7, -38.2); c.lineTo(3.1, -39); c.lineTo(3.6, -35.3); c.closePath(); });
+    if (!INK) rect(ctx, -2.8, -36.4, 6.4, 0.9, n('#5a3a1e'));
+    ctx.restore();
+    // the near arm, and whatever he holds in it
+    const h = arm(near, nearBend, khaki);
+    if (!INK && r.carry === 'can') drawCan(ctx, h, pose === 'water');
+    if (!INK && r.carry === 'sapling') drawSaplingAt(ctx, h.x, h.y - 0.5, 0.8);
+    r.hand = { x: r.x + (r.dir || 1) * h.x * RANGER_K, y: r.y + (h.y - bob) * RANGER_K };
+  }, RANGER_K));
+}
+// The ranger's hand, in world units (set as he is drawn; a guess before then).
+function rangerHand(r) { return r.hand || { x: r.x + (r.dir || 1) * 8, y: r.y - 26 }; }
+function drawCan(ctx, h, pouring) {
+  ctx.save(); ctx.translate(h.x, h.y + 0.6); ctx.rotate(pouring ? 0.7 : 0);
+  ctx.fillStyle = lin(ctx, -2, -2, 2, 3, [[0, '#7fb24a'], [1, '#3f6a22']]); ctx.strokeStyle = '#1a0e08'; ctx.lineWidth = 0.3;
+  ctx.beginPath(); ctx.rect(-1.8, 0, 3.6, 3.4); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(1.8, 2.6); ctx.lineTo(5, -0.4); ctx.lineTo(5.4, 0); ctx.lineTo(1.8, 3.2); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.arc(0, 0, 1.6, Math.PI, 0); ctx.stroke();
+  ctx.restore();
+}
+// A little potted-out coconut palm: a brown nut with two green leaves.
+function drawSaplingAt(ctx, x, y, k) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
+  ell(ctx, 0, 0, 1.4, 1.1, nc('#7a4a22')); ell(ctx, -0.4, -0.3, 0.5, 0.35, 'rgba(255,255,255,0.25)');
+  line(ctx, 0, -0.6, 0.2, -3.2, 0.35, nc('#6b8a2a'));
+  ell(ctx, -1.2, -3.3, 1.6, 0.5, nc('#4f9a3c'), -0.5); ell(ctx, 1.5, -3.5, 1.6, 0.5, nc('#5fb04a'), 0.5);
+  ctx.restore();
+}
+function drawSapling(ctx, C) {
+  const p = W.props.sapling;
+  if (p.state === 'hidden') return;
+  drawSaplingAt(ctx, p.x, p.y, 1.4);
+}
+// His boat: a small green launch with an outboard motor and a flag with a tree on it.
+function drawRangerBoat(ctx, C) {
+  const p = W.props.rangerboat;
+  if (p.state === 'hidden') return;
+  const night = W.time === 'night', n = c => night ? mixHex(c, '#040818', 0.36) : c;
+  ctx.save(); ctx.beginPath(); ctx.rect(view.left, view.top, view.vw, SEA_Y + 0.6 - view.top); ctx.clip();
+  inked(ctx, () => scaled(ctx, p.x, p.y + Math.sin(W.t * 2.2) * 0.3, () => {
+    ctx.scale(p.dir || 1, 1);
+    const hull = n('#3f7a3a');
+    shape(ctx, lin(ctx, 0, -5, 0, 3, [[0, lit(hull, 0.2)], [0.55, hull], [1, dim(hull, 0.35)]]), c => { c.moveTo(-12, -4.4); c.lineTo(11, -4.8); c.quadraticCurveTo(14.5, -4.6, 12.5, -1); c.quadraticCurveTo(10, 2.6, 5, 3); c.lineTo(-11, 3); c.closePath(); });
+    rect(ctx, -12, -5.2, 23.5, 1, n('#f1ead8'));
+    // the outboard motor at the back
+    shape(ctx, n('#2c2f36'), c => blob(c, [[-15.6, -7.4], [-12.4, -7.6], [-12.2, -3.6], [-15.4, -3.6]]));
+    line(ctx, -14, -3.6, -14, 2.6, 0.8, n('#2c2f36'));
+    // flag on a pole at the bow, with a little tree
+    line(ctx, 9.5, -5, 9.5, -15, 0.45, n('#6b4a2a'));
+    shape(ctx, n('#f6f0e0'), c => { c.moveTo(9.7, -15); c.lineTo(15, -13.4); c.lineTo(9.7, -11.6); c.closePath(); });
+    if (!INK) { ell(ctx, 11.8, -13.6, 1, 1, n('#3f8a3a')); line(ctx, 11.8, -13, 11.8, -12.1, 0.35, n('#6b4a2a')); ell(ctx, -2, -3.6, 9, 0.5, 'rgba(255,255,255,0.25)'); }
+  }));
+  ctx.restore();
+  if (!INK) { ctx.globalAlpha = 0.7; ell(ctx, p.x, SEA_Y + 0.4, 18 * PROP_SCALE * 0.75, 1.1, C.foam); ctx.globalAlpha = 1; }
+}
+
+/* ------------------------------------------------------------ simulate */
+function updateForester(dt) {
+  const g = W.wilson, r = W.animals.ranger, b = W.props.rangerboat;
+  // chopping: every stroke the palm shakes and chips fly
+  if (g.anim === 'chop') {
+    const n = Math.floor((g.at - CHOP_T * 0.55) / CHOP_T);
+    if (n >= 0 && n !== g.chopN) {
+      g.chopN = n; W.palm.amt = 0.9;
+      const s = stumpTop(), x = s.x - (g.dir || 1) * 1.5;
+      for (let i = 0; i < 5; i++) W.parts.push({ k: 'chip', x, y: s.y - 3 + rnd() * 3, vx: -(g.dir || 1) * (10 + rnd() * 25), vy: -20 - rnd() * 25, g: G * 0.5, life: 1, max: 1, rot: rnd() * 6 });
+    }
+  } else g.chopN = -1;
+  // smoke signals: each time he whips the blanket away, a big puff goes up
+  if (g.anim === 'signal') {
+    const n = Math.floor((g.at - SIGNAL_T * 0.6) / SIGNAL_T), f = W.props.fire;
+    if (n >= 0 && n !== g.signalN && f.state !== 'hidden') { g.signalN = n; W.parts.push({ k: 'signal', x: f.x, y: f.y - 8 - 5 * (f.big || 1), vx: 1.5, vy: -11, g: 0, life: 6, max: 6 }); }
+  } else g.signalN = -1;
+  // the forester stands in his boat, and walks when he is moved
+  if (r.visible) {
+    if (r.boat && b.state !== 'hidden') { r.x = b.x + (b.dir || 1) * 3; r.y = b.y - 1; }
+    const moved = Math.abs(r.x - (r.lastX ?? r.x));
+    r.moving = !r.boat && moved > 0.001; r.phase = (r.phase || 0) + (r.moving ? moved * 0.45 : 0); r.lastX = r.x;
+    if (r.pose === 'water' && r.carry === 'can' && rnd() < dt * 25) {
+      const h = rangerHand(r), d = r.dir || 1;
+      W.parts.push({ k: 'pour', x: h.x + d * 6, y: h.y - 1, vx: d * 2, vy: 18, g: 80, life: 1, max: 1, floor: stumpTop().y + 1 });
+    }
+  }
+}
+
+/* ------------------------------------------------------------ where the palm stood */
+// The painting behind the palm was only roughly filled in (the palm always covered it). With the
+// palm down, the hole is painted over once per scene: each row blends the sky, sea or sand found
+// well to the left and right of the palm across the gap, a little texture is added, and it is
+// softened. Drawn over the backdrop whenever the palm is not standing where it was.
+const palmHoles = {};
+function palmHole() {
+  const a = art(), key = W.time;
+  if (palmHoles[key] !== undefined) return palmHoles[key];
+  const im = a.backdropImg, sp = a.palm.img;
+  if (!im.complete || !im.naturalWidth || !sp.complete || !sp.naturalWidth) return null;
+  const p = a.palm, M = 70, x0 = Math.max(0, p.x - M), y0 = Math.max(0, p.y), x1 = Math.min(a.size[0], p.x + p.w + M), y1 = Math.min(a.size[1], p.y + p.h);
+  const w = x1 - x0, h = y1 - y0;
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d', { willReadFrequently: true });
+  g.drawImage(im, x0, y0, w, h, 0, 0, w, h);
+  const img = g.getImageData(0, 0, w, h), d = img.data;
+  // the mask: where the palm sprite has paint (grown a few pixels), above its pivot
+  const mc = document.createElement('canvas'); mc.width = w; mc.height = h;
+  const mg = mc.getContext('2d', { willReadFrequently: true }); mg.drawImage(sp, p.x - x0, p.y - y0, p.w, p.h);
+  const ma = mg.getImageData(0, 0, w, h).data, mask = new Uint8Array(w * h), G = 7;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (ma[(y * w + x) * 4 + 3] > 2) {
+    for (let dy = -G; dy <= G; dy++) for (let dx = -G; dx <= G; dx++) { const yy = y + dy, xx = x + dx; if (yy >= 0 && yy < h && xx >= 0 && xx < w) mask[yy * w + xx] = 1; }
+  }
+  const pyCut = p.py - y0;   // below the pivot the trunk foot stays: it is the stump
+  for (let y = Math.max(0, pyCut - 2); y < h; y++) for (let x = 0; x < w; x++) mask[y * w + x] = 0;
+  const avg = (y, xa, xb) => { let r = 0, gg = 0, b = 0, n = 0;
+    for (let yy = Math.max(0, y - 3); yy <= Math.min(h - 1, y + 3); yy++) for (let x = Math.max(0, xa); x < Math.min(w, xb); x++) { const i = yy * w + x; if (mask[i]) continue; r += d[i * 4]; gg += d[i * 4 + 1]; b += d[i * 4 + 2]; n++; }
+    return n ? [r / n, gg / n, b / n] : null; };
+  // per row: carry on the painting from the left across the gap (so the sky keeps its gradient and
+  // the sea its waves), fading into what is on the right of the gap towards its far end
+  for (let y = 0; y < h; y++) {
+    let first = -1, last = -1;
+    for (let x = 0; x < w; x++) if (mask[y * w + x]) { if (first < 0) first = x; last = x; }
+    if (first < 0) continue;
+    const span = last - first + 1, S = span + 6;
+    if (y + y0 < a.horizon - 3) {
+      // the sky: a smooth blend of what lies well to each side (copying would smear the clouds)
+      const L = avg(y, first - 40, first - 4) || avg(y, last + 4, last + 40), R = avg(y, last + 4, last + 40) || L;
+      if (!L) continue;
+      for (let x = first; x <= last; x++) {
+        const i = y * w + x; if (!mask[i]) continue;
+        const u = (x - first) / Math.max(1, span - 1), nz = (seeded(x * 7 + y * 13) - 0.5) * 4;
+        for (let ch = 0; ch < 3; ch++) d[i * 4 + ch] = L[ch] * (1 - u) + R[ch] * u + nz;
+      }
+      continue;
+    }
+    const fromL = [], fromR = [];
+    for (let x = first; x <= last; x++) {
+      let a = x - S; while (a < 0) a += 9; let b = x + S; while (b >= w) b -= 9;
+      fromL.push(y * w + a); fromR.push(y * w + b);
+    }
+    for (let x = first; x <= last; x++) {
+      const i = y * w + x; if (!mask[i]) continue;
+      const k = x - first, u = ease(clamp(k / span, 0, 1)), a = fromL[k], b = fromR[k];
+      for (let ch = 0; ch < 3; ch++) d[i * 4 + ch] = d[a * 4 + ch] * (1 - u) + d[b * 4 + ch] * u;
+    }
+  }
+  // soften the filled part (a few box blur passes inside the mask)
+  for (let pass = 0; pass < 2; pass++) {
+    const src = new Uint8ClampedArray(d);
+    for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+      const i = y * w + x; if (!mask[i]) continue;
+      for (let ch = 0; ch < 3; ch++) { let s = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) s += src[((y + dy) * w + x + dx) * 4 + ch]; d[i * 4 + ch] = s / 9; }
+    }
+  }
+  g.putImageData(img, 0, 0);
+  const o = a.toWorld(x0, y0);
+  return (palmHoles[key] = { c, x: o.x, y: o.y, w: w / a.k, h: h / a.k });
+}
+function drawPalmHole(ctx) {
+  const pm = W.palm;
+  if (!((pm.fall || 0) > 0.001 || pm.gone || (pm.grow ?? 1) < 0.999)) return;
+  const hole = palmHole(); if (!hole) return;
+  ctx.drawImage(hole.c, hole.x, hole.y, hole.w, hole.h);
+}
