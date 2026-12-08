@@ -55,26 +55,31 @@ function drawCoconut(ctx, C, x, y, rot, kind) {
 }
 // Forest: a real volleyball (three groups of stitched panels), a face painted on in red,
 // and a tuft of beach grass stuck in the top seam for hair.
-const FOREST_HAIR = Array.from({ length: 9 }, (_, i) => {
+const FOREST_HAIR = Array.from({ length: 13 }, (_, i) => {
   const w = Math.abs(Math.sin(i * 78.233) * 43758.5453 % 1);
-  return { a: -2.35 + i * 0.19 + w * 0.08, len: 2.2 + w * 2.2, bend: (w - 0.5) * 1.6, col: ['#8fa83d', '#c2b257', '#6e8a2e'][i % 3] };
+  return { a: -2.3 + i * 0.11 + w * 0.05, len: 1.6 + w * 2.0, bend: (w - 0.5) * 1.6 + (i - 6) * 0.3, col: ['#a5c04a', '#d4c26a', '#7fa03a', '#b9b45a'][i % 4] };
 });
 function drawForest(ctx, C) {
   const f = W.props.forest, R = 3.4, t = W.t;
-  inked(ctx, () => scaled(ctx, f.x, f.y, () => {
+  // The grass is drawn first with its own thin dark edge: a full outline would turn the blades black.
+  scaled(ctx, f.x, f.y, () => {
     ctx.rotate(f.rot || 0);
     FOREST_HAIR.forEach((h, i) => {
       const ca = Math.cos(h.a), sa = Math.sin(h.a), sway = Math.sin(t * 1.7 + i) * 0.15;
       const o = { x: ca * (R - 0.6), y: sa * (R - 0.6) };
       const tip = { x: ca * (R + h.len) + h.bend + sway, y: sa * (R + h.len) + Math.abs(h.bend) * 0.4 };
-      const nx = -sa * 0.22, ny = ca * 0.22;
+      const nx = -sa * 0.55, ny = ca * 0.55;
       shape(ctx, h.col, c => {
         c.moveTo(o.x + nx, o.y + ny);
         c.quadraticCurveTo((o.x + tip.x) / 2 + h.bend * 0.4, (o.y + tip.y) / 2, tip.x, tip.y);
         c.quadraticCurveTo((o.x + tip.x) / 2 + h.bend * 0.4, (o.y + tip.y) / 2, o.x - nx, o.y - ny);
         c.closePath();
       });
+      ctx.strokeStyle = '#3b4d1c'; ctx.lineWidth = 0.14; ctx.stroke();
     });
+  });
+  inked(ctx, () => scaled(ctx, f.x, f.y, () => {
+    ctx.rotate(f.rot || 0);
     ell(ctx, 0, 0, R, R, C.ball);
     if (INK) return;
     ctx.save();
