@@ -19,10 +19,14 @@ const PALM_BASE = { x: 171, y: GROUND };       // set from the art: where the tr
 // Wilson and the props are drawn this much larger than the original rig, to suit the painted island.
 const WILSON_SCALE = 1.6, PROP_SCALE = 1.5;
 
-// The world rectangle that is always visible: y from VIEW_TOP down VIEW_H units, at least VIEW_MIN_W wide.
-const VIEW_TOP = 22, VIEW_H = 138, VIEW_MIN_W = 180;
-
 const params = new URLSearchParams(location.search);
+
+// How close the island is. 1 fills the screen with it; smaller sets it further out to sea,
+// with more water in front and more sky above. Everything (palm, Wilson, props) scales with it.
+// Dev aid: ?zoom=0.8 tries another value.
+const SCENE_SCALE = clamp(Number(params.get('zoom')) || 0.66, 0.4, 1.2);
+// The world rectangle that is always visible: VIEW_H units high around VIEW_MID, at least VIEW_MIN_W wide.
+const VIEW_MID = 93, VIEW_H = 138 / SCENE_SCALE, VIEW_MIN_W = 180 / SCENE_SCALE;
 const SCR = params.has('scr');            // started by the .scr host: no UI, any input exits
 const PREVIEW = params.has('preview');    // tiny Control Panel preview window
 const store = {
@@ -40,9 +44,9 @@ const SPEED = clamp(Number(params.get('speed')) || 1, 0.25, 8); // dev aid: ?spe
 // Time of day: auto follows the clock (night from 19:00 to 7:00), or force day or night.
 const TIME_OPTIONS = ['auto', 'day', 'night'];
 let timeMode = pick('time', TIME_OPTIONS, 'auto');
-// Wilson's look: classic (glasses and tie), goofy (wild hair, burlap vest, denim shorts) or mix (picked per episode).
+// Wilson's look: goofy (Marco's character sheet: wild hair, burlap vest, denim shorts), classic (glasses and tie) or mix.
 const LOOK_OPTIONS = ['classic', 'goofy', 'mix'];
-let lookMode = pick('look', LOOK_OPTIONS, 'classic');
+let lookMode = pick('look', LOOK_OPTIONS, 'goofy');
 
 /* ------------------------------------------------------------ primitives */
 // Cartoon outlines: drawing code runs twice through inked(). The first pass has INK set and every
@@ -99,6 +103,15 @@ function castawayArt(data) {
     const a = data[id]; ART[id] = a;
     const load = src => { const im = new Image(); im.src = src; return im; };
     a.backdropImg = load(a.backdrop);
+    // The colour at the very top of the sky, for the sky above the painting when zoomed out.
+    a.skyTop = null;
+    a.backdropImg.onload = () => {
+      const c = document.createElement('canvas'); c.width = 64; c.height = 4;
+      const x = c.getContext('2d'); x.drawImage(a.backdropImg, 0, 0, a.size[0], 6, 0, 0, 64, 4);
+      const d = x.getImageData(0, 0, 64, 4).data; let r = 0, g = 0, b = 0;
+      for (let i = 0; i < d.length; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2]; }
+      const n = d.length / 4; a.skyTop = [r / n | 0, g / n | 0, b / n | 0];
+    };
     a.palm.img = load(a.palm.src);
     if (a.coconut) a.coconut.img = load(a.coconut.src);
     // Image pixels -> world units.
@@ -110,6 +123,20 @@ function castawayArt(data) {
     if (a.coconut) a.nut = a.toWorld(a.coconut.px, a.coconut.py);
     if (a.moonX !== undefined) a.moonX = a.toWorld(a.moonX, 0).x;
   }
+}
+
+// ...and castawayCharacter() with Wilson's body parts, cut from Marco's character sheet.
+// Each part has its size, named anchor points (in sprite pixels) and its image.
+let CHAR = null;
+function castawayCharacter(data) {
+  CHAR = data;
+  for (const id in data) {
+    const part = data[id];
+    if (!part || !part.src) continue;
+    part.img = new Image(); part.img.src = part.src;
+  }
+  // Sprite pixels -> world units: the leg's hip-to-foot length is Wilson's leg length.
+  const l = data.leg; CHAR.u = 10 * WILSON_SCALE / Math.hypot(l.foot[0] - l.hip[0], l.foot[1] - l.hip[1]);
 }
 
 /* ----------------------------------------------------------------- world */

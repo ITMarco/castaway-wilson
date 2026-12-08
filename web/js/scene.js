@@ -53,17 +53,57 @@ function drawCoconut(ctx, C, x, y, rot, kind) {
     for (let i = 0; i < 3; i++) { const a = rot + i * TAU / 3; ell(ctx, Math.cos(a) * 1.1, Math.sin(a) * 1.1 - 0.3, 0.45, 0.45, C.coconutDark); }
   }));
 }
+// Forest: a real volleyball (three groups of stitched panels), a face painted on in red,
+// and a tuft of beach grass stuck in the top seam for hair.
+const FOREST_HAIR = Array.from({ length: 9 }, (_, i) => {
+  const w = Math.abs(Math.sin(i * 78.233) * 43758.5453 % 1);
+  return { a: -2.35 + i * 0.19 + w * 0.08, len: 2.2 + w * 2.2, bend: (w - 0.5) * 1.6, col: ['#8fa83d', '#c2b257', '#6e8a2e'][i % 3] };
+});
 function drawForest(ctx, C) {
-  const f = W.props.forest;
+  const f = W.props.forest, R = 3.4, t = W.t;
   inked(ctx, () => scaled(ctx, f.x, f.y, () => {
-    ell(ctx, 0, 0, 3.4, 3.4, C.ball);
+    ctx.rotate(f.rot || 0);
+    FOREST_HAIR.forEach((h, i) => {
+      const ca = Math.cos(h.a), sa = Math.sin(h.a), sway = Math.sin(t * 1.7 + i) * 0.15;
+      const o = { x: ca * (R - 0.6), y: sa * (R - 0.6) };
+      const tip = { x: ca * (R + h.len) + h.bend + sway, y: sa * (R + h.len) + Math.abs(h.bend) * 0.4 };
+      const nx = -sa * 0.22, ny = ca * 0.22;
+      shape(ctx, h.col, c => {
+        c.moveTo(o.x + nx, o.y + ny);
+        c.quadraticCurveTo((o.x + tip.x) / 2 + h.bend * 0.4, (o.y + tip.y) / 2, tip.x, tip.y);
+        c.quadraticCurveTo((o.x + tip.x) / 2 + h.bend * 0.4, (o.y + tip.y) / 2, o.x - nx, o.y - ny);
+        c.closePath();
+      });
+    });
+    ell(ctx, 0, 0, R, R, C.ball);
     if (INK) return;
-    curve(ctx, 0.45, C.ballSeam, c => c.arc(-3.2, -1, 3.4, -0.9, 0.9));
-    curve(ctx, 0.45, C.ballSeam, c => c.arc(2.5, 3.6, 3.6, 3.6, 5.0));
-    // Forest's doodled face: two dots and a hopeful line.
-    ell(ctx, -1.1, -0.6, 0.45, 0.55, C.ink); ell(ctx, 1.1, -0.6, 0.45, 0.55, C.ink);
-    line(ctx, -0.9, 1.3, 0.9, 1.3, 0.45, C.ink);
-    ell(ctx, -1.4, -1.9, 1.1, 0.6, 'rgba(255,255,255,0.8)');
+    ctx.save();
+    ctx.beginPath(); ctx.arc(0, 0, R, 0, TAU); ctx.clip();
+    // Panels: a slightly warmer middle strip in each group, then the seams.
+    const seams = [[-6.2, -1.6, 4.3, 5.4], [5.6, -4.2, 4.1, 5.2], [0.8, 7.2, 4.7, 5.8]];
+    seams.forEach(([cx, cy, r1, r2], k) => {
+      ctx.fillStyle = k === 1 ? 'rgba(230,214,170,0.35)' : 'rgba(255,255,255,0.25)';
+      ctx.beginPath(); ctx.arc(cx, cy, r2, 0, TAU); ctx.arc(cx, cy, r1, 0, TAU, true); ctx.fill();
+      for (const r of [r1, r2]) { ctx.strokeStyle = C.ballSeam; ctx.lineWidth = 0.2; ctx.beginPath(); ctx.arc(cx, cy, r, 0, TAU); ctx.stroke(); }
+    });
+    // Round shading: lit from the top left.
+    const gr = ctx.createRadialGradient(-1.3, -1.5, 0.4, 0, 0, R * 1.05);
+    gr.addColorStop(0, 'rgba(255,255,255,0.45)'); gr.addColorStop(0.55, 'rgba(255,255,255,0)'); gr.addColorStop(1, 'rgba(70,50,40,0.38)');
+    ctx.fillStyle = gr; ctx.fillRect(-R, -R, 2 * R, 2 * R);
+    ctx.restore();
+    // The painted face: brushy red strokes, a little uneven, like it was done with a finger.
+    const paint = C.paint, dab = (x, y, rx, ry, rot) => { ell(ctx, x, y, rx, ry, paint, rot); };
+    ctx.globalAlpha = 0.9;
+    dab(-1.15, -0.55, 0.36, 0.62, 0.15); dab(-1.05, -0.35, 0.3, 0.42, 0.3);
+    dab(1.1, -0.7, 0.36, 0.64, -0.1); dab(1.2, -0.5, 0.28, 0.42, 0.2);
+    ctx.lineCap = 'round'; ctx.strokeStyle = paint;
+    ctx.lineWidth = 0.32; ctx.beginPath(); ctx.moveTo(-1.65, -1.55); ctx.quadraticCurveTo(-1.1, -1.95, -0.55, -1.6); ctx.stroke();  // one eyebrow up
+    ctx.lineWidth = 0.28; ctx.beginPath(); ctx.moveTo(0.6, -1.55); ctx.lineTo(1.6, -1.5); ctx.stroke();
+    ctx.lineWidth = 0.42; ctx.beginPath(); ctx.moveTo(-1.8, 0.75); ctx.quadraticCurveTo(-0.2, 2.5, 1.7, 0.85); ctx.stroke(); // grin
+    ctx.lineWidth = 0.2; ctx.beginPath(); ctx.moveTo(-1.6, 0.95); ctx.quadraticCurveTo(-0.1, 2.2, 1.5, 1.05); ctx.stroke();
+    dab(1.85, 0.7, 0.18, 0.28, 0.6); dab(-1.95, 0.6, 0.16, 0.24, -0.4);
+    dab(0.05, 0.25, 0.22, 0.18, 0); // nose dab
+    ctx.globalAlpha = 1;
   }));
 }
 function drawGull(ctx, C, a) {

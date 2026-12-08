@@ -89,11 +89,14 @@ internal static class Program
             Console.WriteLine($"{scene.Name}: {view.W}x{view.H}, palm {palm.Img.W}x{palm.Img.H} pivot {palm.PivotX},{palm.PivotY}, {palette.Count} colours");
         }
         js.Append("\n});\n");
+        if (cfg.TryGetProperty("character", out var character)) js.Append(Character.Cut(artDir, character, previewDir));
         Directory.CreateDirectory(Path.GetDirectoryName(outPath)!);
         File.WriteAllText(outPath, js.ToString(), new UTF8Encoding(false));
         Console.WriteLine($"Wrote {outPath} ({new FileInfo(outPath).Length / 1024} KB)");
         return 0;
     }
+
+    public static List<string> MedianCutPublic(Img img, int count) => MedianCut(img, count);
 
     private static string F(double v) => v.ToString("0.###", CultureInfo.InvariantCulture);
     private static int[] Ints(JsonElement a) => a.EnumerateArray().Select(e => e.GetInt32()).ToArray();

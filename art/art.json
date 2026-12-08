@@ -23,5 +23,41 @@
       "palm": { "box": [775, 35, 1340, 598], "seed": [1088, 585] },
       "coconut": { "cx": 1076, "cy": 324, "rx": 14, "ry": 17 }
     }
+  },
+  "_character": "Wilson as cut-out puppet parts from the right-hand figure of the character sheet. poly: outline of the part (the paper and sand around the figure are removed automatically). anchors: joints in sheet pixels. torso: poly is the right half, mirrored at mirrorX, because his left side is covered by an arm.",
+  "character": {
+    "source": "source/wilson-sheet.png",
+    "sandY": 860,
+    "scale": 0.6,
+    "paletteSize": 24,
+    "_keepWhite": "boxes where white stays white (eyes, teeth); white elsewhere is paper",
+    "keepWhite": [[1100, 125, 1215, 235]],
+    "parts": {
+      "head": {
+        "poly": [[925, 0], [1312, 0], [1312, 292], [1240, 300], [1176, 306], [1100, 300], [925, 300]],
+        "anchors": { "neck": [1160, 292], "center": [1150, 165], "nose": [1163, 180], "eyeL": [1123, 167], "eyeR": [1175, 143], "mouth": [1172, 212] }
+      },
+      "torso": {
+        "poly": [[1176, 290], [1250, 292], [1292, 316], [1294, 500], [1318, 505], [1322, 530], [1305, 560], [1300, 600], [1240, 642], [1176, 664]],
+        "mirrorX": 1176,
+        "anchors": { "hip": [1176, 630], "neck": [1176, 300] }
+      },
+      "leg": {
+        "poly": [[1176, 595], [1305, 590], [1345, 640], [1365, 690], [1365, 780], [1350, 860], [1440, 930], [1440, 1000], [1222, 1000], [1222, 890], [1215, 790], [1176, 770]],
+        "anchors": { "hip": [1235, 630], "foot": [1288, 980] }
+      },
+      "legL": {
+        "poly": [[1176, 595], [1176, 770], [1135, 800], [1122, 880], [1118, 1000], [925, 1000], [925, 930], [1010, 880], [1000, 780], [1010, 700], [1040, 640], [1060, 592]],
+        "anchors": { "hip": [1115, 630], "foot": [1082, 980] }
+      },
+      "upperArm": {
+        "poly": [[1282, 330], [1300, 320], [1345, 396], [1338, 420], [1352, 470], [1345, 492], [1310, 492], [1282, 420]],
+        "anchors": { "shoulder": [1294, 348], "elbow": [1335, 468] }
+      },
+      "forearm": {
+        "poly": [[1318, 185], [1465, 185], [1465, 300], [1405, 300], [1400, 470], [1380, 495], [1345, 495], [1338, 430], [1343, 330], [1350, 300], [1318, 285]],
+        "anchors": { "elbow": [1352, 476], "hand": [1372, 262] }
+      }
+    }
   }
 }

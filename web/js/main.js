@@ -21,12 +21,13 @@ function resize() {
 function layoutView() {
   view.s = Math.min(view.ph / VIEW_H, view.pw / VIEW_MIN_W);
   view.vw = view.pw / view.s; view.vh = view.ph / view.s;
-  view.top = VIEW_TOP + VIEW_H / 2 - view.vh / 2; view.bottom = view.top + view.vh;
+  view.top = VIEW_MID - view.vh / 2; view.bottom = view.top + view.vh;
   const a = art();
   let cx = ISLAND.x;
   if (a && a.k) {
     const left = ISLAND.x - a.island.cx / a.k, right = left + a.size[0] / a.k;
-    // On very wide screens the extra width goes to the left, which is open sea and sky in the art.
+    // When the view is wider than the painting, the extra width goes to the left (open sea and sky
+    // mirrored); the right edge of the painting is too close to the island to mirror.
     cx = view.vw >= right - left ? right - view.vw / 2 : clamp(ISLAND.x, left + view.vw / 2, right - view.vw / 2);
   }
   view.left = cx - view.vw / 2; view.right = view.left + view.vw;
@@ -39,7 +40,8 @@ const luts = {};
 function lut() {
   const key = W.time;
   if (luts[key]) return luts[key];
-  const hex = [...new Set([...(art().palette || []), ...Object.values(COLORS[key]).filter(c => c[0] === '#')])];
+  const dim = h => key === 'night' ? '#' + [1, 3, 5].map(i => Math.round(parseInt(h.slice(i, i + 2), 16) * CHAR_NIGHT).toString(16).padStart(2, '0')).join('') : h;
+  const hex = [...new Set([...(art().palette || []), ...((CHAR && CHAR.palette) || []).map(dim), ...Object.values(COLORS[key]).filter(c => c[0] === '#')])];
   const pal = hex.map(h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]);
   const L = new Uint32Array(32768);
   for (let i = 0; i < 32768; i++) {

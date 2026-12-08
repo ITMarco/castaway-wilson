@@ -15,7 +15,7 @@ const DAY_COLORS = {
   vest: '#dcbc80', vestDark: '#a98a52', denim: '#6f86bc', denimDark: '#4a5d8e', rope: '#d9ac5c', eyeWhite: '#fbf8ef', tooth: '#fffdf4',
   gull: '#ffffff', gullDark: '#9aa6b4', beak: '#f5a83a',
   crab: '#e2401f', crabDark: '#9c2a14',
-  rock: '#bba483', rockDark: '#8a7458', ball: '#fafafa', ballSeam: '#9aa6b2',
+  rock: '#bba483', rockDark: '#8a7458', ball: '#f4efe2', ballSeam: '#8f8a80', paint: '#c42a1e',
   bubble: '#ffffff', star: '#ffd84a', ship: '#2c3440', shipLight: '#ffe9a0', foam: '#ffffff', glint: '#fff8dc'
 };
 // At night everything the moon lights is pulled towards the sky's navy.
@@ -35,16 +35,48 @@ function drawBackdrop(ctx, v) {
   const a = art(), im = a.backdropImg;
   if (!im.complete || !im.naturalWidth) return;
   const k = a.k, x0 = ISLAND.x - a.island.cx / k, y0 = ISLAND.y - a.island.cy / k, w = a.size[0] / k, h = a.size[1] / k;
-  ctx.drawImage(im, x0, y0, w, h);
-  const pad = (sx, sy, sw, sh, dx, dy, dw, dh, fx, fy) => {
-    ctx.save(); ctx.translate(dx + (fx ? dw : 0), dy + (fy ? dh : 0)); ctx.scale(fx ? -1 : 1, fy ? -1 : 1);
-    ctx.drawImage(im, sx, sy, sw, sh, 0, 0, dw, dh); ctx.restore();
+  const W0 = a.size[0];
+  // Columns sx..sx+sw of the painting at world x dx, optionally mirrored; below the painting the same
+  // columns again, upside down, for the sea in front.
+  const cols = (sx, sw, dx, flip) => {
+    const dw = sw / k;
+    if (dx > v.right || dx + dw < v.left) return;
+    for (let j = 0; j <= 1; j++) {
+      if (j && v.bottom <= y0 + h) break;
+      ctx.save(); ctx.translate(dx + (flip ? dw : 0), y0 + (j ? 2 * h - 0.02 : 0)); ctx.scale(flip ? -1 : 1, j ? -1 : 1);
+      ctx.drawImage(im, sx, 0, sw, a.size[1], 0, 0, dw + 0.03, h); ctx.restore();
+    }
   };
-  const W0 = a.size[0], H0 = a.size[1];
-  if (v.left < x0) { const ew = Math.min(w, x0 - v.left + 1); pad(0, 0, ew * k, H0, x0 - ew, y0, ew, h, true, false); }
-  if (v.right > x0 + w) { const ew = Math.min(w, v.right - x0 - w + 1); pad(W0 - ew * k, 0, ew * k, H0, x0 + w - 0.02, y0, ew, h, true, false); }
-  if (v.top < y0) { const eh = Math.min(h, y0 - v.top + 1); pad(0, 0, W0, eh * k, x0, y0 - eh, w, eh, false, true); }
-  if (v.bottom > y0 + h) { const eh = Math.min(h, v.bottom - y0 - h + 1); pad(0, H0 - eh * k, W0, eh * k, x0, y0 + h - 0.02, w, eh, false, true); }
+  cols(0, W0, x0, false);
+  // Wide screens: a strip of open sea and sky from the painting's edge, mirrored back and forth.
+  // The strips stop short of the moon (left, at night) and the island (right).
+  const sl = Math.min(180, W0), sr = Math.max(40, W0 - (a.island.cx + a.island.rx) - 8);
+  for (let n = 1; x0 - (n - 1) * sl / k > v.left; n++) cols(0, sl, x0 - n * sl / k, n % 2 === 1);
+  for (let n = 1; x0 + w + (n - 1) * sr / k < v.right; n++) cols(W0 - sr, sr, x0 + w + (n - 1) * sr / k, n % 2 === 1);
+  // Above the painting: open sky in the colour of its top edge, blended in.
+  if (v.top < y0 + 16 && a.skyTop) {
+    const [r, g, b] = a.skyTop, deep = `rgb(${r * 0.82 | 0},${g * 0.82 | 0},${b * 0.9 | 0})`;
+    const gr = ctx.createLinearGradient(0, v.top, 0, y0 + 16);
+    gr.addColorStop(0, deep);
+    gr.addColorStop(clamp((y0 - v.top) / (y0 + 16 - v.top), 0, 1), `rgb(${r},${g},${b})`);
+    gr.addColorStop(1, `rgba(${r},${g},${b},0)`);
+    ctx.fillStyle = gr; ctx.fillRect(v.left, v.top, v.vw, y0 + 16 - v.top);
+    if (W.time === 'night') {
+      for (let s = 0; s < 40; s++) {
+        const sx = v.left + (Math.sin(s * 12.9898) * 43758.5453 % 1 + 1) % 1 * v.vw;
+        const sy = v.top + ((Math.sin(s * 78.233) * 12543.11 % 1 + 1) % 1) * (y0 + 6 - v.top);
+        const tw = 0.5 + 0.5 * Math.sin(W.t * (1 + s % 3) + s);
+        ctx.fillStyle = `rgba(255,255,240,${(0.35 + 0.5 * tw) * clamp((y0 + 6 - sy) / 10, 0, 1)})`;
+        ctx.fillRect(sx, sy, 0.45, 0.45);
+      }
+    }
+  }
+  // The sea in front gets a little deeper towards the viewer.
+  if (v.bottom > y0 + h - 12) {
+    const gr = ctx.createLinearGradient(0, y0 + h - 12, 0, v.bottom);
+    gr.addColorStop(0, 'rgba(4,30,60,0)'); gr.addColorStop(1, 'rgba(4,30,60,0.35)');
+    ctx.fillStyle = gr; ctx.fillRect(v.left, y0 + h - 12, v.vw, v.bottom - y0 - h + 12);
+  }
 }
 // The palm from the art, swaying around where its trunk was cut.
 function drawPalmArt(ctx) {
