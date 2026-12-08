@@ -95,6 +95,7 @@ function render() {
   drawShip(ctx, C);
   drawVisitors(ctx, C);
   drawGlints(ctx, C, at, sk);
+  drawChange(ctx);
   drawPalm(ctx, C);
   if (sk.lowRes) { quantize(lctx, low.width, low.height, true); ctx.setTransform(v.s, 0, 0, v.s, -v.left * v.s, -v.top * v.s); }
   // Cast and props: cartoon sprites with outlines.
@@ -150,6 +151,7 @@ function render() {
   const pl = W.animals.plane; if (pl.visible) drawPlane(ctx, C, pl);
   drawParts(ctx, C, sk);
   drawWeatherTint(ctx);
+  drawFlung(ctx);
   drawSky(ctx, C);
   drawBubbles(ctx, C, t, sk);
   sk.light(ctx, v, t);

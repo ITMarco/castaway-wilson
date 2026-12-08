@@ -230,6 +230,9 @@ function fx(kind, at) {
   } else if (kind === 'pop') {
     for (let i = 0; i < 10; i++) { const a = i / 10 * TAU; P.push({ k: 'puff', x: at.x + Math.cos(a) * 6, y: at.y + Math.sin(a) * 4, vx: Math.cos(a) * 26, vy: Math.sin(a) * 18, g: 0, life: 0.5, max: 0.5 }); }
     P.push({ k: 'flash', x: at.x, y: at.y, life: 0.2, max: 0.2 });
+  } else if (kind === 'sparkle') {
+    // a magic little twinkle: stars drifting out and fading
+    for (let i = 0; i < 8; i++) { const a = i / 8 * TAU + rnd() * 0.4; P.push({ k: 'star', x: at.x + Math.cos(a) * 3, y: at.y + Math.sin(a) * 5, vx: Math.cos(a) * 12, vy: Math.sin(a) * 12 - 4, g: 0, life: 0.9, max: 0.9 }); }
   } else if (kind === 'smoke') {
     P.push({ k: 'smoke', x: at.x, y: at.y, vx: 1.5, vy: -7, g: 0, life: 2.2, max: 2.2 });
   } else if (kind === 'fling') {

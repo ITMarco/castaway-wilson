@@ -601,6 +601,7 @@ function scalp(ctx, t, wind) {
 function headwear(ctx, kind, t) {
   if (kind === 'captain') return;   // a cut-out sprite, drawn with the head
   const s = scalp(ctx, t, kind === 'headband' ? 0 : 0.3), h = CHAR.head;
+  if (outfitHeadwear(ctx, kind, s)) return;
   const outline = (fill, w = 2) => { ctx.fillStyle = fill; ctx.fill(); ctx.strokeStyle = '#140c08'; ctx.lineWidth = w; ctx.stroke(); };
   if (kind === 'headband') {
     // Rambo: a red band round the forehead, knotted at the back, tails flapping.
@@ -671,6 +672,7 @@ function drawHead(ctx, xf, extra, img, night) {
 }
 function drawWilson(ctx, C) {
   if (!sheetWilson() || !W.wilson.rig.parts) return;  // the art is still loading
+  if (W.wilson.away) return;                         // behind the palm, changing
   const g = W.wilson, r = g.rig, p = g.pose, t = W.t, P = r.parts;
   const night = W.time === 'night', base = night ? `brightness(${CHAR_NIGHT}) saturate(0.8)` : 'none';
   const far = night ? `brightness(${(CHAR_NIGHT * 0.95).toFixed(2)}) saturate(0.8)` : 'brightness(0.95)';
@@ -679,9 +681,9 @@ function drawWilson(ctx, C) {
   const shade = (dark, fn) => { TINT = dark ? far : baseT; fn(); TINT = baseT; };
   const hat = W.hat || 'hair';
 
-  const gear = p.gear;
+  const gear = p.gear, fit = outfitOf();
   const arm = (A, dark, other) => shade(dark, () => {
-    drawXf(ctx, A.upper); drawXf(ctx, A.cap); drawXf(ctx, A.fore);
+    drawXf(ctx, A.upper, null, outfitImg(A.upper.part.img, fit)); drawXf(ctx, A.cap, null, outfitImg(A.cap.part.img, fit)); drawXf(ctx, A.fore, null, outfitImg(A.fore.part.img, fit));
     elbowJoint(ctx, A);
     if (gear === 'paddles') drawPaddle(ctx, A);
     if (gear === 'shovel' && !dark) drawShovel(ctx, other, A);
@@ -696,8 +698,9 @@ function drawWilson(ctx, C) {
   arm(P.armFar, true, P.armNear);
   leg(P.legFar, true);
   leg(P.legNear);
-  drawXf(ctx, P.body);
-  drawTie(ctx, r, t);
+  drawXf(ctx, P.body, null, outfitImg(P.body.part.img, fit));
+  if (!fit || fit.tie !== false) drawTie(ctx, r, t);
+  drawOutfitExtra(ctx, r);
   drawHead(ctx, P.head, (x = ctx) => { headwear(x, hat, t); sheetFace(x, p, t); }, (g.flush || 0) > 0.03 ? flushedHead(g.flush) : null, night);
   TINT = baseT;
   if (hat === 'captain') {

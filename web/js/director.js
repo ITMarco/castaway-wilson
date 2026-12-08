@@ -187,6 +187,25 @@ function build(s) {
         t += dt; return t >= T;
       } };
     }
+    // A quick change behind the palm: he ducks behind the trunk, arms, legs and clothes fly out
+    // either side for "for" seconds, and he steps out ("side": -1 left, 1 right) wearing "into":
+    // an outfit name from OUTFITS (outfits.js), an outfit object, or null for his own clothes.
+    case 'change': {
+      const T = s.for || 3.2;
+      return { update(dt) {
+        if (!started) { started = true; W.changeFrom = W.outfit; g.away = true; g.x = stumpTop().x; startChange(T); fx('dust', { x: g.x, y: GROUND }); }
+        t += dt; if (t < T) return false;
+        if (g.hatBefore == null) g.hatBefore = W.hat;
+        const want = params.get('outfit');   // testing: ?outfit=doctor dresses him in that instead
+        W.outfit = s.into && want && OUTFITS[want] ? want : s.into ?? null; const o = outfitOf();
+        W.hat = o && o.hat ? o.hat : g.hatBefore; if (!o) g.hatBefore = null;
+        const side = s.side || -1;
+        g.away = false; g.x = islandX(stumpTop().x + side * 13); g.dir = side;
+        if (W.change) W.change.done = true;
+        fx('sparkle', { x: g.x, y: GROUND - 16 });
+        return true;
+      } };
+    }
     // Time flies: the scene turns to "night" or "day" mid-story (best behind a fade); the next
     // story goes back to the clock.
     case 'clock': return once(() => { W.time = s.time === 'night' && ART.night ? 'night' : 'day'; const a = art(); HORIZON = a.horizonY; PALM_BASE.x = a.base.x; });

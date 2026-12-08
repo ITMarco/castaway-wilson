@@ -20,7 +20,7 @@ param(
     [ValidateSet(
         'special-delivery', 'the-great-feast', 'the-drought', 'the-sun-returns', 'shovel-the-sea', 'bail-out', 'sand-by-moonlight', 'x-marks-the-spot',
         'coconut-economy', 'forest-kick', 'forest-dolphin',
-        'stroll', 'ship-ahoy', 'nap', 'forest-chat', 'fishing', 'cookout', 'reading', 'beach-dig', 'smoke-break', 'happy-new-year', 'wifi-connection', 'timber',
+        'stroll', 'ship-ahoy', 'nap', 'forest-chat', 'fishing', 'cookout', 'reading', 'beach-dig', 'smoke-break', 'happy-new-year', 'wifi-connection', 'timber', 'dressed-for-the-job',
         'coconut-snack', 'exercise', 'stargazing')]
     [string]$Episode,
 
@@ -38,6 +38,10 @@ param(
 
     [ValidateSet('high', 'low')]
     [string]$Tide,
+
+    # Dress him in this outfit wherever an episode has him change behind the palm.
+    [ValidateSet('firefighter', 'doctor', 'chef', 'lifeguard', 'police', 'sailor')]
+    [string]$Outfit,
 
     # Fast-forward, 0.25 to 8.
     [ValidateRange(0.25, 8)]
@@ -109,6 +113,7 @@ else {
 if ($PSBoundParameters.ContainsKey('Poses')) { $query.poses = if ($Poses -and $Poses[0]) { $Poses -join ',' } else { '1' } }
 if ($Hat) { $query.hat = $Hat }
 if ($Tide) { $query.tide = $Tide }
+if ($Outfit) { $query.outfit = $Outfit }
 if ($Speed -ne 1) { $query.speed = $Speed.ToString([Globalization.CultureInfo]::InvariantCulture) }
 if ($Skip -gt 0) { $query.skip = $Skip }
 if ($Date) { $query.date = $Date }
