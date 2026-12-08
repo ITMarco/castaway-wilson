@@ -1,0 +1,54 @@
+{
+  "_comment": "Input for tools/ArtTool. Coordinates are pixels in each scene's source image. Run ./make-art.ps1 after changing anything here.",
+  "output": "../web/art/art.js",
+  "paletteSize": 40,
+  "scenes": {
+    "day": {
+      "source": "source/day.jpg",
+      "_horizon": "first sea row",
+      "horizon": 443,
+      "_island": "cx, cy: the point that maps to world (160, 134.5), the middle of the walking line. rx: half the sand width at that row, which maps to 73 world units.",
+      "island": { "cx": 1018, "cy": 705, "rx": 440 },
+      "_palm": "box: the part of the palm that sways (bottom edge cuts the trunk just above the sand). seed: a point on the trunk inside the box.",
+      "palm": { "box": [780, 60, 1330, 598], "seed": [1078, 585] },
+      "_coconut": "the coconut that falls: one from the cluster, as an oval",
+      "coconut": { "cx": 1067, "cy": 313, "rx": 15, "ry": 21 }
+    },
+    "night": {
+      "source": "source/night.jpg",
+      "horizon": 453,
+      "_moonX": "x of the moon, so the engine's moon-path glints line up with it",
+      "moonX": 358,
+      "island": { "cx": 1028, "cy": 705, "rx": 430 },
+      "palm": { "box": [775, 35, 1340, 598], "seed": [1088, 585] },
+      "coconut": { "cx": 1076, "cy": 324, "rx": 14, "ry": 17 }
+    }
+  },
+  "_character": "Wilson as cut-out puppet parts from Marco's walking castaway (a transparent PNG). poly: outline of the part in source pixels; anchors: joints in source pixels. tint: [x0, y0, x1, y1, r, g, b] multiplies the near-white cloth in that box (the shirt turns faded office blue, the shorts khaki). The captain's hat is cut from the picture too and recoloured navy.",
+  "character": {
+    "source": "source/castaway-walk.png",
+    "scale": 0.36,
+    "paletteSize": 28,
+    "parts": {
+      "head": { "poly": [[195,238],[420,238],[560,250],[655,270],[660,410],[575,430],[530,455],[470,470],[440,500],[430,555],[250,555],[195,470]],
+                "tint": [[400, 410, 580, 570, 0.72, 0.84, 0.98]],
+                "anchors": { "neck": [480,470], "top": [420,238], "eye": [315,270], "nose": [238,310], "mouth": [292,392], "ear": [470,320] } },
+      "captainHat": { "poly": [[195,5],[665,5],[665,272],[560,250],[420,240],[195,240]],
+                "tint": [[195, 5, 665, 272, 0.16, 0.22, 0.45]],
+                "anchors": { "neck": [480,470] } },
+      "body": { "poly": [[430,445],[500,432],[560,430],[610,470],[650,515],[705,560],[715,645],[655,650],[641,700],[643,830],[640,900],[652,1000],[665,1060],[600,1090],[520,1110],[460,1100],[400,1060],[372,1036],[400,990],[425,900],[440,840],[440,700],[415,690],[400,600],[415,540]],
+                "tint": [[380, 420, 720, 830, 0.72, 0.84, 0.98], [360, 838, 680, 1120, 0.95, 0.84, 0.62]],
+                "anchors": { "hip": [540,1000], "neck": [490,445], "shoulder": [680,600], "tie": [452,482] } },
+      "upperArm": { "poly": [[645,575],[705,560],[725,620],[735,700],[740,800],[700,830],[665,805],[655,700]],
+                "tint": [[630, 540, 750, 680, 0.72, 0.84, 0.98]],
+                "anchors": { "shoulder": [680,600], "elbow": [705,795] } },
+      "forearm": { "poly": [[655,760],[745,760],[760,860],[790,900],[815,960],[800,1030],[750,1045],[700,1010],[685,920],[670,850]],
+                "anchors": { "elbow": [705,790], "hand": [748,975] } },
+      "leg": { "poly": [[330,1000],[505,1000],[480,1090],[420,1150],[395,1250],[380,1350],[375,1420],[300,1420],[290,1340],[300,1250],[315,1160],[320,1080]],
+                "tint": [[300, 980, 520, 1120, 0.95, 0.84, 0.62]],
+                "anchors": { "hip": [430,1010], "ankle": [335,1415] } },
+      "foot": { "poly": [[95,1370],[300,1370],[380,1390],[400,1440],[385,1500],[95,1500]],
+                "anchors": { "ankle": [335,1415], "sole": [335,1488] } }
+    }
+  }
+}

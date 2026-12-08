@@ -4,3 +4,6 @@ dist/
 .vs/
 *.user
 *.suo
+
+# Marco's working image folder; the art the build uses is copied into art/source/
+images/

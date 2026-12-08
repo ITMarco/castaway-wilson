@@ -1,6 +1,8 @@
 # Castaway Wilson
 
-A desert-island comedy screensaver. Castaway Wilson (ex-office worker, round glasses, loosened red tie) is stranded on a tiny island with a palm tree, a volleyball called Forest, and a cast of animals that never make his day easier.
+A desert-island comedy screensaver. Castaway Wilson (shaggy black hair and beard, a faded light-blue office shirt in tatters, a loose red tie, ragged khaki shorts, bare feet, from Marco's walking castaway) is stranded on a tiny island with a palm tree, a volleyball called Forest, and a cast of animals that never make his day easier.
+
+The island, sea, sky and palm are Marco's painted day and night scenes. Wilson is a cut-out puppet: his head, torso, arms, legs and feet are cut from Marco's walking castaway picture, recoloured into the office outfit and pinned to the engine's skeleton. Each episode he wears something different on his head: plain hair (most often), a red headband, a coconut cap, a white sun hat or, now and then, a navy captain's hat. Forest (a volleyball with a red painted face and a tuft of beach grass) and the animals are outlined cartoon sprites drawn by the engine.
 
 Inspired by the 1990s screensaver genre, with original characters, art and stories.
 
@@ -9,7 +11,9 @@ Inspired by the 1990s screensaver genre, with original characters, art and stori
 | Part | Folder | What it does |
 | --- | --- | --- |
 | Engine | `web/js/` | HTML5 canvas engine: world, Wilson's pose rig, director, renderer |
-| Skins | `web/js/skins.js` | Pixel look (640x360 buffer, fixed palette, nearest-neighbour) and fresh look (full resolution, lighting, parallax) |
+| Scene art | `art/` | Marco's day and night scenes (`art/source/`) and their calibration (`art/art.json`) |
+| Art tool | `tools/ArtTool/`, `make-art.ps1` | Cuts the palm and a coconut out of each scene, fills the hole behind them, cuts Wilson's body parts out of the castaway picture and tints his clothes, builds the pixel palettes and writes `web/art/art.js` |
+| Skins | `web/js/skins.js` | Fresh look (full resolution, lighting) and pixel look (640x360 buffer, the scene reduced to 40 colours with ordered dithering, 1-pixel outlines) |
 | Episodes | `web/episodes/` | One file per mini story: scene setup plus a script of action blocks |
 | Windows host | `host/CastawayWilson/` | C# WinForms + WebView2 `.scr` that handles `/s`, `/p` and `/c` |
 
@@ -22,10 +26,23 @@ Open `web/index.html` directly (no build step, no web server needed).
 | Key | Action |
 | --- | --- |
 | T | Toggle pixel / fresh look |
+| D | Time of day: auto (night from 19:00 to 7:00), day, night |
 | R | Toggle pixel resolution (640x360 / 320x180) |
 | N | Next episode |
 
-URL options: `?skin=pixel|fresh`, `?res=360|180`, `?scr=1` (screensaver mode: no UI, any input exits), `?speed=4` (fast-forward while writing episodes).
+URL options: `?skin=pixel|fresh`, `?res=360|180`, `?time=auto|day|night`, `?zoom=0.66` (how close the island is, see `SCENE_SCALE`), `?hat=hair|headband|coconut|sunhat|captain` (fix Wilson's headwear instead of picking one per episode), `?scr=1` (screensaver mode: no UI, any input exits), and for writing episodes `?speed=4` (fast-forward), `?ep=1` (start with that episode) and `?skip=12` (start 12 seconds in).
+
+## Change the scene art
+
+1. Put the new image in `art/source/` (any size; 3:2 or wider works best).
+2. In `art/art.json`, measure for each scene: the horizon row, the island's walking line (`cx`, `cy`: the middle of the sand; `rx`: half the sand width there), a box around the palm whose bottom edge cuts the trunk just above the sand, a point on the trunk, and the coconut that falls.
+3. Run `./make-art.ps1` (needs the .NET 8 SDK). `./make-art.ps1 -PreviewPath <folder>` also writes the cut-outs as PNG files to check.
+
+4. Wilson's parts: `character` in `art/art.json` names the picture (`art/source/castaway-walk.png`, a side view on a transparent background), a polygon around each part and its anchor points (hip, ankle, sole, neck, shoulder, elbow, hand, eye, nose, mouth, tie) in picture pixels. A part's `tint` boxes `[x1,y1,x2,y2,r,g,b]` multiply the near-white cloth inside them by that colour, which is how the white clothes become the blue shirt and khaki shorts. `captainHat` is the picture's own cap, tinted navy; the other hats and the hair are drawn by the engine (`headwear` in `web/js/wilson.js`). The engine lines the anchors up with the skeleton, so a part only has to be cut cleanly and its anchors put on the joints.
+
+The art is embedded in `web/art/art.js` as data URIs, so `index.html` still works straight from disk.
+
+How close the island looks is one number: `SCENE_SCALE` in `web/js/core.js` (0.66 now; 1 fills the screen with the island). Everything scales with it, and the sky above and the sea in front of the painting are filled in from its edges.
 
 ## Build the Windows screensaver
 
@@ -36,7 +53,7 @@ Requirements: .NET 8 SDK, Windows 10 or 11 (the WebView2 Runtime ships with both
 ./build.ps1 -SelfContained  # larger, runs on any x64 Windows 10/11 PC
 ```
 
-Output goes to `dist/`. Right-click `CastawayWilson.scr` and choose **Install**, keeping the `web` folder next to it. Settings are stored in `HKCU\Software\CastawayWilson`.
+Output goes to `dist/`. Right-click `CastawayWilson.scr` and choose **Install**, keeping the `web` folder next to it. Settings (skin, pixel resolution, time of day) are stored in `HKCU\Software\CastawayWilson`.
 
 ## Write an episode
 
@@ -47,9 +64,9 @@ castawayEpisode({
   "id": "my-story",
   "title": "My Story",
   "weight": 1,
-  "scene": { "props": { "forest": { "x": 116 }, "anvil": { "x": 140 } } },
+  "scene": { "props": { "forest": { "x": 102 }, "anvil": { "x": 128 } } },
   "script": [
-    { "do": "place", "x": 191, "face": "left", "anim": "sleep" },
+    { "do": "place", "x": 157, "face": "left", "anim": "sleep" },
     { "do": "say", "kind": "zzz", "for": 3 },
     { "do": "anim", "anim": "standUp", "for": 0.6 },
     { "do": "run", "to": 133 },
@@ -71,8 +88,10 @@ castawayEpisode({
 | `face` | `dir` (`left`, `right`, `camera`) or `at` (prop or animal) | |
 | `anim` | `anim`, `for` | See `ANIMS` in `web/js/wilson.js` |
 | `say`, `think` | `who`, `kind` (`zzz`, `grawlix`, `speech`), `icon`, `text`, `for` | `who: "forest"` lets the volleyball speak |
+
+A `think` bubble is a comic cloud with a trail of shrinking puffs. It is built to act in a scene later: the bubble object exposes `box` (where the cloud is), `free = { x, y }` lets it drift loose from Wilson's head to that spot, and `rain` (a chance per frame, such as 0.5) makes it rain on whatever is under it.
 | `dig` | `with` (`hands`), `for` | Creates and grows a hole in front of Wilson |
-| `pickup`, `put` | `what`, `on` | Props: `coconut`, `shell` |
+| `pickup`, `put` | `what`, `on` | Props: `coconut` (the one from the painted palm), `shell` |
 | `drop` | `what`, `from` (anchor or `sky`), `onto`, `time` | Ballistic arc that always hits its target |
 | `move` | `who` (`gull`, `crab`), `path`, `time`, `grab`, `grabAt`, `exit` | Animals enter, act and leave along a smooth path |
 | `attach`, `detach` | `who` | Crab on Wilson's nose |
@@ -85,4 +104,4 @@ Anchors usable in `at`, `onto`, `from` and paths: `wilson.head`, `wilson.nose`, 
 
 ## Planned
 
-Shovel digging, more animals, time of day, a weighted random episode picker, and a small in-browser episode editor.
+Shovel digging, more animals, a weighted random episode picker, and a small in-browser episode editor.

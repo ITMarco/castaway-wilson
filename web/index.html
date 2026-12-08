@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Castaway Wilson prototype</title>
+<title>Castaway Wilson</title>
 <style>
   html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
   canvas { display: block; width: 100vw; height: 100vh; }
@@ -20,14 +20,17 @@
 <body>
 <canvas id="c"></canvas>
 <div id="card" class="ui"><b id="epTitle"></b><span id="epSub">Castaway Wilson</span></div>
-<div id="hint" class="ui">T toggles the look · R pixel resolution · N next episode</div>
+<div id="hint" class="ui">T pixel/fresh · D day/night · R pixel resolution · N next episode</div>
 <div id="controls" class="ui">
   <button id="btnNext" type="button">Next episode</button>
+  <button id="btnTime" type="button">Time: Auto</button>
   <button id="btnRes" type="button">Res: 640x360</button>
   <button id="btnSkin" type="button">Look: Pixel</button>
 </div>
 <!-- Engine (classic scripts so index.html also works straight from disk) -->
 <script src="js/core.js"></script>
+<!-- Scene art, generated from art/ by make-art.ps1 -->
+<script src="art/art.js"></script>
 <script src="js/skins.js"></script>
 <script src="js/wilson.js"></script>
 <script src="js/scene.js"></script>

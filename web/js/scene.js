@@ -1,139 +1,252 @@
 'use strict';
-/* Castaway Wilson - scene: island, palm, props, animals, bubbles, particles */
+/* Castaway Wilson - scene: things on and around the island, bubbles, particles */
 /* ------------------------------------------------- draw: scene and props */
-function drawFarStuff(ctx, C, v, t) {
-  const fx = v.left + v.vw * 0.17;
-  ell(ctx, fx, HORIZON + 0.5, 15, 2.6, C.farLand);
-  line(ctx, fx + 3, HORIZON - 1, fx + 4, HORIZON - 7, 0.9, C.farLand);
-  ell(ctx, fx + 4, HORIZON - 7.5, 3, 1, C.farLand);
-  // A ship that never notices Wilson.
-  const sx = W.ship.x;
-  if (sx > v.left - 30 && sx < v.right + 30) {
-    rect(ctx, sx - 7, HORIZON - 2.5, 14, 2.5, C.ship);
-    rect(ctx, sx - 3, HORIZON - 4.5, 6, 2, C.ship);
-    rect(ctx, sx + 1, HORIZON - 6.5, 1.6, 2, C.tie);
-  }
+// Small things drawn at PROP_SCALE around their own anchor point.
+function scaled(ctx, x, y, fn, k = PROP_SCALE) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
+  if (INK) INK.w /= k;
+  fn();
+  if (INK) INK.w *= k;
+  ctx.restore();
 }
-function drawIsland(ctx, C, t, skin) {
-  const pulse = skin.lowRes ? Math.floor(t * 1.5) % 2 : (Math.sin(t * 1.6) + 1) / 2;
-  ctx.globalAlpha = skin.particleAlpha ? 0.75 : 1;
-  ell(ctx, 160, 137.5, 83 + pulse * 1.5, 17 + pulse * 0.6, C.foam);
-  ctx.globalAlpha = 1;
-  ell(ctx, 160, 137, 80, 15, C.sandWet);
-  ell(ctx, 160, 135.5, 76, 13, C.sandDark);
-  ell(ctx, 160, 134.5, 73, 11.5, C.sand);
-  if (!skin.lowRes) {
-    const g = ctx.createRadialGradient(185, 128, 2, 185, 128, 60);
-    g.addColorStop(0, 'rgba(255,250,225,0.45)'); g.addColorStop(1, 'rgba(255,250,225,0)');
-    ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(160, 134.5, 73, 11.5, 0, 0, TAU); ctx.fill();
-  }
-  // anvil rock
-  ell(ctx, W.anvil.x, W.anvil.y + 0.5, 7, 3.2, C.rockDark);
-  ell(ctx, W.anvil.x, W.anvil.y - 0.4, 6.4, 2.4, C.rock);
-  // hole
+// A ship on the horizon that never notices Wilson.
+function drawShip(ctx, C) {
+  const sx = W.ship.x, y = HORIZON + 0.2;
+  if (sx < view.left - 30 || sx > view.right + 30) return;
+  rect(ctx, sx - 5, y - 1.8, 10, 1.8, C.ship);
+  rect(ctx, sx - 2, y - 3.3, 4, 1.5, C.ship);
+  rect(ctx, sx + 0.8, y - 4.8, 1.1, 1.5, C.ship);
+  if (W.time === 'night') { rect(ctx, sx - 3.5, y - 1.4, 0.6, 0.5, C.shipLight); rect(ctx, sx + 2.5, y - 1.4, 0.6, 0.5, C.shipLight); }
+}
+function drawAnvil(ctx, C) {
+  const x = W.anvil.x, y = W.anvil.y;
+  inked(ctx, () => scaled(ctx, x, y, () => {
+    ell(ctx, 0, 0.6, 7, 3.4, C.rockDark);
+    ell(ctx, -0.4, -0.3, 6.3, 2.6, C.rock);
+    if (!INK) ell(ctx, -1.8, -1.2, 2.6, 0.8, 'rgba(255,255,255,0.25)');
+  }, 1.1));
+}
+function drawHole(ctx, C) {
   const h = W.props.hole;
-  if (h.state !== 'hidden' && h.size > 0) {
-    ell(ctx, h.x - 6, h.y - 0.6, 4 * h.size, 1.8 * h.size, C.sandDark);
-    ell(ctx, h.x, h.y, 5 * h.size, 1.9 * h.size, C.hole);
-  }
+  if (h.state === 'hidden' || h.size <= 0) return;
+  const k = h.size * PROP_SCALE;
+  ell(ctx, h.x - 6 * k, h.y - 0.6, 4 * k, 1.8 * k, C.sandDark);
+  ell(ctx, h.x, h.y, 5 * k, 1.9 * k, C.hole);
+  ell(ctx, h.x, h.y + 0.3 * k, 3.6 * k, 1.2 * k, C.holeDeep);
 }
-function qb(a, c, b, t) { const u = 1 - t; return { x: u * u * a.x + 2 * u * t * c.x + t * t * b.x, y: u * u * a.y + 2 * u * t * c.y + t * t * b.y }; }
-const FRONDS = [[-27, 6], [-19, -5], [-7, -11], [9, -10], [21, -3], [28, 7], [-13, 11], [13, 12]];
-function drawPalm(ctx, C, t) {
-  const b = PALM_BASE, top = palmTop(), c = { x: 193 + W.palm.sway * 2, y: 96 };
-  const N = 14;
-  for (let i = 0; i < N; i++) {
-    const p0 = qb(b, c, top, i / N), p1 = qb(b, c, top, (i + 1) / N);
-    line(ctx, p0.x, p0.y, p1.x, p1.y, lerp(5.5, 3.2, i / N), i % 2 ? C.trunk : C.trunkDark);
-  }
-  FRONDS.forEach(([dx, dy], i) => {
-    const flut = Math.sin(t * 1.7 + i) * 0.8 + W.palm.amt * Math.sin(t * 30 + i) * 2.2;
-    const tip = { x: top.x + dx + W.palm.sway * 3, y: top.y + dy + 6 + flut };
-    const mid = { x: top.x + dx * 0.5, y: top.y + Math.min(dy, 0) - 7 };
-    let prev = top;
-    for (let k = 1; k <= 8; k++) {
-      const q = qb(top, mid, tip, k / 8);
-      line(ctx, prev.x, prev.y, q.x, q.y, 3.2 - k * 0.22, C.leaf);
-      if (k > 1) line(ctx, q.x, q.y, q.x + Math.sign(dx || 1) * 1.2, q.y + 3.2, 1.1, C.leafDark);
-      prev = q;
-    }
-  });
-  ell(ctx, top.x - 2.2, top.y + 3, 2.4, 2.4, C.coconut);
-  ell(ctx, top.x + 2.4, top.y + 3.4, 2.4, 2.4, C.coconutDark);
-  if (W.props.coconut.state === 'palm') drawCoconut(ctx, C, top.x + 0.3, top.y + 5.5, 0, 'coconut');
+function drawPalm(ctx, C) {
+  drawPalmArt(ctx);
+  if (W.props.coconut.state === 'palm') { const p = palmTop(); drawCoconut(ctx, C, p.x, p.y, palmAngle(), 'coconut'); }
 }
 function drawCoconut(ctx, C, x, y, rot, kind) {
   if (kind === 'shell') {
-    ctx.fillStyle = C.coconut; ctx.beginPath(); ctx.arc(x, y - 0.6, 2.6, 0, Math.PI); ctx.fill();
-    ell(ctx, x, y - 0.6, 2.6, 0.8, C.flesh);
+    // Half a coconut, flesh up.
+    inked(ctx, () => scaled(ctx, x, y, () => {
+      shape(ctx, C.coconut, c => { c.arc(0, -0.6, 2.6, 0, Math.PI); c.closePath(); });
+      ell(ctx, 0, -0.6, 2.6, 0.8, C.flesh);
+    }));
     return;
   }
-  ell(ctx, x, y, 2.6, 2.6, C.coconut);
-  for (let i = 0; i < 3; i++) { const a = rot + i * TAU / 3; ell(ctx, x + Math.cos(a) * 1.1, y + Math.sin(a) * 1.1 - 0.3, 0.45, 0.45, C.coconutDark); }
+  if (drawCoconutArt(ctx, x, y, rot)) return;
+  inked(ctx, () => scaled(ctx, x, y, () => {
+    ell(ctx, 0, 0, 2.6, 2.6, C.coconut);
+    for (let i = 0; i < 3; i++) { const a = rot + i * TAU / 3; ell(ctx, Math.cos(a) * 1.1, Math.sin(a) * 1.1 - 0.3, 0.45, 0.45, C.coconutDark); }
+  }));
 }
-function drawForest(ctx, C, t) {
-  const f = W.props.forest, x = f.x, y = f.y;
-  ell(ctx, x, y, 3.4, 3.4, C.ball);
-  ctx.strokeStyle = C.ballSeam; ctx.lineWidth = 0.45;
-  ctx.beginPath(); ctx.arc(x - 3.2, y - 1, 3.4, -0.9, 0.9); ctx.stroke();
-  ctx.beginPath(); ctx.arc(x + 2.5, y + 3.6, 3.6, 3.6, 5.0); ctx.stroke();
-  // Forest's doodled face: two dots and a hopeful line.
-  ell(ctx, x - 1.1, y - 0.6, 0.45, 0.55, C.ink); ell(ctx, x + 1.1, y - 0.6, 0.45, 0.55, C.ink);
-  line(ctx, x - 0.9, y + 1.3, x + 0.9, y + 1.3, 0.45, C.ink);
+// Forest: a real volleyball (three groups of stitched panels), a face painted on in red,
+// and a tuft of beach grass stuck in the top seam for hair.
+const FOREST_HAIR = Array.from({ length: 13 }, (_, i) => {
+  const w = Math.abs(Math.sin(i * 78.233) * 43758.5453 % 1);
+  return { a: -2.3 + i * 0.11 + w * 0.05, len: 1.6 + w * 2.0, bend: (w - 0.5) * 1.6 + (i - 6) * 0.3, col: ['#a5c04a', '#d4c26a', '#7fa03a', '#b9b45a'][i % 4] };
+});
+function drawForest(ctx, C) {
+  const f = W.props.forest, R = 3.4, t = W.t;
+  // The grass is drawn first with its own thin dark edge: a full outline would turn the blades black.
+  scaled(ctx, f.x, f.y, () => {
+    ctx.rotate(f.rot || 0);
+    FOREST_HAIR.forEach((h, i) => {
+      const ca = Math.cos(h.a), sa = Math.sin(h.a), sway = Math.sin(t * 1.7 + i) * 0.15;
+      const o = { x: ca * (R - 0.6), y: sa * (R - 0.6) };
+      const tip = { x: ca * (R + h.len) + h.bend + sway, y: sa * (R + h.len) + Math.abs(h.bend) * 0.4 };
+      const nx = -sa * 0.55, ny = ca * 0.55;
+      shape(ctx, h.col, c => {
+        c.moveTo(o.x + nx, o.y + ny);
+        c.quadraticCurveTo((o.x + tip.x) / 2 + h.bend * 0.4, (o.y + tip.y) / 2, tip.x, tip.y);
+        c.quadraticCurveTo((o.x + tip.x) / 2 + h.bend * 0.4, (o.y + tip.y) / 2, o.x - nx, o.y - ny);
+        c.closePath();
+      });
+      ctx.strokeStyle = '#3b4d1c'; ctx.lineWidth = 0.14; ctx.stroke();
+    });
+  });
+  inked(ctx, () => scaled(ctx, f.x, f.y, () => {
+    ctx.rotate(f.rot || 0);
+    ell(ctx, 0, 0, R, R, C.ball);
+    if (INK) return;
+    ctx.save();
+    ctx.beginPath(); ctx.arc(0, 0, R, 0, TAU); ctx.clip();
+    // Panels: a slightly warmer middle strip in each group, then the seams.
+    const seams = [[-6.2, -1.6, 4.3, 5.4], [5.6, -4.2, 4.1, 5.2], [0.8, 7.2, 4.7, 5.8]];
+    seams.forEach(([cx, cy, r1, r2], k) => {
+      ctx.fillStyle = k === 1 ? 'rgba(230,214,170,0.35)' : 'rgba(255,255,255,0.25)';
+      ctx.beginPath(); ctx.arc(cx, cy, r2, 0, TAU); ctx.arc(cx, cy, r1, 0, TAU, true); ctx.fill();
+      for (const r of [r1, r2]) { ctx.strokeStyle = C.ballSeam; ctx.lineWidth = 0.2; ctx.beginPath(); ctx.arc(cx, cy, r, 0, TAU); ctx.stroke(); }
+    });
+    // Round shading: lit from the top left.
+    const gr = ctx.createRadialGradient(-1.3, -1.5, 0.4, 0, 0, R * 1.05);
+    gr.addColorStop(0, 'rgba(255,255,255,0.45)'); gr.addColorStop(0.55, 'rgba(255,255,255,0)'); gr.addColorStop(1, 'rgba(70,50,40,0.38)');
+    ctx.fillStyle = gr; ctx.fillRect(-R, -R, 2 * R, 2 * R);
+    ctx.restore();
+    // The painted face: brushy red strokes, a little uneven, like it was done with a finger.
+    const paint = C.paint, dab = (x, y, rx, ry, rot) => { ell(ctx, x, y, rx, ry, paint, rot); };
+    ctx.globalAlpha = 0.9;
+    dab(-1.15, -0.55, 0.36, 0.62, 0.15); dab(-1.05, -0.35, 0.3, 0.42, 0.3);
+    dab(1.1, -0.7, 0.36, 0.64, -0.1); dab(1.2, -0.5, 0.28, 0.42, 0.2);
+    ctx.lineCap = 'round'; ctx.strokeStyle = paint;
+    ctx.lineWidth = 0.32; ctx.beginPath(); ctx.moveTo(-1.65, -1.55); ctx.quadraticCurveTo(-1.1, -1.95, -0.55, -1.6); ctx.stroke();  // one eyebrow up
+    ctx.lineWidth = 0.28; ctx.beginPath(); ctx.moveTo(0.6, -1.55); ctx.lineTo(1.6, -1.5); ctx.stroke();
+    ctx.lineWidth = 0.42; ctx.beginPath(); ctx.moveTo(-1.8, 0.75); ctx.quadraticCurveTo(-0.2, 2.5, 1.7, 0.85); ctx.stroke(); // grin
+    ctx.lineWidth = 0.2; ctx.beginPath(); ctx.moveTo(-1.6, 0.95); ctx.quadraticCurveTo(-0.1, 2.2, 1.5, 1.05); ctx.stroke();
+    dab(1.85, 0.7, 0.18, 0.28, 0.6); dab(-1.95, 0.6, 0.16, 0.24, -0.4);
+    dab(0.05, 0.25, 0.22, 0.18, 0); // nose dab
+    ctx.globalAlpha = 1;
+  }));
 }
 function drawGull(ctx, C, a) {
-  const s = a.dir, x = a.x, y = a.y, w = Math.sin(a.phase) * 4;
-  ell(ctx, x, y, 4.2, 1.8, C.gull);
-  ell(ctx, x + s * 3.6, y - 1.2, 1.7, 1.5, C.gull);
-  line(ctx, x + s * 5, y - 1, x + s * 6.8, y - 0.6, 0.9, C.beak);
-  ell(ctx, x + s * 4.1, y - 1.6, 0.35, 0.35, C.ink);
-  line(ctx, x - s * 3.8, y, x - s * 6, y + 0.8, 1.4, C.gullDark);
-  line(ctx, x - s * 0.5, y - 1, x - s * 3, y - 1 - w, 1.6, C.gull);
-  line(ctx, x - s * 3, y - 1 - w, x - s * 7, y - 2 - w * 1.4, 1.3, C.gullDark);
+  const s = a.dir, w = Math.sin(a.phase) * 4;
+  inked(ctx, () => scaled(ctx, a.x, a.y, () => {
+    line(ctx, -s * 0.5, -1, -s * 3, -1 - w, 1.6, C.gullDark);
+    ell(ctx, 0, 0, 4.2, 1.8, C.gull);
+    ell(ctx, s * 3.6, -1.2, 1.7, 1.5, C.gull);
+    line(ctx, s * 5, -1, s * 6.8, -0.6, 0.9, C.beak);
+    line(ctx, -s * 3.8, 0, -s * 6, 0.8, 1.4, C.gullDark);
+    line(ctx, -s * 0.5, -1, -s * 3, -1 - w, 1.6, C.gull);
+    line(ctx, -s * 3, -1 - w, -s * 7, -2 - w * 1.4, 1.3, C.gull);
+    if (!INK) ell(ctx, s * 4.1, -1.6, 0.35, 0.35, C.ink);
+  }));
 }
 function drawCrab(ctx, C, a, t) {
-  const x = a.x, y = a.y, snap = a.snap > 0 ? Math.abs(Math.sin(t * 30)) : 0;
-  for (let i = -1; i <= 1; i += 2) for (let k = 0; k < 3; k++) {
-    const kx = x + i * (1.5 + k * 1.1), lg = Math.sin(a.phase + k + (i > 0 ? 1 : 0)) * 0.8;
-    line(ctx, kx, y, kx + i * 1.6, y + 2 + lg, 0.6, C.crabDark);
-  }
-  ell(ctx, x, y, 3.8, 2.2, C.crab);
-  line(ctx, x - 1.2, y - 1.8, x - 1.4, y - 3.6, 0.5, C.crabDark); line(ctx, x + 1.2, y - 1.8, x + 1.4, y - 3.6, 0.5, C.crabDark);
-  ell(ctx, x - 1.4, y - 3.8, 0.55, 0.55, C.ink); ell(ctx, x + 1.4, y - 3.8, 0.55, 0.55, C.ink);
-  for (let i = -1; i <= 1; i += 2) {
-    line(ctx, x + i * 3.2, y - 0.6, x + i * 4.8, y - 2.8, 0.8, C.crab);
-    ell(ctx, x + i * 5.2, y - 3.4 - snap * 0.6, 1.4, 1.1, C.crab);
+  const snap = a.snap > 0 ? Math.abs(Math.sin(t * 30)) : 0;
+  inked(ctx, () => scaled(ctx, a.x, a.y, () => {
+    for (let i = -1; i <= 1; i += 2) for (let k = 0; k < 3; k++) {
+      const kx = i * (1.5 + k * 1.1), lg = Math.sin(a.phase + k + (i > 0 ? 1 : 0)) * 0.8;
+      line(ctx, kx, 0, kx + i * 1.6, 2 + lg, 0.6, C.crabDark);
+    }
+    ell(ctx, 0, 0, 3.8, 2.2, C.crab);
+    line(ctx, -1.2, -1.8, -1.4, -3.6, 0.5, C.crabDark); line(ctx, 1.2, -1.8, 1.4, -3.6, 0.5, C.crabDark);
+    for (let i = -1; i <= 1; i += 2) {
+      line(ctx, i * 3.2, -0.6, i * 4.8, -2.8, 0.8, C.crab);
+      ell(ctx, i * 5.2, -3.4 - snap * 0.6, 1.4, 1.1, C.crab);
+    }
+    if (INK) return;
+    ell(ctx, -1.4, -3.8, 0.6, 0.6, C.bubble); ell(ctx, 1.4, -3.8, 0.6, 0.6, C.bubble);
+    ell(ctx, -1.3, -3.8, 0.35, 0.35, C.ink); ell(ctx, 1.5, -3.8, 0.35, 0.35, C.ink);
+    ell(ctx, -1, -0.8, 1.6, 0.6, 'rgba(255,255,255,0.3)');
+  }));
+}
+
+/* ------------------------------------------------------ ambient life */
+// Fresh look: glints on the water (sun by day, a moon path at night). Pixel look: a few blinking ones.
+function drawGlints(ctx, C, t, skin) {
+  const night = W.time === 'night', a = art();
+  const moonX = a.moonX !== undefined ? a.moonX : null;
+  const n = night ? 26 : 14;
+  for (let i = 0; i < n; i++) {
+    const ph = i * 2.399, life = (t * 0.6 + i * 0.37) % 1;
+    const depth = (i * 0.618) % 1;              // 0 at the horizon, 1 near the viewer
+    const y = HORIZON + 1.5 + depth * depth * 34;
+    let x = view.left + ((i * 97.3 + Math.floor(t * 0.6 + i * 0.37) * 41.7) % view.vw);
+    if (night && moonX !== null) x = moonX + Math.sin(ph + Math.floor(t * 0.6 + i * 0.37)) * (3 + depth * 14);
+    const k = Math.sin(life * Math.PI);
+    if (skin.particleAlpha) { ctx.globalAlpha = k * (night ? 0.9 : 0.75); ell(ctx, x, y, 0.8 + depth * 1.8, 0.18 + depth * 0.25, C.glint); ctx.globalAlpha = 1; }
+    else if (k > 0.6) rect(ctx, x, y, 1 + depth * 2, 0.5, C.glint);
   }
 }
 
 /* ---------------------------------------------------------- bubbles */
 function bubbleAnchor(who) {
-  if (who === 'forest') { const f = W.props.forest; return { x: f.x, y: f.y - 4, d: 1 }; }
-  const r = W.wilson.rig; return { x: r.head.x, y: r.head.y - 4, d: r.front ? 1 : r.d };
+  if (who === 'forest') { const f = W.props.forest; return { x: f.x, y: f.y - 4 * PROP_SCALE, d: 1 }; }
+  const r = W.wilson.rig; return { x: r.head.x, y: r.head.y - 4 * WILSON_SCALE, d: r.front ? 1 : r.d };
 }
 const GRAWLIX = '#@$%&!*?';
-function drawBubbles(ctx, C, t) {
+/* ------------------------------------------------------ thought cloud */
+// A comic-book thought cloud: puffy lobes with an outline, a shaded underside, white highlights,
+// and a trail of shrinking puffs down to his head. It pops in puff by puff and bobs gently.
+// b.box (its world centre, size and pop-in scale) is kept up to date, so an episode can make the
+// cloud do things: b.free = { x, y } lets it drift loose from his head, b.rain > 0 makes it rain.
+const CLOUD_LOBES = [[-7.2, 1.2, 3.6], [-4.6, -2.4, 4.2], [-0.6, -3.9, 4.8], [3.8, -2.8, 4.3], [7.2, 0.6, 3.7],
+  [4.8, 3.2, 3.5], [0.6, 3.9, 3.8], [-3.8, 3.4, 3.6]];
+const CLOUD_COL = {
+  day: { fill: '#c9e6f6', shade: '#98c1dc', line: '#4b6ea8', hi: '#ffffff' },
+  night: { fill: '#9fb8d8', shade: '#7290b8', line: '#2a3f6c', hi: '#e6eeff' }
+};
+function cloudPath(c, sx, sy, grow) {
+  c.beginPath();
+  for (const [x, y, r] of CLOUD_LOBES) { c.moveTo(x * sx + (r + grow) * sx, y * sy); c.ellipse(x * sx, y * sy, (r + grow) * sx, (r + grow) * sy, 0, 0, TAU); }
+}
+function drawThought(ctx, C, b, a, t) {
+  const K = 1.45, d = a.d, col = CLOUD_COL[W.time] || CLOUD_COL.day;
+  const pop = i => ease(clamp((b.t - i * 0.09) / 0.14, 0, 1)) * (1 + 0.12 * Math.sin(clamp((b.t - i * 0.09) / 0.3, 0, 1) * Math.PI));
+  const bob = Math.sin(t * 1.6) * 0.5;
+  const home = { x: a.x + d * 13 * K, y: a.y - 17 * K + bob };
+  const at = b.free ? { x: b.free.x, y: b.free.y + bob } : home;
+  const k = pop(3);
+  b.box = { x: at.x, y: at.y, w: 22 * K * k, h: 15 * K * k, k };
+  const lw = 0.45 / K;
+  // the trail of puffs from his head up to the cloud
+  if (!b.free) for (let i = 0; i < 3; i++) {
+    const f = (i + 1) / 4, pk = pop(i);
+    if (pk <= 0) continue;
+    const px = lerp(a.x + d * 3 * K, at.x - d * 4 * K, f), py = lerp(a.y - 1 * K, at.y + 8 * K, f) - Math.sin(f * Math.PI) * 1.5 * K;
+    const r = (0.7 + i * 0.55) * K * pk;
+    ctx.save(); ctx.translate(px, py);
+    ell(ctx, 0, 0, r * 1.3 + lw * K * 1.6, r + lw * K * 1.6, col.line);
+    ell(ctx, 0, 0, r * 1.3, r, col.fill);
+    ell(ctx, -r * 0.3, -r * 0.35, r * 0.55, r * 0.25, col.hi);
+    ctx.restore();
+  }
+  if (k <= 0) return;
+  ctx.save(); ctx.translate(at.x, at.y); ctx.scale(K * k, K * k);
+  const sx = 1.15, sy = 0.95;
+  ctx.fillStyle = col.line; cloudPath(ctx, sx, sy, 0.55); ctx.fill();
+  ctx.fillStyle = col.fill; cloudPath(ctx, sx, sy, 0); ctx.fill();
+  // shaded underside and white highlights, kept inside the cloud
+  ctx.save(); cloudPath(ctx, sx, sy, 0); ctx.clip();
+  ctx.fillStyle = col.shade;
+  ctx.beginPath(); for (const [x, y, r] of CLOUD_LOBES) if (y > 0) { ctx.moveTo(x * sx + r * sx, y * sy + 1.3); ctx.ellipse(x * sx, y * sy + 1.3, r * sx, r * sy, 0, 0, TAU); }
+  ctx.rect(-12, 4.2, 24, 6); ctx.fill();
+  ctx.fillStyle = col.fill;
+  ctx.beginPath(); ctx.ellipse(0, -0.6, 8.6 * sx, 3.7 * sy, 0, 0, TAU); ctx.fill();
+  ctx.strokeStyle = col.hi; ctx.lineCap = 'round';
+  for (const [x, y, r] of CLOUD_LOBES) if (y < 1.5) {
+    ctx.lineWidth = 0.45; ctx.beginPath(); ctx.ellipse(x * sx, y * sy, (r - 0.9) * sx, (r - 0.9) * sy, 0, Math.PI * 1.08, Math.PI * 1.45); ctx.stroke();
+  }
+  ctx.restore();
+  ctx.restore();
+  // Rain, for episodes that make the thought come true.
+  if (b.rain > 0 && Math.random() < b.rain) fx('rain', { x: at.x + (Math.random() - 0.5) * 16 * K * k, y: at.y + 5 * K * k });
+}
+function drawBubbles(ctx, C, t, skin) {
+  const K = 1.45;
   for (const who in W.bubbles) {
     const b = W.bubbles[who]; if (!b || b.kind === 'zzz') continue;
     const a = bubbleAnchor(who), d = a.d;
-    const bx = a.x + d * 8, by = a.y - 11, k = ease(clamp(b.t / 0.15, 0, 1));
-    ctx.save(); ctx.translate(bx, by); ctx.scale(k, k);
+    const bx = a.x + d * 8 * K, by = a.y - 11 * K, k = ease(clamp(b.t / 0.15, 0, 1));
+    ctx.save(); ctx.translate(bx, by); ctx.scale(k * K, k * K);
     if (b.kind === 'thought') {
-      ell(ctx, -d * 6.5, 8.5, 1.1, 1.1, C.ink); ell(ctx, -d * 6.5, 8.5, 0.7, 0.7, C.bubble);
-      ell(ctx, -d * 4, 5.5, 1.7, 1.6, C.ink); ell(ctx, -d * 4, 5.5, 1.2, 1.1, C.bubble);
-      ell(ctx, 0, 0, 10.5, 7.2, C.ink); ell(ctx, 0, 0, 9.8, 6.5, C.bubble);
-      if (b.icon === 'coconut') drawCoconut(ctx, C, 0, 0, 0.5, 'coconut');
-      else if (b.icon === 'x') { line(ctx, -2.5, -2.5, 2.5, 2.5, 1.4, C.tie); line(ctx, -2.5, 2.5, 2.5, -2.5, 1.4, C.tie); }
-      else { ctx.fillStyle = C.ink; ctx.font = 'bold 8px monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(b.icon || '?', 0, 0.5); }
+      ctx.restore();
+      drawThought(ctx, C, b, a, t);
+      ctx.save(); ctx.translate(b.box.x, b.box.y); ctx.scale(K * b.box.k, K * b.box.k);
+      if (b.icon === 'coconut') { ctx.save(); ctx.scale(1.8 / PROP_SCALE, 1.8 / PROP_SCALE); drawCoconut(ctx, C, 0, 0, 0.3, 'coconut'); ctx.restore(); }
+      else if (b.icon === 'x') { line(ctx, -2.5, -2.5, 2.5, 2.5, 1.4, C.grawlix); line(ctx, -2.5, 2.5, 2.5, -2.5, 1.4, C.grawlix); }
+      else text(ctx, b.icon || '?', 0, 0.5, 8, C.ink, skin.font);
     } else {
       // speech bubble: grawlix or text
-      ctx.fillStyle = C.ink; ctx.beginPath(); ctx.moveTo(-d * 4, 3.5); ctx.lineTo(-d * 8, 9); ctx.lineTo(-d * 1, 3.5); ctx.fill();
+      shape(ctx, C.ink, c => { c.moveTo(-d * 4, 3.5); c.lineTo(-d * 8, 9); c.lineTo(-d * 1, 3.5); });
       ell(ctx, 0, 0, 11.5, 5.8, C.ink); ell(ctx, 0, 0, 10.8, 5.1, C.bubble);
-      ctx.fillStyle = C.bubble; ctx.beginPath(); ctx.moveTo(-d * 3.6, 3.2); ctx.lineTo(-d * 7, 7.6); ctx.lineTo(-d * 1.6, 3.2); ctx.fill();
+      shape(ctx, C.bubble, c => { c.moveTo(-d * 3.6, 3.2); c.lineTo(-d * 7, 7.6); c.lineTo(-d * 1.6, 3.2); });
       let txt = b.text || '...';
       if (b.kind === 'grawlix') { const n = Math.floor(b.t * 5); txt = ''; for (let i = 0; i < 4; i++) txt += GRAWLIX[(n * 3 + i * 5) % GRAWLIX.length]; }
-      ctx.fillStyle = b.kind === 'grawlix' ? C.tie : C.ink; ctx.font = 'bold 6.5px monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(txt, 0, 0.4);
+      text(ctx, txt, 0, 0.4, 6.5, b.kind === 'grawlix' ? C.grawlix : C.ink, skin.font);
     }
     ctx.restore();
   }
@@ -144,15 +257,17 @@ function fx(kind, at) {
   const P = W.parts;
   if (kind === 'bonk') {
     P.push({ k: 'flash', x: at.x, y: at.y - 3, life: 0.2, max: 0.2 });
-    for (let i = 0; i < 6; i++) { const a = -Math.PI / 2 + (i - 2.5) * 0.45; P.push({ k: 'star', x: at.x, y: at.y - 3, vx: Math.cos(a) * 40, vy: Math.sin(a) * 40, g: 60, life: 0.55, max: 0.55 }); }
+    for (let i = 0; i < 6; i++) { const a = -Math.PI / 2 + (i - 2.5) * 0.45; P.push({ k: 'star', x: at.x, y: at.y - 3, vx: Math.cos(a) * 55, vy: Math.sin(a) * 55, g: 80, life: 0.55, max: 0.55 }); }
   } else if (kind === 'dust') {
-    for (let i = 0; i < 7; i++) P.push({ k: 'dust', x: at.x + (rnd() - 0.5) * 8, y: at.y, vx: (rnd() - 0.5) * 30, vy: -10 - rnd() * 18, g: 40, life: 0.6, max: 0.6 });
+    for (let i = 0; i < 7; i++) P.push({ k: 'dust', x: at.x + (rnd() - 0.5) * 12, y: at.y, vx: (rnd() - 0.5) * 40, vy: -14 - rnd() * 24, g: 50, life: 0.6, max: 0.6 });
   } else if (kind === 'feathers') {
-    for (let i = 0; i < 4; i++) P.push({ k: 'feather', x: at.x, y: at.y, vx: (rnd() - 0.5) * 14, vy: -6 - rnd() * 6, g: 8, life: 2.2, max: 2.2, ph: rnd() * 6 });
+    for (let i = 0; i < 4; i++) P.push({ k: 'feather', x: at.x, y: at.y, vx: (rnd() - 0.5) * 18, vy: -8 - rnd() * 8, g: 10, life: 2.2, max: 2.2, ph: rnd() * 6 });
   } else if (kind === 'sand') {
-    P.push({ k: 'sand', x: at.x, y: at.y, vx: at.vx, vy: -38 - rnd() * 20, g: G, life: 0.8, max: 0.8 });
+    P.push({ k: 'sand', x: at.x, y: at.y, vx: at.vx * 1.3, vy: -48 - rnd() * 26, g: G, life: 0.8, max: 0.8 });
   } else if (kind === 'z') {
-    P.push({ k: 'z', x: at.x, y: at.y, vx: -3.5, vy: -6, g: 0, life: 2.4, max: 2.4 });
+    P.push({ k: 'z', x: at.x, y: at.y, vx: -4.5, vy: -8, g: 0, life: 2.4, max: 2.4 });
+  } else if (kind === 'rain') {
+    P.push({ k: 'rain', x: at.x, y: at.y, vx: 0, vy: 60, g: 120, life: 1.2, max: 1.2 });
   } else if (kind === 'sparkle') {
     P.push({ k: 'sparkle', x: at.x, y: at.y, vx: 0, vy: 0, g: 0, life: 0.7, max: 0.7 });
   }
@@ -161,26 +276,23 @@ function updateParts(dt) {
   const P = W.parts;
   for (let i = P.length - 1; i >= 0; i--) {
     const p = P[i]; p.life -= dt;
-    if (p.life <= 0 || (p.k === 'sand' && p.y > GROUND)) { P.splice(i, 1); continue; }
+    if (p.life <= 0 || ((p.k === 'sand' || p.k === 'rain') && p.y > GROUND)) { P.splice(i, 1); continue; }
     if (p.vx !== undefined) { p.vy += (p.g || 0) * dt; p.x += p.vx * dt; p.y += p.vy * dt; }
     if (p.k === 'feather') p.x += Math.sin(W.t * 4 + p.ph) * 0.3;
   }
 }
 function drawParts(ctx, C, skin) {
+  const K = PROP_SCALE;
   for (const p of W.parts) {
     const k = p.life / p.max;
     if (skin.particleAlpha) ctx.globalAlpha = clamp(k * 1.6, 0, 1);
-    if (p.k === 'flash') star(ctx, p.x, p.y, 7 * (1.4 - k), C.bubble);
-    else if (p.k === 'star') star(ctx, p.x, p.y, 2.2 * (0.4 + k), C.star);
-    else if (p.k === 'dust' || p.k === 'sand') ell(ctx, p.x, p.y, 1.1, 0.9, C.sandDark);
-    else if (p.k === 'feather') line(ctx, p.x - 1.2, p.y, p.x + 1.2, p.y - 0.6, 0.8, C.gull);
-    else if (p.k === 'sparkle') star(ctx, p.x, p.y, 1.6 * Math.sin(k * Math.PI), C.foam);
-    else if (p.k === 'z') {
-      const s = 4 + (1 - k) * 4;
-      ctx.fillStyle = C.ink; ctx.font = `bold ${s.toFixed(1)}px monospace`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText('z', p.x, p.y);
-    }
+    if (p.k === 'flash') star(ctx, p.x, p.y, 7 * K * (1.4 - k), C.bubble);
+    else if (p.k === 'star') inked(ctx, () => star(ctx, p.x, p.y, 2.2 * K * (0.4 + k), C.star));
+    else if (p.k === 'dust' || p.k === 'sand') ell(ctx, p.x, p.y, 1.1 * K, 0.9 * K, C.sandDark);
+    else if (p.k === 'feather') line(ctx, p.x - 1.2 * K, p.y, p.x + 1.2 * K, p.y - 0.6 * K, 0.8 * K, C.gull);
+    else if (p.k === 'rain') line(ctx, p.x, p.y - 1.6, p.x, p.y, 0.35, '#7fb6e8');
+    else if (p.k === 'sparkle') star(ctx, p.x, p.y, 1.6 * Math.sin(k * Math.PI), C.glint);
+    else if (p.k === 'z') text(ctx, 'z', p.x, p.y, (4 + (1 - k) * 4) * K, W.time === 'night' ? C.bubble : C.ink, skin.font);
     ctx.globalAlpha = 1;
   }
 }
-

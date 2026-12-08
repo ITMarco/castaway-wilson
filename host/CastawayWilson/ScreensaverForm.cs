@@ -104,7 +104,7 @@ internal sealed class ScreensaverForm : Form
             }
         };
 
-        var query = $"scr=1&skin={_settings.Skin}&res={_settings.PixelRows}" + (IsPreview ? "&preview=1" : string.Empty);
+        var query = $"scr=1&skin={_settings.Skin}&res={_settings.PixelRows}&time={_settings.TimeOfDay}" + (IsPreview ? "&preview=1" : string.Empty);
         _web.Source = new Uri($"https://{VirtualHost}/index.html?{query}");
         if (!IsPreview)
         {

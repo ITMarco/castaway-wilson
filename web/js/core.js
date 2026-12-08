@@ -1,47 +1,140 @@
 'use strict';
-/* Castaway Wilson - core: constants, primitives, world state */
+/* Castaway Wilson - core: constants, settings, primitives, world state */
 /* ==========================================================================
-   Castaway Wilson - prototype engine
+   Castaway Wilson - engine
    Layers: episodes (data) -> director (action blocks) -> world -> renderer -> skin
-   World units: 320 x 180, island centred on x = 160.
+   World units: the island's walking line runs along y = 133, centred on x = 160.
+   The scene art (web/art/art.js) is placed so its island lands there; see stage.
    ========================================================================== */
 const TAU = Math.PI * 2;
 const lerp = (a, b, t) => a + (b - a) * t;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const ease = t => t * t * (3 - 2 * t);
 
-const HORIZON = 100, GROUND = 133, G = 320;
-const PALM_BASE = { x: 200, y: 134 };
+const GROUND = 133, G = 320;
+const ISLAND = { x: 160, y: 134.5, rx: 73 };  // the art is scaled so its sand is this wide
+let HORIZON = 90;                              // set from the art of the current time of day
+const PALM_BASE = { x: 171, y: GROUND };       // set from the art: where the trunk meets the sand
+
+// Wilson and the props are drawn this much larger than the original rig, to suit the painted island.
+const WILSON_SCALE = 1.6, PROP_SCALE = 1.5;
 
 const params = new URLSearchParams(location.search);
+
+// How close the island is. 1 fills the screen with it; smaller sets it further out to sea,
+// with more water in front and more sky above. Everything (palm, Wilson, props) scales with it.
+// Dev aid: ?zoom=0.8 tries another value.
+const SCENE_SCALE = clamp(Number(params.get('zoom')) || 0.66, 0.4, 1.2);
+// The world rectangle that is always visible: VIEW_H units high around VIEW_MID, at least VIEW_MIN_W wide.
+const VIEW_MID = 93, VIEW_H = 138 / SCENE_SCALE, VIEW_MIN_W = 180 / SCENE_SCALE;
 const SCR = params.has('scr');            // started by the .scr host: no UI, any input exits
 const PREVIEW = params.has('preview');    // tiny Control Panel preview window
-// Pixel skin buffer height in rows. 360 = 640x360 (default, Marco's pick), 180 = 320x180 (extra chunky).
-// Single config value; ?res=360 or the Res button switches it at runtime.
-const PIXEL_ROWS_OPTIONS = [180, 360];
-let PIXEL_ROWS = PIXEL_ROWS_OPTIONS.includes(Number(params.get('res'))) ? Number(params.get('res')) : 360;
-const SPEED = clamp(Number(params.get('speed')) || 1, 0.25, 8); // dev aid: ?speed=4
 const store = {
   get(k) { try { return localStorage.getItem('castaway.' + k); } catch (e) { return null; } },
   set(k, v) { try { localStorage.setItem('castaway.' + k, v); } catch (e) { /* sandboxed */ } }
 };
+const pick = (name, options, fallback) => {
+  const p = params.get(name); if (options.includes(p)) return p;
+  const s = store.get(name); return options.includes(s) ? s : fallback;
+};
+// Pixel skin buffer height in rows. 360 = 640x360 (default), 180 = 320x180 (extra chunky).
+const PIXEL_ROWS_OPTIONS = [180, 360];
+let PIXEL_ROWS = PIXEL_ROWS_OPTIONS.includes(Number(params.get('res'))) ? Number(params.get('res')) : 360;
+const SPEED = clamp(Number(params.get('speed')) || 1, 0.25, 8); // dev aid: ?speed=4
+// Time of day: auto follows the clock (night from 19:00 to 7:00), or force day or night.
+const TIME_OPTIONS = ['auto', 'day', 'night'];
+let timeMode = pick('time', TIME_OPTIONS, 'auto');
 
 /* ------------------------------------------------------------ primitives */
+// Cartoon outlines: drawing code runs twice through inked(). The first pass has INK set and every
+// primitive draws itself a little larger in the outline colour; the second pass draws the fills.
+// A group therefore gets one outline around its whole silhouette, and parts drawn later in their
+// own group get an outline over the earlier ones.
+let INK = null, INK_W = 0.5, INK_COL = '#1b1420';
+function inked(ctx, fn) {
+  if (INK_W > 0) { INK = { w: INK_W, col: INK_COL }; ctx.save(); fn(); ctx.restore(); INK = null; }
+  fn();
+}
 function mod(a, n) { return ((a % n) + n) % n; }
-function ell(ctx, x, y, rx, ry, col) { ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(x, y, Math.max(0.01, rx), Math.max(0.01, ry), 0, 0, TAU); ctx.fill(); }
-function rect(ctx, x, y, w, h, col) { ctx.fillStyle = col; ctx.fillRect(x, y, w, h); }
-function line(ctx, x1, y1, x2, y2, w, col) { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); }
+function ell(ctx, x, y, rx, ry, col, rot = 0) {
+  const k = INK ? INK.w : 0;
+  ctx.fillStyle = INK ? INK.col : col; ctx.beginPath();
+  ctx.ellipse(x, y, Math.max(0.01, rx + k), Math.max(0.01, ry + k), rot, 0, TAU); ctx.fill();
+}
+function rect(ctx, x, y, w, h, col) {
+  if (INK) { const k = INK.w; ctx.fillStyle = INK.col; ctx.fillRect(x - k, y - k, w + 2 * k, h + 2 * k); return; }
+  ctx.fillStyle = col; ctx.fillRect(x, y, w, h);
+}
+function line(ctx, x1, y1, x2, y2, w, col) {
+  ctx.strokeStyle = INK ? INK.col : col; ctx.lineWidth = w + (INK ? 2 * INK.w : 0); ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+}
+// A filled path; build(ctx) adds the path segments.
+function shape(ctx, col, build) {
+  ctx.beginPath(); build(ctx);
+  if (INK) { ctx.fillStyle = ctx.strokeStyle = INK.col; ctx.lineWidth = 2 * INK.w; ctx.lineJoin = 'round'; ctx.fill(); ctx.stroke(); return; }
+  ctx.fillStyle = col; ctx.fill();
+}
+// A stroked curve (smile, seam); not outlined.
+function curve(ctx, w, col, build) {
+  if (INK) return;
+  ctx.strokeStyle = col; ctx.lineWidth = w; ctx.lineCap = 'round'; ctx.beginPath(); build(ctx); ctx.stroke();
+}
 function star(ctx, x, y, r, col) {
-  ctx.fillStyle = col; ctx.beginPath();
+  ctx.fillStyle = INK ? INK.col : col; ctx.beginPath();
+  if (INK) r += INK.w * 1.5;
   for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, rr = i % 2 ? r * 0.38 : r; ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
   ctx.closePath(); ctx.fill();
 }
-function cloudShape(ctx, x, y, s, col, shade, soft) {
-  ell(ctx, x + 2 * s, y + 3 * s, 12 * s, 3.4 * s, shade);
-  ell(ctx, x, y, 8 * s, 4.8 * s, col);
-  ell(ctx, x + 8 * s, y - 2 * s, 7 * s, 5.6 * s, col);
-  ell(ctx, x + 15 * s, y + 1 * s, 6 * s, 3.8 * s, col);
-  if (soft) ell(ctx, x + 6 * s, y - 3.5 * s, 4 * s, 2.2 * s, 'rgba(255,255,255,0.6)');
+function text(ctx, s, x, y, size, col, font) {
+  if (INK) return;
+  ctx.fillStyle = col; ctx.font = `bold ${size.toFixed(2)}px ${font}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(s, x, y);
+}
+
+/* ----------------------------------------------------------------- art */
+// web/art/art.js (generated by make-art.ps1) calls castawayArt() with the scene images.
+const ART = {};
+function castawayArt(data) {
+  for (const id in data) {
+    const a = data[id]; ART[id] = a;
+    const load = src => { const im = new Image(); im.src = src; return im; };
+    a.backdropImg = load(a.backdrop);
+    // The colour at the very top of the sky, for the sky above the painting when zoomed out.
+    a.skyTop = null;
+    a.backdropImg.onload = () => {
+      const c = document.createElement('canvas'); c.width = 64; c.height = 4;
+      const x = c.getContext('2d'); x.drawImage(a.backdropImg, 0, 0, a.size[0], 6, 0, 0, 64, 4);
+      const d = x.getImageData(0, 0, 64, 4).data; let r = 0, g = 0, b = 0;
+      for (let i = 0; i < d.length; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2]; }
+      const n = d.length / 4; a.skyTop = [r / n | 0, g / n | 0, b / n | 0];
+    };
+    a.palm.img = load(a.palm.src);
+    if (a.coconut) a.coconut.img = load(a.coconut.src);
+    // Image pixels -> world units.
+    a.k = a.island.rx / ISLAND.rx;
+    a.toWorld = (px, py) => ({ x: ISLAND.x + (px - a.island.cx) / a.k, y: ISLAND.y + (py - a.island.cy) / a.k });
+    a.horizonY = a.toWorld(0, a.horizon).y;
+    a.pivot = a.toWorld(a.palm.px, a.palm.py);
+    a.base = a.toWorld(a.palm.px, a.island.cy - 2 * a.k); // trunk foot on the walking line
+    if (a.coconut) a.nut = a.toWorld(a.coconut.px, a.coconut.py);
+    if (a.moonX !== undefined) a.moonX = a.toWorld(a.moonX, 0).x;
+  }
+}
+
+// ...and castawayCharacter() with Wilson's body parts, cut from Marco's walking castaway.
+// Each part has its size, named anchor points (in sprite pixels) and its image.
+let CHAR = null;
+function castawayCharacter(data) {
+  CHAR = data;
+  for (const id in data) {
+    const part = data[id];
+    if (!part || !part.src) continue;
+    part.img = new Image(); part.img.src = part.src;
+  }
+  // Sprite pixels -> world units: hip to ankle plus ankle to sole is Wilson's leg length.
+  const l = data.leg, f = data.foot;
+  CHAR.u = 10 * WILSON_SCALE / (Math.hypot(l.ankle[0] - l.hip[0], l.ankle[1] - l.hip[1]) + (f.sole[1] - f.ankle[1]));
 }
 
 /* ----------------------------------------------------------------- world */
@@ -49,16 +142,16 @@ let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 214748364
 
 const W = {
   t: 0,
-  clouds: Array.from({ length: 6 }, (_, i) => ({ x: rnd() * 500, y: 14 + rnd() * 40, s: 0.7 + rnd() * 0.6, sp: 0.7 + rnd() * 0.6 })),
-  wilson: { x: 191, y: GROUND, dir: -1, anim: 'sleep', at: 0, pose: null, from: null, blend: 1, walkPhase: 0, rig: null },
+  time: 'day',          // the scene being shown: 'day' or 'night'
+  wilson: { x: 157, y: GROUND, dir: -1, anim: 'sleep', at: 0, pose: null, from: null, blend: 1, walkPhase: 0, rig: null },
   palm: { shake: 0, amt: 0, sway: 0 },
   props: {
     coconut: { kind: 'coconut', state: 'palm', x: 0, y: 0, vx: 0, vy: 0, rot: 0 },
     shell: { kind: 'shell', state: 'hidden', x: 0, y: 0, vx: 0, vy: 0, rot: 0 },
     hole: { kind: 'hole', state: 'hidden', x: 0, y: GROUND, size: 0 },
-    forest: { kind: 'ball', state: 'rest', x: 116, y: GROUND - 3.4, rot: 0 }
+    forest: { kind: 'ball', state: 'rest', x: 102, y: GROUND - 3.4 * PROP_SCALE, rot: 0 }
   },
-  anvil: { x: 140, y: 131 },
+  anvil: { x: 132, y: 131 },
   animals: {
     gull: { kind: 'gull', visible: false, x: 0, y: 0, dir: 1, phase: 0, state: 'free' },
     crab: { kind: 'crab', visible: false, x: 0, y: 0, dir: 1, phase: 0, state: 'free', vy: 0, snap: 0 }
@@ -67,7 +160,15 @@ const W = {
   parts: [],
   ship: { x: -40 }
 };
-const view = { s: 1, px: 1, pw: 320, ph: 180, vw: 320, left: 0, right: 320, top: 0, bottom: 180 };
+const view = { s: 1, px: 1, pw: 320, ph: 180, vw: 320, vh: 180, left: 0, right: 320, top: 0, bottom: 180 };
 
-function palmTop() { const sw = W.palm.sway; return { x: 212 + sw * 5, y: 61 + Math.abs(sw) * 0.6 }; }
-
+function art() { return ART[W.time] || ART.day; }
+// The palm sways around the point where the art's trunk was cut; angle in radians.
+function palmAngle() { return W.palm.sway * 0.035; }
+function rotAround(p, o, a) { const c = Math.cos(a), s = Math.sin(a), dx = p.x - o.x, dy = p.y - o.y; return { x: o.x + dx * c - dy * s, y: o.y + dx * s + dy * c }; }
+// Where the coconut that falls hangs in the palm.
+function palmTop() { const a = art(); return a.nut ? rotAround(a.nut, a.pivot, palmAngle()) : { x: PALM_BASE.x, y: 70 }; }
+function isNight() {
+  if (timeMode !== 'auto') return timeMode === 'night';
+  const h = new Date().getHours(); return h >= 19 || h < 7;
+}

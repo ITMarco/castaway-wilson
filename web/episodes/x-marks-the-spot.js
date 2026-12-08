@@ -6,17 +6,17 @@ castawayEpisode({
   "scene": {
     "props": {
       "forest": {
-        "x": 116
+        "x": 98
       },
       "anvil": {
-        "x": 140
+        "x": 203
       }
     }
   },
   "script": [
     {
       "do": "place",
-      "x": 191,
+      "x": 157,
       "face": "left",
       "anim": "sleep"
     },
@@ -47,7 +47,7 @@ castawayEpisode({
     },
     {
       "do": "run",
-      "to": 133
+      "to": 142
     },
     {
       "do": "dig",
@@ -108,19 +108,19 @@ castawayEpisode({
           "then": [
             {
               "do": "run",
-              "to": 190,
+              "to": 196,
               "anim": "panic",
               "speed": 46
             },
             {
               "do": "run",
-              "to": 112,
+              "to": 106,
               "anim": "panic",
               "speed": 46
             },
             {
               "do": "run",
-              "to": 158,
+              "to": 150,
               "anim": "panic",
               "speed": 46
             }
@@ -189,7 +189,7 @@ castawayEpisode({
     },
     {
       "do": "walk",
-      "to": 128
+      "to": 118
     },
     {
       "do": "face",
@@ -213,7 +213,7 @@ castawayEpisode({
     },
     {
       "do": "walk",
-      "to": 191
+      "to": 157
     },
     {
       "do": "face",
