@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Castaway Wilson prototype</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+  .ui { position: fixed; font: 13px/1.3 system-ui, -apple-system, "Segoe UI", sans-serif; color: #fff; transition: opacity .5s; }
+  .ui.hidden { opacity: 0; pointer-events: none; }
+  #controls { right: 16px; bottom: 16px; display: flex; gap: 8px; }
+  #card { left: 16px; top: 14px; text-shadow: 0 1px 3px rgba(0,0,0,.6); }
+  #card b { display: block; font-size: 16px; }
+  #hint { left: 16px; bottom: 16px; color: rgba(255,255,255,.85); text-shadow: 0 1px 3px rgba(0,0,0,.6); }
+  button { font: inherit; color: #fff; background: rgba(0,0,0,.45); border: 1px solid rgba(255,255,255,.4); border-radius: 8px; padding: 8px 12px; cursor: pointer; }
+  button:hover { background: rgba(0,0,0,.7); }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="card" class="ui"><b id="epTitle"></b><span id="epSub">Castaway Wilson</span></div>
+<div id="hint" class="ui">T toggles the look · R pixel resolution · N next episode</div>
+<div id="controls" class="ui">
+  <button id="btnNext" type="button">Next episode</button>
+  <button id="btnRes" type="button">Res: 640x360</button>
+  <button id="btnSkin" type="button">Look: Pixel</button>
+</div>
+<!-- Engine (classic scripts so index.html also works straight from disk) -->
+<script src="js/core.js"></script>
+<script src="js/skins.js"></script>
+<script src="js/wilson.js"></script>
+<script src="js/scene.js"></script>
+<script src="js/director.js"></script>
+<!-- Episodes: add a file here to add a story -->
+<script src="episodes/coconut-economy.js"></script>
+<script src="episodes/x-marks-the-spot.js"></script>
+<script src="js/world.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
