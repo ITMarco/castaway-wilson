@@ -227,6 +227,51 @@ function drawRod(ctx, C) {
     ctx.strokeStyle = lineCol; ctx.lineWidth = 0.18; ctx.beginPath(); ctx.moveTo(tip.x, tip.y); ctx.lineTo(tip.x, tip.y + 6); ctx.stroke();
   }
 }
+// The cigarette: white paper with a tan filter and a glowing tip. In his hand it points forward
+// from his fingers (filter end towards his mouth); thrown, it tumbles. The tip glows brighter as he draws on it.
+function cigEnds() {
+  const p = W.props.cig;
+  if (p.state === 'held') {
+    const h = W.wilson.rig.armR.e, d = W.wilson.rig.d || 1, L = 1.3 * WILSON_SCALE;
+    return { a: { x: h.x - d * L * 0.9, y: h.y - 0.4 }, b: { x: h.x + d * L, y: h.y - 0.6 } };
+  }
+  const c = Math.cos(p.rot), s = Math.sin(p.rot), L = 1.2 * WILSON_SCALE;
+  return { a: { x: p.x - c * L, y: p.y - s * L }, b: { x: p.x + c * L, y: p.y + s * L } };
+}
+function cigGlow() {
+  const g = W.wilson, p = W.props.cig;
+  if (!p.lit) return 0;
+  if (p.state === 'held' && g.anim === 'smoke') { const c = (g.at % SMOKE_T) / SMOKE_T; return c > 0.2 && c < 0.45 ? 1 : 0.45; }
+  return 0.45;
+}
+function drawCig(ctx, C) {
+  const p = W.props.cig;
+  if (p.state === 'hidden') return;
+  const { a, b } = cigEnds(), f = { x: lerp(a.x, b.x, 0.3), y: lerp(a.y, b.y, 0.3) };
+  inked(ctx, () => { line(ctx, a.x, a.y, b.x, b.y, 0.62, nc('#f4f1ea')); line(ctx, a.x, a.y, f.x, f.y, 0.62, nc('#c98a4a')); });
+  if (INK || !p.lit) return;
+  const k = cigGlow(), e = { x: lerp(a.x, b.x, 0.97), y: lerp(a.y, b.y, 0.97) };
+  ctx.globalAlpha = 0.25 + 0.35 * k; ell(ctx, e.x, e.y, 1.1 + 0.6 * k, 1.1 + 0.6 * k, '#ffb050'); ctx.globalAlpha = 1;
+  ell(ctx, e.x, e.y, 0.36, 0.36, k > 0.8 ? '#fff0a0' : '#ff6a1a');
+}
+// A cigarette in a crab's mouth (drawn in the crab's own space, see drawCrab): where its tip is.
+const CRAB_CIG = { a: [0.5, 0.9], b: [4.4, -0.3] };
+function crabCigTip(a) { return { x: a.x + CRAB_CIG.b[0] * PROP_SCALE, y: a.y + CRAB_CIG.b[1] * PROP_SCALE + crabSink(a) * 14 }; }
+// Smoke: a thin wisp off a lit tip, a cloud breathed out after each drag, coughed-up puffs, and the crab's smoke rings.
+function updateCig(dt) {
+  const p = W.props.cig, g = W.wilson, cb = W.animals.crab;
+  if (p.lit && p.state !== 'hidden' && rnd() < dt * 4) { const e = cigEnds().b; fx('smoke', e); }
+  if (p.state === 'held' && g.anim === 'smoke') {
+    const c = (g.at % SMOKE_T) / SMOKE_T, m = g.rig.mouth || g.rig.nose, d = g.rig.d || 1;
+    if (c > 0.55 && c < 0.85 && rnd() < dt * 14) fx('exhale', { x: m.x + d * 1.2, y: m.y, vx: d * 9 });
+  }
+  if (g.anim === 'cough' && rnd() < dt * 5) { const m = g.rig.mouth || g.rig.nose, d = g.rig.d || 1; fx('exhale', { x: m.x + d * 1.2, y: m.y + 0.5, vx: d * 16 }); }
+  if (cb.visible && cb.cig && crabSink(cb) < 0.6) {
+    if (rnd() < dt * 3) { const e = crabCigTip(cb); fx('exhale', { x: e.x, y: e.y, vx: 2 }); }
+    cb.ring = (cb.ring || 0) - dt;
+    if (cb.ring <= 0 && cb.puff) { cb.ring = 1.1; fx('ring', { x: cb.x + 1.2 * PROP_SCALE, y: cb.y - 0.2 * PROP_SCALE }); }
+  }
+}
 // A fish (silver-blue with an orange fin), an old boot, a paperback, all small things drawn around their centre.
 function drawSmallProps(ctx, C) {
   const night = W.time === 'night';

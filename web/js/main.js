@@ -132,6 +132,7 @@ function render() {
   drawButton(ctx, C);
   drawStick(ctx, C);
   drawRod(ctx, C);
+  drawCig(ctx, C);
   drawSmallProps(ctx, C);
   for (const key of ['coconut', 'shell']) {
     const p = W.props[key];

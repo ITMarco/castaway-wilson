@@ -343,6 +343,13 @@ function drawCrab(ctx, C, a, t) {
     ell(ctx, -1.2, -1.5, 1.5, 0.45, 'rgba(255,255,255,0.4)', -0.2);
     ell(ctx, -1.25, -3.8, 0.34, 0.36, C.ink); ell(ctx, 1.45, -3.8, 0.34, 0.36, C.ink);
     ell(ctx, -1.35, -3.95, 0.11, 0.11, '#ffffff'); ell(ctx, 1.35, -3.95, 0.11, 0.11, '#ffffff');
+    if (a.cig) {
+      // a cigarette at the corner of its mouth, tip glowing, eyes half shut: very cool
+      const [ax, ay] = CRAB_CIG.a, [bx, by] = CRAB_CIG.b;
+      line(ctx, ax, ay, bx, by, 0.6, '#f4f1ea'); line(ctx, ax, ay, lerp(ax, bx, 0.3), lerp(ay, by, 0.3), 0.6, '#c98a4a');
+      ell(ctx, bx, by, 0.32, 0.32, '#ff6a1a');
+      ell(ctx, -1.3, -4.15, 0.7, 0.35, red); ell(ctx, 1.4, -4.15, 0.7, 0.35, red);
+    }
   }));
   ctx.restore();
   if (sink > 0 && sink < 1 && !INK) {

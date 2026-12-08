@@ -231,6 +231,10 @@ function fx(kind, at) {
     // a shovel- or bucketful thrown: a clump of water (or sand) flying, in a spray of drops
     const wet = at.what !== 'sand', n = wet ? 7 : 6;
     for (let i = 0; i < n; i++) P.push({ k: wet ? 'drop' : 'clump', x: at.x + (rnd() - 0.5) * 2, y: at.y + (rnd() - 0.5) * 2, vx: at.vx * (0.8 + rnd() * 0.4), vy: at.vy * (0.85 + rnd() * 0.3), g: G * 0.55, life: 2.5, max: 2.5, floor: at.floor ?? GROUND, big: i === 0 });
+  } else if (kind === 'exhale') {
+    P.push({ k: 'smoke', x: at.x, y: at.y, vx: (at.vx || 0) * (0.7 + rnd() * 0.6), vy: -3 - rnd() * 4, g: 0, life: 1.8, max: 1.8, big: 1 });
+  } else if (kind === 'ring') {
+    P.push({ k: 'ring', x: at.x, y: at.y, vx: 1.5, vy: -6, g: 0, life: 2.4, max: 2.4 });
   } else if (kind === 'sparkle') {
     P.push({ k: 'sparkle', x: at.x, y: at.y, vx: 0, vy: 0, g: 0, life: 0.7, max: 0.7 });
   }
@@ -265,7 +269,11 @@ function drawParts(ctx, C, skin) {
     else if (p.k === 'spray') ell(ctx, p.x, p.y, 0.7, 0.7, C.foam);
     else if (p.k === 'drop') { ell(ctx, p.x, p.y, p.big ? 1.6 : 0.7, p.big ? 1.2 : 0.7, W.time === 'night' ? '#6f8fc4' : '#9fd3f2'); if (p.big) ell(ctx, p.x - 0.4, p.y - 0.4, 0.5, 0.35, 'rgba(255,255,255,0.7)'); }
     else if (p.k === 'clump') ell(ctx, p.x, p.y, p.big ? 2 : 1, p.big ? 1.5 : 0.8, p.big ? C.sand || C.sandDark : C.sandDark);
-    else if (p.k === 'smoke') { ctx.globalAlpha = 0.35 * k; ell(ctx, p.x, p.y, 1 + (1 - k) * 2.5, 0.8 + (1 - k) * 2, '#d9d9d9'); ctx.globalAlpha = 1; }
+    else if (p.k === 'smoke') { const b = p.big ? 1.6 : 1; ctx.globalAlpha = (p.big ? 0.5 : 0.35) * k; ell(ctx, p.x, p.y, (1 + (1 - k) * 2.5) * b, (0.8 + (1 - k) * 2) * b, '#d9d9d9'); ctx.globalAlpha = 1; }
+    else if (p.k === 'ring') {
+      const r = 1.2 + (1 - k) * 2.8; ctx.globalAlpha = Math.min(1, 1.4 * k); ctx.beginPath(); ctx.ellipse(p.x, p.y, r, r * 0.55, 0, 0, TAU);
+      ctx.strokeStyle = 'rgba(70,70,80,0.35)'; ctx.lineWidth = 1.1; ctx.stroke(); ctx.strokeStyle = '#f4f4f4'; ctx.lineWidth = 0.6; ctx.stroke(); ctx.globalAlpha = 1;
+    }
     else if (p.k === 'puff') ell(ctx, p.x, p.y, 2.2 * (1.3 - k), 1.8 * (1.3 - k), C.bubble);
     else if (p.k === 'sparkle') star(ctx, p.x, p.y, 1.6 * Math.sin(k * Math.PI), C.glint);
     else if (p.k === 'z') text(ctx, 'z', p.x, p.y, (4 + (1 - k) * 4) * K, W.time === 'night' ? C.bubble : C.ink, skin.font);

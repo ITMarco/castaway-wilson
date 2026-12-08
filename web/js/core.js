@@ -164,6 +164,7 @@ const W = {
     boot: { kind: 'boot', state: 'hidden', x: 0, y: 0, vx: 0, vy: 0, rot: 0 },
     book: { kind: 'book', state: 'hidden', x: 0, y: 0, vx: 0, vy: 0, rot: 0 },
     fire: { kind: 'fire', state: 'hidden', x: 0, y: GROUND, size: 0 },
+    cig: { kind: 'cig', state: 'hidden', x: 0, y: 0, vx: 0, vy: 0, rot: 0, lit: 0 },
     // the feast
     cutlery: { kind: 'cutlery', state: 'hidden', x: 0, y: 0 },
     bird: { kind: 'bird', state: 'hidden', x: 0, y: 0, vx: 0, vy: 0, rot: 0, cooked: 0 },
@@ -179,7 +180,7 @@ const W = {
   anvil: { x: 132, y: 131 },
   animals: {
     gull: { kind: 'gull', visible: false, x: 0, y: 0, dir: 1, phase: 0, state: 'free' },
-    crab: { kind: 'crab', visible: false, x: 0, y: 0, dir: 1, phase: 0, state: 'free', vy: 0, snap: 0 },
+    crab: { kind: 'crab', visible: false, x: 0, y: 0, dir: 1, phase: 0, state: 'free', vy: 0, snap: 0, cig: false },
     // water: the sea's surface where it swims (set by the move block); it is drawn only above it
     dolphin: { kind: 'dolphin', visible: false, x: 0, y: 0, dir: 1, phase: 0, state: 'free', water: null, ang: 0 },
     // pose 'stand' or 'beg' (sat up, with its own knife and fork if cutlery), eyes 'open' or 'wide'

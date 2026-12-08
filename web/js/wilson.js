@@ -14,6 +14,7 @@ function stride(f, reach, knee, armSwing, armBase = 0) {
     bendL: 0.18 + 0.35 * Math.max(0, -s), bendR: 0.18 + 0.35 * Math.max(0, s)
   };
 }
+const SMOKE_T = 3.4;   // seconds per drag on the cigarette (see smoke and updateCig)
 const EAT_BITE = 0.9;   // seconds per mouthful (see eat and updateWilson)
 const SHOVEL_T = 1.2, BAIL_T = 1.5;   // seconds per shovelful / bucketful
 const ANIMS = {
@@ -83,6 +84,11 @@ const ANIMS = {
   wiggle: t => Object.assign({}, SIT, { dx: Math.sin(t * 9) * 0.9, lean: 0.12 * Math.sin(t * 9), armL: 0.7, armR: 0.7, mouth: 'flat' }),
   triumph: t => Object.assign({}, SIT, { bendR: 0.1, armR: 3.25 + 0.06 * Math.sin(t * 4), armL: 0.5, lean: -0.1, head: 0.25, mouth: 'smile' }),
   // blowing up the dinghy through its tube: cheeks puffed out, then a gasp for breath
+  // a drag on a cigarette: hand up to the mouth, eyes shut, then a long contented breath out
+  smoke: t => { const c = (t % SMOKE_T) / SMOKE_T, up = c < 0.2 ? ease(c / 0.2) : c < 0.42 ? 1 : c < 0.6 ? 1 - ease((c - 0.42) / 0.18) : 0;
+    return { armL: -0.25, bendL: 0.9, armR: 0.75, bendR: 0.55, reachR: 'mouth', awayR: 1 - up, lean: -0.08 + 0.03 * Math.sin(t * 1.3), head: 0.06 + 0.12 * up + (c > 0.55 && c < 0.85 ? 0.12 : 0),
+      mouth: c > 0.2 && c < 0.45 ? 'puff' : c >= 0.55 && c < 0.85 ? 'o' : 'smile', eyes: c > 0.18 && c < 0.85 ? 'closed' : 'open' }; },
+  cough: t => { const j = Math.sin(t * 28), k = Math.abs(Math.sin(t * 6)); return { lean: 0.45 + 0.2 * k, hip: 9.6, kneeL: 0.2, kneeR: 0.15, armL: 1.2, bendL: 1.1, armR: 0.55, bendR: 0.3, head: -0.15 + 0.12 * j, dx: 0.35 * j, eyes: 'closed', mouth: 'o' }; },
   blow: t => { const s = Math.sin(t * 2.6); return { armL: 1.0, armR: 1.4, reachR: 'mouth', awayR: 0.05, lean: 0.12 - 0.05 * s, head: 0.05, lift: Math.max(0, s) * 0.3, mouth: s > -0.4 ? 'puff' : 'o', eyes: s > -0.4 ? 'closed' : 'wide' }; },
   // dragging something behind him on a rope: bent forward, one arm straining back
   tow: (t, g) => Object.assign(stride(g.walkPhase, 0.5, 1.0, 0.3, 0.5), { armR: -1.05 + Math.sin(g.walkPhase) * 0.08, bendR: 0.05, lean: 0.38, head: 0.1, mouth: 'flat' }),

@@ -16,6 +16,7 @@ function anchor(name) {
     case 'anvil': return { x: W.anvil.x, y: W.anvil.y - 3.2 * 1.1 };
     case 'hole': return { x: W.props.hole.x, y: W.props.hole.y };
     case 'palm': return { x: PALM_BASE.x, y: GROUND };
+    case 'shore': return { x: shoreEdge(), y: GROUND };   // where the sand meets the sea
     case 'cloud': { const b = W.bubbles.wilson; return b && b.box ? { x: b.box.x, y: b.box.y } : thoughtHome('wilson'); }
     default: {
       if (W.props[name]) return { x: W.props[name].x, y: W.props[name].y };
@@ -36,7 +37,8 @@ function resolvePt(p) {
   if (Array.isArray(p)) return { x: resolveX(p[0]), y: p[1] };
   const a = anchor(p.at), pt = { x: a.x + (p.dx || 0), y: a.y + (p.dy || 0) };
   // set down on the beach: on a smaller island, on the sand that is left rather than in the sea
-  if (Math.abs(pt.y - GROUND) < 4) pt.x = onSand(pt.x);
+  // ("sea": true for a point that is meant to be in the water)
+  if (Math.abs(pt.y - GROUND) < 4 && !p.sea) pt.x = onSand(pt.x);
   return pt;
 }
 const DIRS = { left: -1, right: 1, camera: 0 };
