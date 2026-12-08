@@ -7,6 +7,8 @@ function anchor(name) {
     case 'palm.top': return palmTop();
     case 'wilson.head': return { x: r.head.x, y: r.head.y - 3.5 * WILSON_SCALE };
     case 'wilson.nose': return { x: r.nose.x, y: r.nose.y };
+    case 'wilson.hand': return { x: r.armR.e.x, y: r.armR.e.y };
+    case 'bob': { const c = W.props.rod.cast; return c ? { x: c.x, y: c.y } : anchor('wilson.hand'); }
     case 'wilson': return { x: W.wilson.x, y: GROUND };
     case 'anvil': return { x: W.anvil.x, y: W.anvil.y - 3.2 * 1.1 };
     case 'hole': return { x: W.props.hole.x, y: W.props.hole.y };
@@ -21,6 +23,8 @@ function anchor(name) {
 }
 function resolveX(x) {
   if (typeof x === 'number') return islandX(x);
+  // { "random": [100, 190] }: somewhere in that stretch, picked when the block starts
+  if (x && x.random) return islandX(lerp(x.random[0], x.random[1], Math.random()));
   const m = /^([LR])([+-]\d+)?$/.exec(x);
   if (m) return (m[1] === 'L' ? view.left : view.right) + Number(m[2] || 0);
   return anchor(x).x;
@@ -33,7 +37,16 @@ const DIRS = { left: -1, right: 1, camera: 0 };
 function cr(p0, p1, p2, p3, t) { const t2 = t * t, t3 = t2 * t; return 0.5 * (2 * p1 + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 + (-p0 + 3 * p1 - 3 * p2 + p3) * t3); }
 
 /* ---------------------------------------------- director: action blocks */
+const SITTING = ['sleep', 'wake', 'sitDown', 'read', 'eat', 'sitIdle'];
 function build(s) {
+  // "for": [3, 6] lasts a random time in that range, picked when the block starts.
+  if (Array.isArray(s.for)) s = Object.assign({}, s, { for: lerp(s.for[0], s.for[1], Math.random()) });
+  // Get Wilson on his feet, whatever the activity before left him doing.
+  if (s.do === 'rise') {
+    const a = W.wilson.anim;
+    if (!SITTING.includes(a)) return sequence([]);
+    return sequence([...(a === 'sleep' ? [{ do: 'anim', anim: 'wake', for: 0.7 }] : []), { do: 'anim', anim: 'standUp', for: 0.6 }, { do: 'anim', anim: 'idle', for: 0.2 }]);
+  }
   if (s.together) return together(s.together);
   if (s.if) return branch(s);
   if (s.then) return sequence(s.then);
@@ -100,7 +113,7 @@ function build(s) {
           t = Math.min(T, t + dt);
           p.x = x0 + vx * t; p.y = y0 + vy * t + 0.5 * G * t * t; p.rot += dt * 6;
           // "exit": true for a throw or kick that leaves the screen: the prop is gone afterwards.
-          if (t >= T) { if (s.exit) p.state = 'hidden'; else { p.state = 'bounce'; p.vx = (s.bounce ?? (g.dir || 1) * 22); p.vy = -70; } return true; }
+          if (t >= T) { if (s.exit) p.state = 'hidden'; else if (s.catch) p.state = 'held'; else { p.state = 'bounce'; p.vx = (s.bounce ?? (g.dir || 1) * 22); p.vy = -70; } return true; }
           return false;
         }
       };
@@ -146,8 +159,16 @@ function build(s) {
       });
     }
     // A prop growing in place ("to" 0..1), such as the sprout.
+    // The fishing rod: "cast" to a point in the sea (or null to reel in), "bite" (0..1) pulls the float under.
+    case 'rod': {
+      const p = W.props.rod;
+      if ('cast' in s) return once(() => { p.state = 'held'; p.cast = s.cast ? resolvePt(s.cast) : null; p.bite = 0; if (p.cast) fx('splash', p.cast); });
+      return tween(p, s, ['bite']);
+    }
+    // The ship on the horizon: put it somewhere ("x": "L-10" to start it at the left edge).
+    case 'ship': return once(() => { W.ship.x = typeof s.x === 'number' ? s.x : resolveX(s.x); });
     case 'grow': return tween(W.props[s.what], { for: s.for, size: s.to }, ['size']);
-    case 'fx': return once(() => fx(s.kind, anchor(s.at)));
+    case 'fx': return once(() => fx(s.kind, typeof s.at === 'string' ? anchor(s.at) : resolvePt(s.at)));
     case 'pickup': return once(() => { W.props[s.what].state = 'held'; W.props[s.what].water = null; });
     case 'put': return once(() => { const p = W.props[s.what], a = anchor(s.on); p.state = 'rest'; p.water = null; p.x = a.x; p.y = a.y - restHeight(p) + (p.kind === 'coconut' ? 0.5 : 0); });
     case 'show': return once(() => { const p = W.props[s.what]; p.state = 'rest'; p.water = null; if (s.at) { const a = resolvePt(s.at); p.x = a.x; p.y = a.y; } });

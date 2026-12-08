@@ -90,13 +90,16 @@ function render() {
   const at = sk.lowRes ? Math.floor(t * 4) / 4 : t;  // the pixel look animates in steps
   drawBackdrop(ctx, v);
   drawFlood(ctx, at);
+  drawLowTide(ctx, at);
   drawShip(ctx, C);
+  drawVisitors(ctx, C);
   drawGlints(ctx, C, at, sk);
   drawPalm(ctx, C);
   if (sk.lowRes) { quantize(lctx, low.width, low.height, true); ctx.setTransform(v.s, 0, 0, v.s, -v.left * v.s, -v.top * v.s); }
   // Cast and props: cartoon sprites with outlines.
   drawHole(ctx, C);
   drawSprout(ctx, C);
+  drawFire(ctx, C);
   drawAnvil(ctx, C);
   const fo = W.props.forest;
   if (fo.state !== 'hidden') {
@@ -113,6 +116,8 @@ function render() {
   shadow(ctx, C, sk, g.x + g.pose.dx * WILSON_SCALE, GROUND + 0.5, 11 - Math.min(4, g.pose.lift * 1.5));
   drawWilson(ctx, C);
   drawStick(ctx, C);
+  drawRod(ctx, C);
+  drawSmallProps(ctx, C);
   for (const key of ['coconut', 'shell']) {
     const p = W.props[key];
     if (p.state !== 'hidden' && p.state !== 'palm') drawCoconut(ctx, C, p.x, p.y, p.rot, p.kind);
@@ -124,6 +129,7 @@ function render() {
   drawWeatherTint(ctx);
   drawBubbles(ctx, C, t, sk);
   sk.light(ctx, v, t);
+  if (W.fade > 0) { ctx.fillStyle = `rgba(0,0,0,${ease(W.fade)})`; ctx.fillRect(v.left, v.top, v.vw, v.vh); }
 
   if (sk.lowRes) {
     quantize(lctx, low.width, low.height, false);
@@ -169,8 +175,10 @@ function drawInfo() {
   if (info.classList.contains('off')) return;
   const v = W.state, mode = SAVES ? 'saved' : PREVIEW ? 'preview, not saved' : 'test mode, not saved';
   const rows = Object.keys(v).map(k => `${k}: <b>${v[k]}</b>`).join('<br>');
-  const eps = EPISODES.map(ep => { const w = whyNot(ep); return `${ep === current ? '&#9654; ' : ''}${ep.id} <i>${w || 'may play'}</i> (${story.played[ep.id] || 0}x)`; }).join('<br>');
-  info.innerHTML = `<b>Island state</b> (${mode}, ${story.episodes} episodes)<br>${rows}<br><br><b>Episodes</b><br>${eps}`;
+  const eps = EPISODES.map(ep => { const w = whyNot(ep); return `${ep === current ? '&#9654; ' : ''}${ep.kind === 'everyday' ? '&middot; ' : ''}${ep.id} <i>${w || 'may play'}</i> (${story.played[ep.id] || 0}x)`; }).join('<br>');
+  const f = facts(), world = Object.keys(f).map(k => `${k}: <b>${f[k]}</b>`).join(' · ');
+  info.innerHTML = `<b>World</b><br>${world}<br>everyday run: ${sinceSpecial} of ${runLength || '?'} before a story<br><br>` +
+    `<b>Island state</b> (${mode}, ${story.episodes} episodes)<br>${rows}<br><br><b>Episodes</b><br>${eps}`;
 }
 function toggleInfo() { info.classList.toggle('off'); drawInfo(); }
 setInterval(drawInfo, 500);

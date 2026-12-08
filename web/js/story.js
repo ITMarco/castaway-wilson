@@ -22,6 +22,7 @@ const STATE_DEFAULTS = {
   dolphin: false,
   lifeboat_destroyed: false,
   owner: 'wilson',             // wilson, crabs, octopus
+  fish: 0,                     // fish caught and not yet eaten
   mood: 'calm',                // calm, grumpy (he got hurt and someone will pay), happy
   bonks: 0,                    // things that have landed on Wilson's head
   pinches: 0                   // times a crab has hung from his nose
@@ -31,14 +32,17 @@ const STATE_KEY = 'state';
 // Bookkeeping kept next to the story state: how many episodes have played,
 // and for each episode how often it played and when it last did.
 function freshState() {
-  return { v: 1, values: Object.assign({}, STATE_DEFAULTS), episodes: 0, played: {}, last: {}, recent: [] };
+  return { v: 1, values: Object.assign({}, STATE_DEFAULTS), episodes: 0, played: {}, last: {}, recent: [], kinds: {}, lastSpecial: null };
 }
 function loadState() {
   let s = null;
   try { s = JSON.parse(store.get(STATE_KEY) || 'null'); } catch (e) { s = null; }
   const f = freshState();
   if (!s || s.v !== 1) return f;
-  return { v: 1, values: Object.assign(f.values, s.values), episodes: s.episodes || 0, played: s.played || {}, last: s.last || {}, recent: s.recent || [] };
+  // Saves from before everyday activities counted "last" in all episodes, not per kind: start that afresh.
+  if (!s.kinds) s.last = {};
+  return { v: 1, values: Object.assign(f.values, s.values), episodes: s.episodes || 0, played: s.played || {}, last: s.last || {}, recent: s.recent || [],
+    kinds: s.kinds || {}, lastSpecial: s.lastSpecial || null };
 }
 
 /* ------------------------------------------------------------ test mode */
@@ -80,6 +84,20 @@ W.state = story.values;
 // Two special keys look at what has happened before instead of at the state:
 //   "played": "id" or ["id", ...]    those episodes have played at least once
 //   "unplayed": "id" or [...]        those episodes have never played
+// Some keys are facts about the world rather than story state:
+//   "time": "day"/"night", "tide": "high"/"low", "season": "winter"/"spring"/"summer"/"autumn",
+//   "holiday": "christmas"/"newyear"/"halloween"/"valentine"/"none", "month": 1..12
+// And "chance": 0.3 passes that often (use it in "if" blocks for variety, not in "requires").
+// ?date=2026-12-24 pretends it is that day, to test holidays.
+function today() { const d = params.get('date'); return d && !isNaN(Date.parse(d)) ? new Date(d + 'T12:00') : new Date(); }
+function facts() {
+  const d = today(), m = d.getMonth() + 1, day = d.getDate();
+  const season = [0, 'winter', 'winter', 'spring', 'spring', 'spring', 'summer', 'summer', 'summer', 'autumn', 'autumn', 'autumn', 'winter'][m];
+  const holiday = (m === 12 && day >= 18 && day <= 26) ? 'christmas' : ((m === 12 && day === 31) || (m === 1 && day === 1)) ? 'newyear'
+    : (m === 10 && day >= 25) ? 'halloween' : (m === 2 && day === 14) ? 'valentine' : 'none';
+  return { time: desiredTime(), tide: currentTide(), season, holiday, month: m };
+}
+const FACT_KEYS = ['time', 'tide', 'season', 'holiday', 'month'];
 const listOf = v => Array.isArray(v) ? v : [v];
 function testValue(have, want) {
   if (Array.isArray(want)) return want.some(w => testValue(have, w));
@@ -98,6 +116,8 @@ function conditionHolds(cond) {
   for (const key in cond) {
     if (key === 'played') { if (!listOf(cond.played).every(id => story.played[id])) return false; continue; }
     if (key === 'unplayed') { if (listOf(cond.unplayed).some(id => story.played[id])) return false; continue; }
+    if (key === 'chance') { if (Math.random() >= cond.chance) return false; continue; }
+    if (FACT_KEYS.includes(key)) { if (!testValue(facts()[key], cond[key])) return false; continue; }
     if (!testValue(W.state[key], cond[key])) return false;
   }
   return true;
@@ -122,8 +142,11 @@ function finishEpisode(ep) {
   const s = SAVES ? loadState() : story;
   if (SAVES) for (const [key, change] of changes) applyChange(s.values, key, change);
   s.episodes++;
+  const kind = kindOf(ep);
+  s.kinds[kind] = (s.kinds[kind] || 0) + 1;
   s.played[ep.id] = (s.played[ep.id] || 0) + 1;
-  s.last[ep.id] = s.episodes;
+  s.last[ep.id] = s.kinds[kind];
+  if (kind === 'special') s.lastSpecial = ep.id;
   s.recent = [ep.id, ...s.recent.filter(id => id !== ep.id)].slice(0, 6);
   if (SAVES) {
     store.set(STATE_KEY, JSON.stringify(s));
@@ -147,30 +170,45 @@ function abandonEpisode() {
 //   "saga": "crab", "part": 2   part of a story told in order: part 2 waits until part 1 has
 //                      played, and each part plays once. Two parts of one saga never play
 //                      back to back; ordinary episodes come in between.
-//   "rest": 3          after playing, sit out this many episodes (default 2)
+//   "rest": 3          after playing, sit out this many others of its kind (default 2)
+//   "kind": "everyday" a short bit of island life between the stories (see world.js)
+//   "fade": true       always start after a fade through black
+const kindOf = ep => ep.kind === 'everyday' ? 'everyday' : 'special';
+// How many everyday activities play between two specials: a random number in this range.
+const EVERYDAY_RUN = [2, 5];
+let sinceSpecial = 0, runLength = 0;
 const sagaParts = {};
 for (const ep of EPISODES) if (ep.saga) (sagaParts[ep.saga] = sagaParts[ep.saga] || []).push(ep);
 
 function whyNot(ep) {
-  if (ep.time && ep.time !== W.time) return 'wrong time of day';
+  if (ep.time && ep.time !== desiredTime()) return 'wrong time of day';
   if ((ep.once || ep.saga) && story.played[ep.id]) return 'already played';
   if (ep.saga) {
     const earlier = sagaParts[ep.saga].filter(o => (o.part || 0) < (ep.part || 0));
     if (earlier.some(o => !story.played[o.id])) return 'earlier part of the saga first';
-    const prev = EPISODES.find(o => o.id === story.recent[0]);
+    const prev = EPISODES.find(o => o.id === story.lastSpecial);
     if (prev && prev.saga === ep.saga) return 'saga just played';
   }
   if (!conditionHolds(ep.requires)) return 'requirements not met';
-  const rest = Math.min(ep.rest ?? 2, EPISODES.length - 1);
-  if (story.last[ep.id] != null && story.episodes - story.last[ep.id] < rest) return 'resting';
+  const kind = kindOf(ep), rest = Math.min(ep.rest ?? 2, EPISODES.filter(o => kindOf(o) === kind).length - 1);
+  if (story.last[ep.id] != null && (story.kinds[kind] || 0) - story.last[ep.id] < rest) return 'resting';
   return null;
 }
 function pickEpisode() {
-  let pool = EPISODES.filter(ep => !whyNot(ep));
+  // A run of everyday activities, then a special (when one may play).
+  if (!runLength) runLength = EVERYDAY_RUN[0] + Math.floor(Math.random() * (EVERYDAY_RUN[1] - EVERYDAY_RUN[0] + 1));
+  const ok = EPISODES.filter(ep => !whyNot(ep));
+  const specials = ok.filter(ep => kindOf(ep) === 'special'), everyday = ok.filter(ep => kindOf(ep) === 'everyday');
+  let pool = sinceSpecial >= runLength && specials.length ? specials : everyday.length ? everyday : specials;
   // Nothing may play: relax the resting rule rather than stand still.
   if (!pool.length) pool = EPISODES.filter(ep => { const w = whyNot(ep); return !w || w === 'resting'; });
-  if (!pool.length) pool = EPISODES.filter(ep => !ep.time || ep.time === W.time);
+  if (!pool.length) pool = EPISODES.filter(ep => !ep.time || ep.time === desiredTime());
   if (!pool.length) pool = EPISODES;
+  const ep = weighted(pool);
+  if (kindOf(ep) === 'special') { sinceSpecial = 0; runLength = 0; } else sinceSpecial++;
+  return ep;
+}
+function weighted(pool) {
   const total = pool.reduce((a, ep) => a + (ep.weight ?? 1), 0);
   let r = Math.random() * total;
   for (const ep of pool) { r -= ep.weight ?? 1; if (r <= 0) return ep; }

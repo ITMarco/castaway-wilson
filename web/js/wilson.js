@@ -29,7 +29,17 @@ const ANIMS = {
   dig: t => { const s = Math.sin(t * 13); return { hip: 6.5, legL: 0.55, legR: -0.45, lean: 1.0, armL: 0.5 + 0.55 * s, armR: 0.5 - 0.55 * s, head: -0.2, mouth: 'smile' }; },
   stare: t => ({ eyes: (t > 1.1 && t < 1.24) ? 'closed' : 'open', armL: 0.12, armR: 0.12 }),
   shrug: t => { const k = Math.sin(clamp(t / 1.2, 0, 1) * Math.PI); return { armL: 0.12 + 1.0 * k, armR: 0.12 + 1.0 * k, lift: 0.6 * k, head: 0.12 * k }; },
-  nod: t => ({ head: -0.25 * Math.abs(Math.sin(t * 5)), armL: 0.12, armR: 0.1, mouth: 'flat' })
+  nod: t => ({ head: -0.25 * Math.abs(Math.sin(t * 5)), armL: 0.12, armR: 0.1, mouth: 'flat' }),
+  // everyday life
+  wave: t => ({ armR: 2.7 + 0.35 * Math.sin(t * 12), armL: 0.15, lift: Math.abs(Math.sin(t * 6)) * 1.2, head: 0.2, mouth: 'smile' }),
+  cast: t => t < 0.35 ? { armL: 2.4, armR: 2.6, lean: -0.15, mouth: 'flat' } : { armL: 1.0, armR: 1.15, lean: 0.18, mouth: 'smile' },
+  fish: t => ({ armL: 0.95, armR: 1.05 + 0.03 * Math.sin(t * 2), lean: -0.04, head: 0.05 }),
+  reel: t => { const j = Math.sin(t * 22); return { armL: 1.3 + 0.25 * j, armR: 1.5 - 0.25 * j, lean: -0.3, dx: -0.8 * j, eyes: 'wide', mouth: 'o' }; },
+  read: t => Object.assign({}, SIT, { lean: 0.12, armL: 1.05, armR: 1.15, head: -0.35 + 0.03 * Math.sin(t * 0.9), eyes: (t % 6 > 5.85) ? 'closed' : 'open' }),
+  eat: t => Object.assign({}, SIT, { lean: 0.05, armL: 0.5, armR: 2.0 + 0.25 * Math.sin(t * 11), head: 0.1, mouth: Math.sin(t * 11) > 0 ? 'o' : 'smile' }),
+  sitIdle: t => Object.assign({}, SIT, { lean: -0.1, armL: 0.35, armR: 0.45, head: 0.05 * Math.sin(t * 0.7) }),
+  stretch: t => { const k = Math.sin(clamp(t / 1.6, 0, 1) * Math.PI); return { armL: 0.2 + 2.7 * k, armR: 0.2 + 2.8 * k, lean: -0.2 * k, lift: 0.8 * k, eyes: k > 0.5 ? 'closed' : 'open', mouth: 'o' }; },
+  jumpingJack: t => { const k = Math.abs(Math.sin(t * 6)); return { armL: 0.2 + 2.6 * k, armR: 0.2 + 2.6 * k, legL: -0.35 * k, legR: 0.35 * k, lift: 2.2 * k, mouth: 'o' }; }
 };
 
 function setAnim(g, name, hard) {
