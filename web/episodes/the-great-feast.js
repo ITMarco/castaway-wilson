@@ -145,13 +145,18 @@ castawayEpisode({
     { "do": "walk", "to": 74, "anim": "waddle", "speed": 10 },
     { "do": "board", "what": "lifeboat" },
     { "do": "face", "dir": "left" },
+    { "comment": "he paddles well out to sea before the boat starts to give" },
+    { "together": [
+      { "do": "anim", "anim": "paddle", "for": 6 },
+      { "do": "move", "who": "lifeboat", "path": [[58, 134], [40, 134], [22, 134]], "time": 6, "float": true }
+    ] },
     { "do": "tweak", "what": "lifeboat", "sink": 0.25, "for": 0.8 },
     { "do": "anim", "anim": "wiggle", "for": 1.2 },
     { "do": "tweak", "what": "lifeboat", "sink": 0.5, "for": 1 },
     { "together": [ { "do": "anim", "anim": "triumph", "for": 2 }, { "do": "tweak", "what": "lifeboat", "sink": 0.75, "for": 2 } ] },
     { "together": [
       { "do": "tweak", "what": "lifeboat", "sink": 1.3, "for": 1.2 },
-      { "do": "fx", "kind": "splash", "at": [58, 135] },
+      { "do": "fx", "kind": "splash", "at": { "at": "lifeboat", "dy": 1 } },
       { "then": [ { "do": "wait", "for": 0.6 }, { "do": "tweak", "what": "wilson", "under": 1, "for": 0.7 } ] }
     ] },
     { "do": "board", "what": null },
@@ -168,8 +173,8 @@ castawayEpisode({
     { "do": "hat", "kind": "captain" },
     { "do": "face", "dir": "right" },
     { "together": [
-      { "do": "walk", "to": 92, "anim": "swim", "speed": 3.2 },
-      { "do": "tweak", "what": "wilson", "fat": 0, "for": 9 }
+      { "do": "walk", "to": 92, "anim": "swim", "speed": 4 },
+      { "do": "tweak", "what": "wilson", "fat": 0, "for": 13 }
     ] },
     { "do": "walk", "to": "palm", "offset": -11, "speed": 9 },
     { "do": "face", "dir": "left" },
