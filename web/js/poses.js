@@ -10,7 +10,7 @@ const POSE_EXTRA = [
   { name: 'waddle', fat: 0.9, label: 'waddle · full', walk: true },
   { name: 'eat', fat: 0.4, label: 'eat · half full' }
 ];
-const WALKERS = ['walk', 'run', 'panic', 'sneak', 'waddle', 'tow'];
+const WALKERS = ['walk', 'run', 'panic', 'sneak', 'waddle', 'tow', 'swim'];
 
 function startPoseSheet(filter) {
   document.querySelectorAll('.ui').forEach(e => { e.style.display = 'none'; });
@@ -53,6 +53,7 @@ function startPoseSheet(filter) {
       Object.assign(g, { x: 0, y: 0, dir, face: dir, anim: tile.name, at: clock % (tile.name === 'eat' ? EAT_BITE * 3 : 3.2), from: null, blend: 1, fat: tile.fat || 0, popped: !!tile.popped, depth: 0, under: 0, flush: 0 });
       g.walkPhase = tile.walk ? clock * 5.2 : 0;
       g.pose = Object.assign({}, BASE, ANIMS[tile.name](g.at, g));
+      finishPose(tile, g.pose, dt, clock);
       g.rig = rig(g);
       ctx.setTransform(sc, 0, 0, sc, cx, by);
       W.t = clock;

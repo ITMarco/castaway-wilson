@@ -37,10 +37,10 @@ castawayEpisode({
     { "do": "walk", "to": 92 },
     { "do": "face", "dir": "left" },
     { "do": "anim", "anim": "cast", "for": 0.8 },
-    { "do": "rod", "cast": { "at": "wilson", "dx": -26, "dy": 14 } },
+    { "do": "rod", "cast": { "at": "wilson", "dx": -46, "dy": 15 } },
     { "do": "anim", "anim": "fish", "for": 2.5 },
     { "do": "rod", "bite": 1, "for": 0.3 },
-    { "do": "anim", "anim": "reel", "for": 1 },
+    { "do": "anim", "anim": "reel", "for": 2.6 },
     { "do": "drop", "what": "fish", "from": "bob", "onto": "wilson.hand", "time": 0.7, "catch": true },
     { "do": "rod", "cast": null },
     { "do": "hide", "what": "rod" },
@@ -147,8 +147,8 @@ castawayEpisode({
     { "do": "face", "dir": "left" },
     { "comment": "he paddles well out to sea before the boat starts to give" },
     { "together": [
-      { "do": "anim", "anim": "paddle", "for": 6 },
-      { "do": "move", "who": "lifeboat", "path": [[58, 134], [40, 134], [22, 134]], "time": 6, "float": true }
+      { "do": "anim", "anim": "paddle", "for": 10 },
+      { "do": "move", "who": "lifeboat", "path": [[58, 134], [32, 134], ["L+24", 134]], "time": 10, "float": true }
     ] },
     { "do": "tweak", "what": "lifeboat", "sink": 0.25, "for": 0.8 },
     { "do": "anim", "anim": "wiggle", "for": 1.2 },
@@ -174,7 +174,7 @@ castawayEpisode({
     { "do": "face", "dir": "right" },
     { "together": [
       { "do": "walk", "to": 92, "anim": "swim", "speed": 4 },
-      { "do": "tweak", "what": "wilson", "fat": 0, "for": 13 }
+      { "do": "tweak", "what": "wilson", "fat": 0, "for": 20 }
     ] },
     { "do": "walk", "to": "palm", "offset": -11, "speed": 9 },
     { "do": "face", "dir": "left" },

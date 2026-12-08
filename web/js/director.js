@@ -7,6 +7,7 @@ function anchor(name) {
     case 'palm.top': return palmTop();
     case 'wilson.head': return { x: r.head.x, y: r.head.y - 3.5 * WILSON_SCALE };
     case 'wilson.nose': return { x: r.nose.x, y: r.nose.y };
+    case 'wilson.eye': return { x: r.eye ? r.eye.x : r.nose.x, y: r.eye ? r.eye.y : r.nose.y - 1 };
     case 'wilson.mouth': { const m = r.mouth || r.nose; return { x: m.x, y: m.y }; }
     case 'wilson.hand': return { x: r.armR.e.x, y: r.armR.e.y };
     case 'wilson.belly': return r.belly ? { x: r.belly.x, y: r.belly.y } : { x: r.hip.x, y: r.hip.y - 5 };
@@ -180,8 +181,10 @@ function build(s) {
     case 'dig': {
       const h = W.props.hole; let spawn = 0;
       return timed(() => {
-        setAnim(g, 'dig');
-        if (h.state === 'hidden') { h.state = 'rest'; h.size = 0; h.x = g.x + g.dir * 9 * WILSON_SCALE; h.y = GROUND + 0.5; }
+        // "with": "hands" on hands and knees, or "shovel" standing (the shovel turns up from nowhere)
+        const shovel = s.with === 'shovel';
+        setAnim(g, shovel ? 'shovel' : 'dig');
+        if (h.state === 'hidden') { h.state = 'rest'; h.size = 0; h.x = g.x + g.dir * (shovel ? 6.5 : 12) * WILSON_SCALE; h.y = GROUND + 0.5; }
       }, dt => {
         h.size = Math.min(1, h.size + dt / s.for);
         spawn -= dt;

@@ -127,29 +127,29 @@ castawayEpisode({
     { "do": "board", "what": "dinghy" },
     { "do": "face", "dir": "left" },
     { "together": [
-      { "do": "anim", "anim": "paddle", "for": 5 },
-      { "do": "move", "who": "dinghy", "path": [[62, 134], [50, 134], [42, 134]], "time": 5, "float": true }
+      { "do": "anim", "anim": "paddle", "for": 9 },
+      { "do": "move", "who": "dinghy", "path": [[62, 134], [36, 134], ["L+24", 134]], "time": 9, "float": true }
     ] },
     { "do": "anim", "anim": "triumph", "for": 1.6 },
 
     { "comment": "a fin" },
     { "together": [
-      { "do": "move", "who": "shark", "path": [["L-30", 140.5], [8, 140.5], [22, 140.5]], "water": 134, "time": 3 },
+      { "do": "move", "who": "shark", "path": [["L-30", 140.5], { "at": "dinghy", "dx": -14, "dy": 6.5 }, { "at": "dinghy", "dx": 12, "dy": 6.5 }], "water": 134, "time": 3 },
       { "then": [ { "do": "wait", "for": 1.8 }, { "do": "anim", "anim": "eek", "for": 1.2 } ] }
     ] },
     { "comment": "round the back of the boat, then round the front, closer" },
     { "together": [
-      { "do": "move", "who": "shark", "path": [[22, 140.5], [48, 140.5], [66, 140.5]], "water": 134, "time": 2.4 },
+      { "do": "move", "who": "shark", "path": [{ "at": "dinghy", "dx": 12, "dy": 6.5 }, { "at": "dinghy", "dx": 30, "dy": 6.5 }, { "at": "dinghy", "dx": 44, "dy": 6.5 }], "water": 134, "time": 2.4 },
       { "do": "anim", "anim": "eek", "for": 2.4 }
     ] },
     { "do": "tweak", "what": "shark", "front": true },
     { "together": [
-      { "do": "move", "who": "shark", "path": [[66, 141], [70, 141.5], [44, 141.5], [12, 141.5]], "water": 134, "time": 3 },
+      { "do": "move", "who": "shark", "path": [{ "at": "dinghy", "dx": 44, "dy": 7 }, { "at": "dinghy", "dx": 48, "dy": 7.5 }, { "at": "dinghy", "dx": 38, "dy": 7.5 }, { "at": "dinghy", "dx": 30, "dy": 7.5 }], "water": 134, "time": 3 },
       { "do": "anim", "anim": "eek", "for": 3 }
     ] },
     { "comment": "CHOMP" },
     { "together": [
-      { "do": "move", "who": "shark", "path": [[12, 141.5], [18, 129], [28, 126]], "water": 134, "time": 0.55 },
+      { "do": "move", "who": "shark", "path": [{ "at": "dinghy", "dx": 30, "dy": 7.5 }, { "at": "dinghy", "dx": 24, "dy": -5 }, { "at": "dinghy", "dx": 14, "dy": -8 }], "water": 134, "time": 0.55 },
       { "do": "tweak", "what": "shark", "bite": 1, "for": 0.45 }
     ] },
     { "do": "tweak", "what": "shark", "bite": 0, "for": 0.12 },
@@ -157,7 +157,7 @@ castawayEpisode({
     { "do": "tweak", "what": "dinghy", "bitten": true },
     { "do": "board", "what": null },
     { "together": [
-      { "do": "move", "who": "shark", "path": [[28, 126], [40, 134], [52, 148]], "water": 134, "time": 0.6 },
+      { "do": "move", "who": "shark", "path": [{ "at": "dinghy", "dx": 14, "dy": -8 }, { "at": "dinghy", "dx": 2, "dy": 0 }, { "at": "dinghy", "dx": -10, "dy": 14 }], "water": 134, "time": 0.6 },
       { "do": "fx", "kind": "splash", "at": { "at": "wilson", "dy": 1 } },
       { "do": "anim", "anim": "swim", "for": 0.1 },
       { "do": "tweak", "what": "wilson", "under": 0.6, "for": 0.3 }
@@ -165,7 +165,7 @@ castawayEpisode({
 
     { "comment": "pfffffft: the dinghy goes off like a balloon" },
     { "together": [
-      { "do": "move", "who": "dinghy", "path": [[42, 134], [30, 112], [58, 92], [24, 70], [62, 48], ["L-30", 18]], "time": 3 },
+      { "do": "move", "who": "dinghy", "path": [{ "at": "dinghy", "dx": 0, "dy": 0 }, { "at": "dinghy", "dx": -12, "dy": -22 }, { "at": "dinghy", "dx": 16, "dy": -42 }, { "at": "dinghy", "dx": -18, "dy": -64 }, { "at": "dinghy", "dx": 20, "dy": -86 }, ["L-30", 18]], "time": 3 },
       { "do": "tweak", "what": "dinghy", "inflate": 0.1, "for": 3 },
       { "then": [ { "do": "wait", "for": 0.8 }, { "do": "tweak", "what": "wilson", "under": 0, "for": 0.5 }, { "do": "anim", "anim": "swim", "for": 1.7 } ] }
     ] },
@@ -176,7 +176,7 @@ castawayEpisode({
     { "do": "face", "dir": "right" },
     { "together": [
       { "do": "walk", "to": 92, "anim": "swim", "speed": 4.6 },
-      { "do": "move", "who": "shark", "path": [[52, 148], [20, 140.5], [50, 140.5], [78, 140.5]], "water": 134, "time": 8.6 }
+      { "do": "move", "who": "shark", "path": [{ "at": "wilson", "dx": 10, "dy": 15 }, { "at": "wilson", "dx": -20, "dy": 7.5 }, { "at": "wilson", "dx": 6, "dy": 7.5 }, [76, 140.5]], "water": 134, "time": 14 }
     ] },
     { "together": [
       { "do": "run", "to": "palm", "offset": -11, "anim": "panic" },

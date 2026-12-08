@@ -51,7 +51,7 @@ castawayEpisode({
     },
     {
       "do": "dig",
-      "with": "hands",
+      "with": "shovel",
       "for": 3.6
     },
     {

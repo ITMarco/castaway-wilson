@@ -88,9 +88,12 @@ castawayEpisode({
       "near": true
     },
     {
+      "comment": "scanning the horizon through binoculars (out of nowhere) until he spots it"
+    },
+    {
       "do": "anim",
-      "anim": "lookUp",
-      "for": 1
+      "anim": "binoculars",
+      "for": 3.5
     },
     {
       "do": "anim",
@@ -312,8 +315,8 @@ castawayEpisode({
       "do": "rod",
       "cast": {
         "at": "wilson",
-        "dx": -26,
-        "dy": 14
+        "dx": -46,
+        "dy": 15
       }
     },
     {
@@ -332,7 +335,7 @@ castawayEpisode({
     {
       "do": "anim",
       "anim": "reel",
-      "for": 1.2
+      "for": 2.6
     },
     {
       "if": {
@@ -515,8 +518,8 @@ castawayEpisode({
       "do": "rod",
       "cast": {
         "at": "wilson",
-        "dx": -26,
-        "dy": 14
+        "dx": -46,
+        "dy": 15
       }
     },
     {
@@ -535,7 +538,7 @@ castawayEpisode({
     {
       "do": "anim",
       "anim": "reel",
-      "for": 1.2
+      "for": 2.6
     },
     {
       "do": "drop",
