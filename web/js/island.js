@@ -137,3 +137,169 @@ function drawSprout(ctx, C) {
     }
   }, 1.2));
 }
+
+/* ------------------------------------------------------------- everyday props */
+// The fishing rod in Wilson's hand: up and forward from the hand, with a line to a float in the sea.
+function drawRod(ctx, C) {
+  const p = W.props.rod;
+  if (p.state !== 'held') return;
+  const h = W.wilson.rig.armR.e, d = W.wilson.rig.front ? 1 : W.wilson.rig.d || 1;
+  const tip = { x: h.x + d * 15 * Math.cos(0.95), y: h.y - 15 * Math.sin(0.95) };
+  inked(ctx, () => line(ctx, h.x - d * 1.5, h.y + 1.2, tip.x, tip.y, 0.55, '#6b4a2a'));
+  if (INK) return;
+  const night = W.time === 'night', lineCol = night ? 'rgba(220,230,255,0.55)' : 'rgba(255,255,255,0.75)';
+  if (p.cast) {
+    const bob = { x: p.cast.x, y: p.cast.y + Math.sin(W.t * 2.6) * 0.35 + p.bite * 2.2 };
+    ctx.strokeStyle = lineCol; ctx.lineWidth = 0.18; ctx.beginPath(); ctx.moveTo(tip.x, tip.y);
+    ctx.quadraticCurveTo((tip.x + bob.x) / 2, Math.max(tip.y, bob.y) + 4 - p.bite * 4, bob.x, bob.y); ctx.stroke();
+    if (p.bite < 0.8) { ell(ctx, bob.x, bob.y - 0.5, 0.9, 0.9, '#e2401f'); ell(ctx, bob.x, bob.y + 0.2, 0.9, 0.45, '#ffffff'); }
+    else ell(ctx, bob.x, bob.y - 1, 2.2, 0.5, C.foam);
+  } else {
+    ctx.strokeStyle = lineCol; ctx.lineWidth = 0.18; ctx.beginPath(); ctx.moveTo(tip.x, tip.y); ctx.lineTo(tip.x, tip.y + 6); ctx.stroke();
+  }
+}
+// A fish (silver-blue with an orange fin), an old boot, a paperback, all small things drawn around their centre.
+function drawSmallProps(ctx, C) {
+  const night = W.time === 'night';
+  const at = p => {
+    if (p.state === 'held') { const h = W.wilson.rig.armR.e; return { x: h.x, y: h.y + (p.kind === 'book' ? -1 : 2) }; }
+    return { x: p.x, y: p.y };
+  };
+  const f = W.props.fish;
+  if (f.state !== 'hidden') {
+    const a = at(f), wig = Math.sin(W.t * 18) * (f.state === 'held' ? 0.35 : 0.08);
+    inked(ctx, () => scaled(ctx, a.x, a.y, () => {
+      ctx.rotate((f.state === 'held' ? Math.PI / 2 : 0) + wig);
+      shape(ctx, night ? '#5f7896' : '#8fb4d6', c => { c.moveTo(2.6, 0); c.lineTo(4.2, -1.4); c.lineTo(4.2, 1.4); c.closePath(); });
+      ell(ctx, 0, 0, 2.8, 1.25, night ? '#7d95b0' : '#b8d2ea');
+      if (INK) return;
+      ell(ctx, -1.6, -0.3, 0.32, 0.32, C.ink); line(ctx, 0.2, -1.1, 1.2, -1.6, 0.4, '#f08a3a');
+    }));
+  }
+  const b = W.props.boot;
+  if (b.state !== 'hidden') {
+    const a = at(b);
+    inked(ctx, () => scaled(ctx, a.x, a.y, () => {
+      ctx.rotate(b.state === 'held' ? 0.9 : 0);
+      const leather = night ? '#3e2c22' : '#5e3f2a';
+      shape(ctx, leather, c => { c.moveTo(-1.6, -2.6); c.lineTo(0.6, -2.6); c.lineTo(0.8, 0); c.lineTo(3, 0.6); c.lineTo(3, 1.8); c.lineTo(-1.8, 1.8); c.closePath(); });
+      if (!INK) { line(ctx, -1.8, 1.6, 3, 1.6, 0.4, '#2a1c14'); ell(ctx, 2.6, -0.2, 0.5, 0.35, '#4f9a3c'); }
+    }));
+  }
+  const k = W.props.book;
+  if (k.state !== 'hidden') {
+    const a = at(k);
+    inked(ctx, () => scaled(ctx, a.x, a.y, () => {
+      shape(ctx, '#2f6fae', c => { c.moveTo(-2.6, -0.6); c.lineTo(0, 0.2); c.lineTo(2.6, -0.6); c.lineTo(2.6, 0.5); c.lineTo(0, 1.3); c.lineTo(-2.6, 0.5); c.closePath(); });
+      if (INK) return;
+      shape(ctx, '#fbf6e6', c => { c.moveTo(-2.4, -1.4); c.lineTo(0, -0.6); c.lineTo(2.4, -1.4); c.lineTo(2.4, -0.4); c.lineTo(0, 0.3); c.lineTo(-2.4, -0.4); c.closePath(); });
+      line(ctx, 0, -0.6, 0, 0.3, 0.15, '#9a8f78');
+    }));
+  }
+}
+// A campfire: crossed driftwood logs and flickering flames (size 0..1); it lights up the sand at night.
+function drawFire(ctx, C) {
+  const p = W.props.fire;
+  if (p.state === 'hidden' || p.size <= 0) return;
+  const s = ease(clamp(p.size, 0, 1)), t = W.t;
+  if (!INK && W.time === 'night') {
+    const gr = ctx.createRadialGradient(p.x, p.y - 2, 0, p.x, p.y - 2, 26 * s);
+    gr.addColorStop(0, 'rgba(255,170,70,0.5)'); gr.addColorStop(1, 'rgba(255,170,70,0)');
+    ctx.fillStyle = gr; ctx.fillRect(p.x - 26, p.y - 28, 52, 40);
+  }
+  inked(ctx, () => scaled(ctx, p.x, p.y, () => {
+    line(ctx, -3, 0, 3, -1.2, 0.8, '#6b4a2a'); line(ctx, -3, -1.2, 3, 0, 0.8, '#7a5634');
+  }, 1.6));
+  if (INK) return;
+  scaled(ctx, p.x, p.y - 1, () => {
+    for (let i = 0; i < 3; i++) {
+      const fl = Math.sin(t * (9 + i * 3) + i * 2) * 0.35, h = (3.2 - i * 0.8) * s * (1 + fl * 0.3);
+      shape(ctx, ['#e2401f', '#f5a83a', '#ffe07a'][i], c => {
+        c.moveTo(-1.8 * s + i * 0.5 * s, 0); c.quadraticCurveTo(-1.6 * s, -h * 0.6, fl * 0.6, -h); c.quadraticCurveTo(1.6 * s, -h * 0.6, 1.8 * s - i * 0.5 * s, 0); c.closePath();
+      });
+    }
+  }, 1.6);
+  if (Math.random() < 0.08 * s) fx('smoke', { x: p.x + (Math.random() - 0.5) * 2, y: p.y - 5 });
+}
+
+/* ------------------------------------------------------------------- tide */
+// Low tide: the sea draws back and leaves a band of wet sand around the island, with the surf further out.
+function drawLowTide(ctx, t) {
+  if (W.tide !== 'low') return;
+  const xs = W.island.damage > 0.05 ? shoreX(W.island.damage) : ISLAND.x - ISLAND.rx;
+  const cx = (xs + SHORE.right) / 2, rx = (SHORE.right - xs) / 2, night = W.time === 'night';
+  ctx.save();
+  // Wet sand: laid on in rings that fade out towards the water, darker and shinier near the sea.
+  const sand = night ? [88, 86, 104] : [205, 172, 116];
+  for (const [g, al] of [[11, 0.25], [9.5, 0.45], [8, 0.7], [6, 0.9]]) {
+    ctx.beginPath(); ctx.ellipse(cx, SHORE.cy + 0.5, rx + g, SHORE.ry + g * 0.58, 0, 0, TAU);
+    ctx.ellipse(cx, SHORE.cy, rx - 2.5, SHORE.ry - 1.2, 0, 0, TAU);
+    ctx.fillStyle = `rgba(${sand.map(v => Math.round(v * (g > 8 ? 0.82 : 1))).join(',')},${al})`; ctx.fill('evenodd');
+  }
+  // a few pebbles left behind by the sea
+  for (let i = 0; i < 9; i++) {
+    const u = Math.PI * (0.62 + i * 0.09) + (i % 2) * Math.PI * 0.95;
+    ell(ctx, cx + Math.cos(u) * (rx + 5), SHORE.cy + Math.sin(u) * (SHORE.ry + 3.5), 0.7, 0.35, night ? '#4a4a5a' : '#9a8668');
+  }
+  ctx.restore();
+  // the surf, broken up so it laps rather than outlines
+  ctx.lineWidth = 0.55;
+  for (let i = 0; i < 60; i++) {
+    const u0 = (i / 60) * TAU, u1 = ((i + 0.7) / 60) * TAU, lap = 0.8 * Math.sin(t * 1.5) + 0.4 * Math.sin(u0 * 7 + t * 2.5);
+    const a = 0.25 + 0.35 * (0.5 + 0.5 * Math.sin(u0 * 5 + t * 1.2));
+    ctx.strokeStyle = night ? `rgba(220,232,255,${a})` : `rgba(255,255,255,${a + 0.15})`;
+    ctx.beginPath();
+    ctx.ellipse(cx, SHORE.cy + 0.6, rx + 10 + lap, SHORE.ry + 6 + lap * 0.3, 0, u0, u1); ctx.stroke();
+  }
+}
+
+/* --------------------------------------------------------------- visitors */
+// Passers-by that come and go on their own, whatever Wilson is doing: a gull crossing the sky,
+// a dolphin leaping far out, a plane far too high up to see him. Independent of the episodes,
+// so the same activity looks a little different every time.
+let visitorTimer = 12;
+const VISITORS = [
+  { kind: 'gull', weight: 3 }, { kind: 'dolphin', weight: 2, night: false }, { kind: 'plane', weight: 1 }
+];
+function spawnVisitor() {
+  const night = W.time === 'night';
+  const pool = VISITORS.filter(v => !(night && v.night === false));
+  let r = Math.random() * pool.reduce((a, v) => a + v.weight, 0), v = pool[0];
+  for (const o of pool) { r -= o.weight; if (r <= 0) { v = o; break; } }
+  const dir = Math.random() < 0.5 ? -1 : 1, x0 = dir > 0 ? view.left - 15 : view.right + 15;
+  if (v.kind === 'gull') W.visitors.push({ kind: 'gull', x: x0, y: lerp(view.top + 12, HORIZON - 25, Math.random()), dir, vx: dir * lerp(14, 22, Math.random()), phase: 0, k: lerp(0.6, 1.1, Math.random()), life: 60 });
+  if (v.kind === 'plane') W.visitors.push({ kind: 'plane', x: x0, y: view.top + 8 + Math.random() * 14, dir, vx: dir * 9, life: 90 });
+  if (v.kind === 'dolphin') {
+    const x = lerp(view.left + 20, ISLAND.x - ISLAND.rx - 20, Math.random());
+    W.visitors.push({ kind: 'dolphin', x0: x, x, y: HORIZON + 14, dir, t: 0, hops: 2 + Math.floor(Math.random() * 2), k: 0.55, water: HORIZON + 14.5, ang: 0, phase: 0, life: 6 });
+  }
+}
+function updateVisitors(dt) {
+  visitorTimer -= dt;
+  if (visitorTimer <= 0) { visitorTimer = lerp(18, 45, Math.random()); if (W.visitors.length < 3) spawnVisitor(); }
+  for (let i = W.visitors.length - 1; i >= 0; i--) {
+    const v = W.visitors[i]; v.life -= dt;
+    if (v.kind === 'gull' || v.kind === 'plane') { v.x += v.vx * dt; v.phase = (v.phase || 0) + dt * 11; if (v.kind === 'gull') v.y += Math.sin(W.t * 1.3 + i) * dt * 2; }
+    if (v.kind === 'dolphin') {
+      v.t += dt; v.phase += dt * 12;
+      const hop = v.t / 1.1, n = Math.floor(hop), f = hop - n;
+      v.x = v.x0 + v.dir * hop * 9; const py = v.y;
+      v.y = v.water + 2 - Math.sin(f * Math.PI) * 6; v.ang = Math.cos(f * Math.PI) * -0.9;
+      if ((py - v.water) * (v.y - v.water) < 0) fx('splash', { x: v.x, y: v.water });
+      if (n >= v.hops) v.life = 0;
+    }
+    if (v.life <= 0 || v.x < view.left - 40 || v.x > view.right + 40) W.visitors.splice(i, 1);
+  }
+}
+function drawVisitors(ctx, C) {
+  for (const v of W.visitors) {
+    if (v.kind === 'gull') drawGull(ctx, C, v);
+    else if (v.kind === 'dolphin') drawDolphin(ctx, C, v);
+    else if (v.kind === 'plane') {
+      const col = W.time === 'night' ? '#8a93a8' : '#e8ecf2', d = v.dir;
+      ell(ctx, v.x, v.y, 3.2, 0.55, col); line(ctx, v.x - d * 0.4, v.y, v.x - d * 1.6, v.y + 1.4, 0.5, col); line(ctx, v.x - d * 2.6, v.y, v.x - d * 3.2, v.y - 1.1, 0.4, col);
+      if (W.time === 'night' && Math.sin(W.t * 6) > 0.6) ell(ctx, v.x + d * 0.4, v.y + 0.5, 0.35, 0.35, '#ff5050');
+      else if (W.time !== 'night') { ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 0.4; ctx.beginPath(); ctx.moveTo(v.x - d * 3, v.y); ctx.lineTo(v.x - d * 30, v.y + 0.3); ctx.stroke(); }
+    }
+  }
+}

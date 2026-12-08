@@ -1,7 +1,8 @@
 'use strict';
 /* Castaway Wilson - world: reset, episode scheduling, simulation */
 // How high a prop's centre sits above the sand when it lies there.
-function restHeight(p) { return p.kind === 'shell' ? 1 : p.kind === 'ball' ? 3.4 * PROP_SCALE : p.kind === 'stick' ? 0.6 : coconutHalfHeight(); }
+const REST_HEIGHT = { shell: 1, ball: 3.4 * PROP_SCALE, stick: 0.6, fish: 1.2, boot: 2.2, book: 0.6, fire: 0, rod: 0, sprout: 0 };
+function restHeight(p) { return REST_HEIGHT[p.kind] ?? coconutHalfHeight(); }
 function resetWorld() {
   const P = W.props;
   Object.assign(P.coconut, { state: 'palm', rot: 0 });
@@ -17,7 +18,7 @@ function resetWorld() {
   Object.assign(P.sprout, W.state.sprout ? { state: 'rest', size: 1, x: PALM_BASE.x + 14, y: GROUND } : { state: 'hidden', size: 0 });
 }
 
-let current = null, director = null;
+let current = null, director = null, firstScene = true;
 
 // Scene setup block of an episode: positions of fixed props for this story.
 function applyScene(scene) {
@@ -25,26 +26,74 @@ function applyScene(scene) {
   if (props.forest) { W.props.forest.x = islandX(props.forest.x); W.props.forest.state = props.forest.hidden ? 'hidden' : 'rest'; }
   if (props.anvil) W.anvil.x = islandX(props.anvil.x);
 }
-// The time of day is settled at the start of each episode.
+// What the clock says the scene should show (see isNight and currentTide).
+function desiredTime() { return isNight() && ART.night ? 'night' : 'day'; }
 function applyTime() {
-  W.time = isNight() && ART.night ? 'night' : 'day';
+  W.time = desiredTime();
   const a = art();
   HORIZON = a.horizonY; PALM_BASE.x = a.base.x;
 }
-// Play one episode. Picking another before it ends (N key) undoes what it changed so far.
-function playEpisode(ep) {
-  if (current) abandonEpisode();
-  current = ep;
-  applyTime();
+// A fresh scene: the time of day and the tide catch up with the clock, a new hat, props in place.
+function setupScene(ep) {
+  applyTime(); W.tide = currentTide();
   resetWorld();
   W.hat = pickHat();
   applyScene(ep.scene);
-  beginEpisode();
-  director = sequence([...ep.script, { do: 'wait', for: 2 }]);
-  showCard(ep);
+}
+// After an everyday activity (or one cut short): put away what it left lying about.
+// Wilson stays where he is, and so does Forest.
+const EVERYDAY_PROPS = ['rod', 'fish', 'boot', 'book', 'fire'];
+function tidyWorld() {
+  resetWorld();
+  for (const k of EVERYDAY_PROPS) Object.assign(W.props[k], { state: 'hidden', size: 0, cast: null, bite: 0 });
+}
+
+/* ---------------------------------------------------------- what plays next */
+// Two kinds of episode take turns, like the old screensavers did:
+//   everyday ("kind": "everyday")  short bits of island life (fishing, a nap, a stroll). They follow on
+//                                  from wherever Wilson is, without a title card, and chain loosely.
+//   specials (everything else)    the stories. After a run of everyday activities (see EVERYDAY_RUN
+//                                  in story.js) the scheduler drops one in, with a title card.
+// A scene change (the clock has turned to night, the tide has turned) always fades through black;
+// a special sometimes does anyway (FADE_CHANCE), and "fade": true on an episode always does.
+const FADE_CHANCE = 0.35, FADE_TIME = 1.1;
+let fadeTarget = 0;
+const call = fn => ({ update() { fn(); return true; } });
+const until = fn => ({ update() { return fn(); } });
+function playEpisode(ep, opts = {}) {
+  if (current) { abandonEpisode(); tidyWorld(); }
+  current = ep;
+  const everyday = ep.kind === 'everyday';
+  const sceneChange = desiredTime() !== W.time || currentTide() !== W.tide;
+  const fresh = firstScene || !everyday || sceneChange;
+  const fade = !firstScene && !opts.now && (sceneChange || ep.fade || (!everyday && Math.random() < FADE_CHANCE));
+  firstScene = false;
+  const start = () => {
+    if (fresh) {
+      setupScene(ep);
+      // an everyday activity after a fade picks up Wilson somewhere new
+      if (everyday && !ep.script.some(b => b.do === 'place')) {
+        const g = W.wilson;
+        if (W.time === 'night' && rnd() < 0.6) { g.x = islandX(157); g.dir = -1; setAnim(g, 'sleep', true); }
+        else { g.x = islandX(lerp(130, 195, rnd())); g.dir = rnd() < 0.5 ? -1 : 1; setAnim(g, 'idle', true); }
+        updateWilson(0);
+      }
+    }
+    beginEpisode();
+    if (!everyday) showCard(ep);
+  };
+  const steps = [];
+  if (fade) steps.push(call(() => { fadeTarget = 1; }), until(() => W.fade >= 1));
+  steps.push(call(start));
+  if (fade) steps.push(call(() => { fadeTarget = 0; }));
+  steps.push(sequence(ep.script));
+  steps.push(everyday ? build({ do: 'wait', for: 0.4 }) : build({ do: 'wait', for: 2 }));
+  if (everyday) steps.push(call(tidyWorld));
+  let i = 0;
+  director = { update(dt) { while (i < steps.length) { if (!steps[i].update(dt)) return false; i++; dt = 0; } return true; } };
 }
 // Let the scheduler choose what happens next on the island (see story.js).
-function nextEpisode() { applyTime(); playEpisode(pickEpisode()); }
+function nextEpisode() { playEpisode(pickEpisode()); }
 
 /* ----------------------------------------------------------- simulate */
 function updateWorld(dt) {
@@ -86,6 +135,8 @@ function updateWorld(dt) {
     if (b.kind === 'zzz') { b.zt -= dt; if (b.zt <= 0) { b.zt = 0.9; const a = bubbleAnchor(who); fx('z', { x: a.x - 2, y: a.y - 2 }); } }
   }
   updateWeather(dt);
+  updateVisitors(dt);
+  W.fade = fadeTarget > W.fade ? Math.min(fadeTarget, W.fade + dt / FADE_TIME) : Math.max(fadeTarget, W.fade - dt / FADE_TIME);
   // background life
   W.ship.x += dt * 2.5; if (W.ship.x > view.right + 200) W.ship.x = view.left - 40;
   updateParts(dt);

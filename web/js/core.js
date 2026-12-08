@@ -143,6 +143,9 @@ let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 214748364
 const W = {
   t: 0,
   time: 'day',          // the scene being shown: 'day' or 'night'
+  tide: 'high',         // 'high' or 'low' (low shows a wide band of wet sand around the island)
+  fade: 0,              // 0..1: black over the scene, for scene changes
+  visitors: [],         // passers-by that come and go on their own (see island.js)
   wilson: { x: 157, y: GROUND, dir: -1, anim: 'sleep', at: 0, pose: null, from: null, blend: 1, walkPhase: 0, rig: null },
   palm: { shake: 0, amt: 0, sway: 0, dry: 0 },   // dry: 0 green .. 1 parched (drought)
   island: { damage: 0 },                          // how much of the island the sea has taken, 0..100 (as drawn)
@@ -153,7 +156,13 @@ const W = {
     hole: { kind: 'hole', state: 'hidden', x: 0, y: GROUND, size: 0 },
     forest: { kind: 'ball', state: 'rest', x: 102, y: GROUND - 3.4 * PROP_SCALE, rot: 0 },
     stick: { kind: 'stick', state: 'hidden', x: 0, y: 0, vx: 0, vy: 0, rot: 0 },
-    sprout: { kind: 'sprout', state: 'hidden', x: 0, y: GROUND, size: 0 }
+    sprout: { kind: 'sprout', state: 'hidden', x: 0, y: GROUND, size: 0 },
+    // everyday life
+    rod: { kind: 'rod', state: 'hidden', x: 0, y: 0, cast: null, bite: 0 },
+    fish: { kind: 'fish', state: 'hidden', x: 0, y: 0, vx: 0, vy: 0, rot: 0 },
+    boot: { kind: 'boot', state: 'hidden', x: 0, y: 0, vx: 0, vy: 0, rot: 0 },
+    book: { kind: 'book', state: 'hidden', x: 0, y: 0, vx: 0, vy: 0, rot: 0 },
+    fire: { kind: 'fire', state: 'hidden', x: 0, y: GROUND, size: 0 }
   },
   anvil: { x: 132, y: 131 },
   animals: {
@@ -174,6 +183,13 @@ function palmAngle() { return W.palm.sway * 0.035; }
 function rotAround(p, o, a) { const c = Math.cos(a), s = Math.sin(a), dx = p.x - o.x, dy = p.y - o.y; return { x: o.x + dx * c - dy * s, y: o.y + dx * s + dy * c }; }
 // Where the coconut that falls hangs in the palm.
 function palmTop() { const a = art(); return a.nut ? rotAround(a.nut, a.pivot, palmAngle()) : { x: PALM_BASE.x, y: 70 }; }
+// The tide follows the clock (two high tides a day, about 12 h 25 min apart); low for a third of the time.
+// ?tide=low or ?tide=high fixes it.
+function currentTide() {
+  const f = params.get('tide'); if (f === 'low' || f === 'high') return f;
+  const phase = (Date.now() / 3.6e6 % 12.42) / 12.42;
+  return Math.cos(phase * TAU) < -0.5 ? 'low' : 'high';
+}
 function isNight() {
   if (timeMode !== 'auto') return timeMode === 'night';
   const h = new Date().getHours(); return h >= 19 || h < 7;

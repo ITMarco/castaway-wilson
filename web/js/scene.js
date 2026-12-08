@@ -122,7 +122,7 @@ function drawGull(ctx, C, a) {
     line(ctx, -s * 0.5, -1, -s * 3, -1 - w, 1.6, C.gull);
     line(ctx, -s * 3, -1 - w, -s * 7, -2 - w * 1.4, 1.3, C.gull);
     if (!INK) ell(ctx, s * 4.1, -1.6, 0.35, 0.35, C.ink);
-  }));
+  }, a.k || PROP_SCALE));
 }
 // A dolphin, side on, pointing along its path (a.ang). Below its waterline (a.water) it is hidden.
 function drawDolphin(ctx, C, a) {
@@ -142,7 +142,7 @@ function drawDolphin(ctx, C, a) {
     ell(ctx, 4.6, -0.5, 0.42, 0.42, C.ink);
     ell(ctx, 4.5, -0.65, 0.14, 0.14, C.bubble);
     curve(ctx, 0.25, C.ink, c => { c.moveTo(5.6, 0.8); c.quadraticCurveTo(7, 1.6, 8.4, 0.9); }); // smile
-  }));
+  }, a.k || PROP_SCALE));
   ctx.restore();
 }
 function drawCrab(ctx, C, a, t) {
@@ -334,6 +334,8 @@ function fx(kind, at) {
   } else if (kind === 'pop') {
     for (let i = 0; i < 10; i++) { const a = i / 10 * TAU; P.push({ k: 'puff', x: at.x + Math.cos(a) * 6, y: at.y + Math.sin(a) * 4, vx: Math.cos(a) * 26, vy: Math.sin(a) * 18, g: 0, life: 0.5, max: 0.5 }); }
     P.push({ k: 'flash', x: at.x, y: at.y, life: 0.2, max: 0.2 });
+  } else if (kind === 'smoke') {
+    P.push({ k: 'smoke', x: at.x, y: at.y, vx: 1.5, vy: -7, g: 0, life: 2.2, max: 2.2 });
   } else if (kind === 'sparkle') {
     P.push({ k: 'sparkle', x: at.x, y: at.y, vx: 0, vy: 0, g: 0, life: 0.7, max: 0.7 });
   }
@@ -361,6 +363,7 @@ function drawParts(ctx, C, skin) {
     else if (p.k === 'burst') line(ctx, p.x + 0.3, p.y - 4.5, p.x, p.y, 0.5, W.time === 'night' ? '#8fb0e0' : '#9ccaf2');
     else if (p.k === 'tear') ell(ctx, p.x, p.y, 0.55, 0.75, '#7fc4f5');
     else if (p.k === 'spray') ell(ctx, p.x, p.y, 0.7, 0.7, C.foam);
+    else if (p.k === 'smoke') { ctx.globalAlpha = 0.35 * k; ell(ctx, p.x, p.y, 1 + (1 - k) * 2.5, 0.8 + (1 - k) * 2, '#d9d9d9'); ctx.globalAlpha = 1; }
     else if (p.k === 'puff') ell(ctx, p.x, p.y, 2.2 * (1.3 - k), 1.8 * (1.3 - k), C.bubble);
     else if (p.k === 'sparkle') star(ctx, p.x, p.y, 1.6 * Math.sin(k * Math.PI), C.glint);
     else if (p.k === 'z') text(ctx, 'z', p.x, p.y, (4 + (1 - k) * 4) * K, W.time === 'night' ? C.bubble : C.ink, skin.font);
