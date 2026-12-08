@@ -176,7 +176,29 @@ function build(s) {
     }
     // The ship on the horizon: put it somewhere ("x": "L-10" to start it at the left edge).
     // "near": true sends it past much closer in, big enough to wave at.
-    case 'ship': return once(() => { W.ship.x = typeof s.x === 'number' ? s.x : resolveX(s.x); W.ship.near = s.near ? 1 : 0; });
+    // "speed" (units a second) holds it there or slows it down; left out, it goes at its own pace.
+    case 'ship': return once(() => { W.ship.x = typeof s.x === 'number' ? s.x : resolveX(s.x); W.ship.near = s.near ? 1 : 0; W.ship.speed = s.speed ?? null; });
+    // Wilson fires his flare gun (see the aim and fire anims): a red flare climbs high and bursts;
+    // with "text" it writes those words across the sky. The block lasts until it bursts.
+    case 'flare': {
+      const T = s.time || 1.5;
+      return { update(dt) {
+        if (!started) { started = true; const m = gunMuzzle(); launchShell({ kind: 'flare', x: m.x, y: m.y, vx: (g.dir || 1) * 6, top: view.top + (s.height ?? 32), time: T, text: s.text }); fx('smoke', m); W.parts.push({ k: 'flash', x: m.x, y: m.y, life: 0.15, max: 0.15 }); }
+        t += dt; return t >= T;
+      } };
+    }
+    // Fireworks from "from" (the ship, or a point): "count" rockets over "for" seconds.
+    case 'fireworks': {
+      let next = 0, n = 0;
+      return timed(null, (dt, tt) => {
+        next -= dt;
+        if (next <= 0 && n < (s.count || 6)) {
+          n++; next = (s.for || 5) / (s.count || 6) * (0.6 + rnd() * 0.8);
+          const o = s.from === 'ship' ? { x: W.ship.x + (rnd() - 0.5) * 10, y: HORIZON + 9 * (W.ship.near || 0) - 8 } : resolvePt(s.from);
+          launchShell({ kind: 'rocket', x: o.x, y: o.y, vx: (rnd() - 0.5) * 14, top: view.top + 18 + rnd() * 40, time: 1 + rnd() * 0.5 });
+        }
+      });
+    }
     case 'grow': return tween(W.props[s.what], { for: s.for, size: s.to }, ['size']);
     case 'fx': return once(() => fx(s.kind, typeof s.at === 'string' ? anchor(s.at) : resolvePt(s.at)));
     case 'pickup': return once(() => { W.props[s.what].state = 'held'; W.props[s.what].water = null; });
@@ -273,7 +295,7 @@ function build(s) {
     // Ease numbers on a prop, an animal or Wilson ("what": "wilson") over "for"; anything else is set
     // at the start: { "do": "tweak", "what": "lifeboat", "sink": 1, "for": 2 }, { "what": "hog", "pose": "beg" }.
     case 'tweak': {
-      const o = s.what === 'wilson' ? g : W.props[s.what] || W.animals[s.what];
+      const o = s.what === 'wilson' ? g : s.what === 'ship' ? W.ship : W.props[s.what] || W.animals[s.what];
       const keys = Object.keys(s).filter(k => !['do', 'what', 'for'].includes(k));
       const nums = keys.filter(k => typeof s[k] === 'number');
       for (const k of keys) if (!nums.includes(k)) o[k] = s[k];

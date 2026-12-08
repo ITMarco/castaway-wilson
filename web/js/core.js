@@ -191,7 +191,8 @@ const W = {
   },
   bubbles: {},
   parts: [],
-  ship: { x: -40, near: 0 }
+  ship: { x: -40, near: 0, speed: null },
+  sky: { flares: [], banner: null, glow: 0 }
 };
 const view = { s: 1, px: 1, pw: 320, ph: 180, vw: 320, vh: 180, left: 0, right: 320, top: 0, bottom: 180 };
 

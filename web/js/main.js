@@ -144,6 +144,7 @@ function render() {
   const pl = W.animals.plane; if (pl.visible) drawPlane(ctx, C, pl);
   drawParts(ctx, C, sk);
   drawWeatherTint(ctx);
+  drawSky(ctx, C);
   drawBubbles(ctx, C, t, sk);
   sk.light(ctx, v, t);
   if (W.fade > 0) { ctx.fillStyle = `rgba(0,0,0,${ease(W.fade)})`; ctx.fillRect(v.left, v.top, v.vw, v.vh); }

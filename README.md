@@ -106,7 +106,9 @@ castawayEpisode({
 | `grow` | `what`, `to` (0..1), `for` | A prop growing in place, such as the `sprout` or the `fire` |
 | `rise` | | Gets Wilson on his feet if the activity before left him sitting or asleep; does nothing otherwise |
 | `rod` | `cast` (a point in the sea, or `null` to reel in), or `bite` (0..1) with `for` | The fishing rod in his hand, its line and float |
-| `ship` | `x`, `near` | Puts the ship on the horizon somewhere (`"L+12"`: just in from the left); `"near": true` sends it past much closer, big enough to wave at |
+| `ship` | `x`, `near`, `speed` | Puts the ship on the horizon somewhere (`"L+12"`: just in from the left); `"near": true` sends it past much closer, big enough to wave at; `speed` (units a second) slows or holds it, and `tweak` with `"what": "ship"` changes it later |
+| `flare` | `text`, `time`, `height` | Wilson's flare gun (anims `aim`, `fire`) sends a red flare up; it bursts after `time` seconds and, with `text`, writes those words across the sky |
+| `fireworks` | `from` (`ship` or a point), `count`, `for` | Rockets go up and burst in coloured sparks |
 | `tweak` | `what` (a prop, an animal or `wilson`), any values, `for` | Numbers ease over `for`, anything else is set at once: `{ "what": "wilson", "fat": 1, "for": 3 }`, `{ "what": "dinghy", "inflate": 1, "for": 4 }`, `{ "what": "wilson", "flush": 1 }` (his head goes red), `{ "what": "shark", "bite": 1 }` |
 | `board` | `what` (a boat prop, or `null` to get out) | Wilson sits in the boat and goes where it goes |
 | `hat`, `fade` | `kind` / `to` (0..1) | Swap his headwear mid-story; fade the screen to black and back |
@@ -115,7 +117,9 @@ castawayEpisode({
 
 A `think` bubble is a comic cloud with a trail of shrinking puffs. It is built to act in a scene later: the bubble object exposes `box` (where the cloud is), `free = { x, y }` lets it drift loose from Wilson's head to that spot, and `rain` (a chance per frame, such as 0.5) makes it rain on whatever is under it.
 
-Anchors usable in `at`, `onto`, `from` and paths: `wilson`, `wilson.head`, `wilson.nose`, `wilson.mouth`, `wilson.eye`, `wilson.belly`, `palm`, `palm.top`, `cloud`, `anvil`, `hole`, any prop or animal name.
+Anchors usable in `at`, `onto`, `from` and paths: `wilson`, `wilson.head`, `wilson.nose`, `wilson.mouth`, `wilson.eye`, `wilson.belly`, `palm`, `palm.top`, `cloud`, `anvil`, `hole`, `shore` (where the sand meets the sea on the left), any prop or animal name. A point on the beach is kept on the sand when the island is smaller; add `"sea": true` to a point meant to be in the water.
+
+The cigarette (`cig`, picked up from nowhere; `tweak` `lit`) smokes while lit, the `smoke` anim draws on it and breathes out, and `cough` coughs it up; a crab with `"cig": true` has one in its mouth, and with `"puff": true` blows smoke rings.
 
 Any `for` can be a range, `"for": [3, 6]`, and any x a stretch, `"to": { "random": [100, 190] }`: picked each time the block starts, so everyday activities never look quite the same. `drop` with `"catch": true` lands the prop in Wilson's hand. Extra anchors: `wilson.hand`, `bob` (the fishing float).
 

@@ -251,6 +251,7 @@ function updateParts(dt) {
     if (p.life <= 0 || ((p.k === 'sand' || p.k === 'rain') && p.y > GROUND) || ((p.k === 'pour' || p.k === 'burst') && p.y > p.floor)) { P.splice(i, 1); continue; }
     if (p.vx !== undefined) { p.vy += (p.g || 0) * dt; p.x += p.vx * dt; p.y += p.vy * dt; }
     if (p.k === 'feather') p.x += Math.sin(W.t * 4 + p.ph) * 0.3;
+    if (p.drag) { const f = Math.max(0, 1 - p.drag * dt); p.vx *= f; p.vy *= f; }
   }
 }
 function drawParts(ctx, C, skin) {
@@ -275,6 +276,7 @@ function drawParts(ctx, C, skin) {
       ctx.strokeStyle = 'rgba(70,70,80,0.35)'; ctx.lineWidth = 1.1; ctx.stroke(); ctx.strokeStyle = '#f4f4f4'; ctx.lineWidth = 0.6; ctx.stroke(); ctx.globalAlpha = 1;
     }
     else if (p.k === 'puff') ell(ctx, p.x, p.y, 2.2 * (1.3 - k), 1.8 * (1.3 - k), C.bubble);
+    else if (p.k === 'spark') { ctx.globalAlpha = clamp(k * 1.5, 0, 1) * (0.7 + 0.3 * Math.sin(W.t * 40 + p.x)); ell(ctx, p.x, p.y, 1.2, 1.2, p.col); ell(ctx, p.x, p.y, 0.5, 0.5, '#ffffff'); ctx.globalAlpha = 1; }
     else if (p.k === 'sparkle') star(ctx, p.x, p.y, 1.6 * Math.sin(k * Math.PI), C.glint);
     else if (p.k === 'z') text(ctx, 'z', p.x, p.y, (4 + (1 - k) * 4) * K, W.time === 'night' ? C.bubble : C.ink, skin.font);
     ctx.globalAlpha = 1;

@@ -16,6 +16,7 @@ function resetWorld() {
   Object.assign(P.dinghy, { state: 'hidden', chute: 0, packed: true, inflate: 0, hose: false, tow: false, drape: false, bitten: false, rot: 0, sink: 0, water: null });
   Object.assign(W.animals.plane, { visible: false }); Object.assign(W.animals.shark, { visible: false, bite: 0, ang: 0, front: false });
   P.forest.rot = 0; P.forest.water = null;
+  resetSky(); W.ship.speed = null;
   W.bubbles = {}; W.palm.shake = 0; W.palm.dry = 0;
   Object.assign(P.stick, { state: 'hidden' });
   Object.assign(W.weather, { rain: 0, dark: 0, flash: 0, glare: 0 });
@@ -147,11 +148,12 @@ function updateWorld(dt) {
   updateFeast(dt);
   updateAirdrop(dt);
   updateCig(dt);
+  updateSky(dt);
   updateVisitors(dt);
   W.fade = fadeTarget > W.fade ? Math.min(fadeTarget, W.fade + dt / FADE_TIME) : Math.max(fadeTarget, W.fade - dt / FADE_TIME);
   // background life
   // A near ship sails past faster and then is gone; the far one keeps going round.
-  W.ship.x += dt * (W.ship.near ? 9 : 2.5);
+  W.ship.x += dt * (W.ship.speed ?? (W.ship.near ? 9 : 2.5));   // "speed" set by a story (ship, tweak)
   if (W.ship.near && W.ship.x > view.right + 40) { W.ship.near = 0; W.ship.x = view.left - 160; }
   if (W.ship.x > view.right + 200) W.ship.x = view.left - 40;
   updateParts(dt);
