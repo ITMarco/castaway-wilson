@@ -25,6 +25,7 @@ castawayEpisode({
       "face": "left",
       "anim": "idle"
     },
+    { "do": "expression", "is": "angry" },
     {
       "together": [
         {

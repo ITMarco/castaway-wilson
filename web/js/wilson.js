@@ -501,8 +501,11 @@ function charColour(key, part, x, y, k = 1) {
 // Faces over the art's head (head-sprite pixels): closed eye, dazed eye, open mouth. He blinks.
 function sheetFace(ctx, p, t) {
   const h = CHAR.head, ink = '#1a0e08', e = h.eye, m = h.mouth;
-  let eyes = p.eyes;
+  const face = faceFor(p);   // an expression (expressions.js) over the animation's own face
+  let eyes = face.eyes; const mouth = face.mouth;
   if (eyes === 'open' && (t % 4.3) < 0.13) eyes = 'closed';
+  exprEyes(ctx, eyes, e, ink, charColour('lid', 'head', e[0] + 14, e[1] + 4, 0.92));
+  const drawnMouth = exprMouth(ctx, mouth, m, ink);
   if (eyes === 'closed') {
     ell(ctx, e[0], e[1], 10, 11, charColour('lid', 'head', e[0] + 14, e[1] + 4, 0.92));
     curve(ctx, 2.2, ink, c => c.arc(e[0] - 1, e[1] - 3, 8, 0.4, Math.PI - 0.4));
@@ -517,15 +520,15 @@ function sheetFace(ctx, p, t) {
     line(ctx, e[0] - 9, e[1] - 1, e[0] + 9, e[1] - 1, 1.6, ink);
     line(ctx, e[0] - 11, e[1] - 17, e[0] + 9, e[1] - 11, 2.6, ink);
   }
-  if (p.mouth === 'frown') curve(ctx, 2.6, ink, c => c.arc(m[0], m[1] + 9, 8, Math.PI + 0.55, TAU - 0.55));
-  if (p.mouth === 'puff') {
+  if (mouth === 'frown' && !drawnMouth) curve(ctx, 2.6, ink, c => c.arc(m[0], m[1] + 9, 8, Math.PI + 0.55, TAU - 0.55));
+  if (mouth === 'puff') {
     // cheeks blown out round, lips pursed
     const sk = mixHex('#f2a670', '#e0402c', (W.wilson.flush || 0) * 0.6);
     ell(ctx, m[0] + 9, m[1] - 8, 19, 16, ink); ell(ctx, m[0] + 9, m[1] - 8, 17.4, 14.4, sk);
     ell(ctx, m[0] + 3, m[1] - 14, 6, 4, 'rgba(255,255,255,0.35)', -0.4);
     ell(ctx, m[0] - 4, m[1] + 1, 4.5, 4.5, ink); ell(ctx, m[0] - 4, m[1] + 1, 3.2, 3.2, '#b2463a');
   }
-  if (p.mouth === 'o') { ell(ctx, m[0], m[1] + 2, 7, 9, ink); ell(ctx, m[0], m[1] + 3, 5, 6.5, '#5a1d14'); ell(ctx, m[0], m[1] + 6.5, 3.4, 2.4, '#b2463a'); }
+  if (mouth === 'o') { ell(ctx, m[0], m[1] + 2, 7, 9, ink); ell(ctx, m[0], m[1] + 3, 5, 6.5, '#5a1d14'); ell(ctx, m[0], m[1] + 6.5, 3.4, 2.4, '#b2463a'); }
 }
 
 /* ------------------------------------------------------------ headwear */
@@ -702,7 +705,7 @@ function drawWilson(ctx, C) {
   drawXf(ctx, P.body, null, outfitImg(P.body.part.img, fit));
   if (!fit || fit.tie !== false) drawTie(ctx, r, t);
   drawOutfitExtra(ctx, r);
-  drawHead(ctx, P.head, (x = ctx) => { headwear(x, hat, t); sheetFace(x, p, t); }, (g.flush || 0) > 0.03 ? flushedHead(g.flush) : null, night);
+  drawHead(ctx, P.head, (x = ctx) => { headwear(x, hat, t); sheetFace(x, p, t); }, Math.max(g.flush || 0, (expressionOf(g) || {}).flush || 0) > 0.03 ? flushedHead(Math.max(g.flush || 0, (expressionOf(g) || {}).flush || 0)) : null, night);
   TINT = baseT;
   if (hat === 'captain') {
     const hx = partXf(CHAR.captainHat, 'neck', P.head.P, P.head.mx < 0, null, null, P.head.ang);

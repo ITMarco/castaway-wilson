@@ -176,9 +176,12 @@ castawayEpisode({
       { "do": "walk", "to": 92, "anim": "swim", "speed": 4 },
       { "do": "tweak", "what": "wilson", "fat": 0, "for": 20 }
     ] },
+    { "do": "expression", "is": "exhausted" },
     { "do": "walk", "to": "palm", "offset": -11, "speed": 9 },
     { "do": "face", "dir": "left" },
     { "do": "anim", "anim": "sitDown", "for": 0.6 },
+    { "do": "anim", "anim": "sitIdle", "for": 1.8 },
+    { "do": "expression", "is": null },
     { "do": "anim", "anim": "sleep", "for": 1.6 },
     { "do": "anim", "anim": "wake", "for": 0.5 },
     { "together": [ { "do": "anim", "anim": "growlSit", "for": 1.4 }, { "do": "think", "icon": "drumstick", "for": 2.4 } ] },

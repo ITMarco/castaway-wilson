@@ -187,6 +187,9 @@ function build(s) {
         t += dt; return t >= T;
       } };
     }
+    // His face: "is" happy, sad, angry, surprised or exhausted (expressions.js), or null; with
+    // "for" it lasts that long, otherwise until changed.
+    case 'expression': return once(() => { g.expr = s.is || null; g.exprUntil = s.is && s.for ? W.t + s.for : null; });
     // A quick change behind the palm: he ducks behind the trunk, arms, legs and clothes fly out
     // either side for "for" seconds, and he steps out ("side": -1 left, 1 right) wearing "into":
     // an outfit name from OUTFITS (outfits.js), an outfit object, or null for his own clothes.

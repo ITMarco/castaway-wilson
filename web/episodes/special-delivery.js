@@ -184,6 +184,7 @@ castawayEpisode({
     ] },
     { "do": "hide", "what": "shark" },
     { "do": "face", "dir": "left" },
+    { "do": "expression", "is": "exhausted" },
     { "do": "anim", "anim": "sitDown", "for": 0.6 },
     { "do": "anim", "anim": "sitIdle", "for": 1 },
 
