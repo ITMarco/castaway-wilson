@@ -173,6 +173,7 @@ function abandonEpisode() {
 //   "rest": 3          after playing, sit out this many others of its kind (default 2)
 //   "kind": "everyday" a short bit of island life between the stories (see world.js)
 //   "fade": true       always start after a fade through black
+//   "urgent": true     plays after just one everyday activity once it may (putting the island right)
 const kindOf = ep => ep.kind === 'everyday' ? 'everyday' : 'special';
 // How many everyday activities play between two specials: a random number in this range.
 const EVERYDAY_RUN = [2, 5];
@@ -200,6 +201,9 @@ function pickEpisode() {
   const ok = EPISODES.filter(ep => !whyNot(ep));
   const specials = ok.filter(ep => kindOf(ep) === 'special'), everyday = ok.filter(ep => kindOf(ep) === 'everyday');
   let pool = sinceSpecial >= runLength && specials.length ? specials : everyday.length ? everyday : specials;
+  // "urgent": true (putting the island right) comes after one everyday activity, not a whole run
+  const urgent = ok.filter(ep => ep.urgent);
+  if (urgent.length && sinceSpecial >= 1) pool = urgent;
   // Nothing may play: relax the resting rule rather than stand still.
   if (!pool.length) pool = EPISODES.filter(ep => { const w = whyNot(ep); return !w || w === 'resting'; });
   if (!pool.length) pool = EPISODES.filter(ep => !ep.time || ep.time === desiredTime());

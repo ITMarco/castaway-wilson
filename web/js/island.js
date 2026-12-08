@@ -7,14 +7,24 @@
 const SHORE = { cy: 134.3, ry: 14.6, surfRx: 96, surfRy: 24.5, right: 233 };
 // World x of the left edge of the sand at this much damage (0..100).
 function shoreX(damage) { return ISLAND.x - ISLAND.rx + clamp(damage, 0, 100) / 100 * 110; }
-// Scripts are written for the whole island. On a smaller one, x positions between the old left
-// edge and the palm are squeezed onto the sand that is left, so every episode still fits.
+// Scripts are written for the whole island. On a smaller one, the whole beach (left edge to right
+// edge) is squeezed onto the sand that is left, in the same order, so every episode still fits and
+// nothing ends up in the sea or piled on top of something else.
+const SAND_RIGHT = SHORE.right - 10;
 function islandX(x) {
   const d = W.island.damage;
   if (!(d > 0) || typeof x !== 'number') return x;
-  const L = ISLAND.x - ISLAND.rx, P = PALM_BASE.x - 6, edge = Math.min(shoreX(d) + 7, P - 4);
-  if (x < L - 12 || x >= P) return x;  // out at sea, or right of the palm: unchanged
-  return edge + clamp((x - L) / (P - L), 0, 1) * (P - edge);
+  const L = ISLAND.x - ISLAND.rx, edge = Math.min(shoreX(d) + 7, SAND_RIGHT - 8);
+  if (x < L - 12 || x > SAND_RIGHT) return x;  // out at sea: unchanged
+  return edge + clamp((x - L) / (SAND_RIGHT - L), 0, 1) * (SAND_RIGHT - edge);
+}
+// A spot on the sand: x moved off the sea onto the beach that is left (for things set down
+// relative to something else, such as a hole dug in front of him).
+function onSand(x, margin = 3) {
+  const d = W.island.damage;
+  if (!(d > 0.05)) return x;
+  const e = shoreX(d) + margin;
+  return x < e && x > ISLAND.x - SHORE.surfRx ? e : x;
 }
 
 // A band of open sea from the painting (the columns left of the island, rows around it),
@@ -129,8 +139,10 @@ function settleOnShore() {
   an.sunk = d > 0.05 && an.x < shoreX(d) + 1 ? 1 : 0;
   if (!(d > 0.05)) return;
   const e = shoreX(d);
-  if (f.state === 'rest' && f.x < e + 4) { f.x = Math.max(islandX(f.x), e + 6); f.y = GROUND - restHeight(f); f.water = null; }
-  if (g.x < e + 6 && g.x > ISLAND.x - SHORE.surfRx) g.x = e + 8;
+  if (f.state === 'rest' && f.x < e + 4) { f.x = islandX(102); f.y = GROUND - restHeight(f); f.water = null; }
+  if (g.x < e + 6 && g.x > ISLAND.x - SHORE.surfRx) g.x = islandX(157);
+  // never standing on Forest
+  if (f.state === 'rest' && Math.abs(g.x - f.x) < 9) g.x = f.x + 12 < SAND_RIGHT ? f.x + 12 : f.x - 12;
 }
 
 /* ------------------------------------------------------------------ weather */

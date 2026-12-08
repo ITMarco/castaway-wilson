@@ -18,7 +18,7 @@
 param(
     # The episode to start with. Leave it out to let the scheduler pick.
     [ValidateSet(
-        'special-delivery', 'the-great-feast', 'the-drought', 'the-sun-returns', 'x-marks-the-spot',
+        'special-delivery', 'the-great-feast', 'the-drought', 'the-sun-returns', 'shovel-the-sea', 'bail-out', 'sand-by-moonlight', 'x-marks-the-spot',
         'coconut-economy', 'forest-kick', 'forest-dolphin',
         'stroll', 'ship-ahoy', 'nap', 'forest-chat', 'fishing', 'cookout', 'reading', 'beach-dig',
         'coconut-snack', 'exercise', 'stargazing')]

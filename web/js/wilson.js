@@ -15,6 +15,7 @@ function stride(f, reach, knee, armSwing, armBase = 0) {
   };
 }
 const EAT_BITE = 0.9;   // seconds per mouthful (see eat and updateWilson)
+const SHOVEL_T = 1.2, BAIL_T = 1.5;   // seconds per shovelful / bucketful
 const ANIMS = {
   idle: t => ({ armL: 0.14 + 0.04 * Math.sin(t * 2.1), armR: -0.1 + 0.04 * Math.sin(t * 2.1 + 1) }),
   walk: (t, g) => Object.assign(stride(g.walkPhase, 0.5, 0.95, 0.4), { lean: 0.06 + 0.02 * Math.cos(2 * g.walkPhase), head: 0.03 * Math.sin(2 * g.walkPhase) }),
@@ -41,9 +42,15 @@ const ANIMS = {
   // digging like a dog: on hands and knees, scooping sand back between his legs
   dig: t => { const s = Math.sin(t * 13); return { plant: false, hip: 4.4, legL: 0.12, legR: 0.02, kneeL: 1.7, kneeR: 1.62, lean: 1.3, armL: 0.35 + 0.55 * s, armR: 0.35 - 0.55 * s, bendL: 0.25, bendR: 0.25, head: 0.8, mouth: 'smile' }; },
   // digging with a shovel (it turns up from nowhere): push it in, lever, toss the sand over his shoulder
-  shovel: t => { const c = (t % 1.2) / 1.2, k = c < 0.45 ? ease(c / 0.45) : 1 - ease((c - 0.45) / 0.55);
+  shovel: t => { const c = (t % SHOVEL_T) / SHOVEL_T, k = c < 0.45 ? ease(c / 0.45) : 1 - ease((c - 0.45) / 0.55);
     return { gear: 'shovel', lean: lerp(0.12, 0.55, k), hip: lerp(10, 8.8, k), legL: 0.35, legR: -0.1, kneeL: lerp(0.15, 0.55, k), kneeR: 0.15,
       armL: lerp(1.75, 0.95, k), bendL: lerp(0.45, 0.6, k), armR: lerp(1.35, 0.55, k), bendR: lerp(0.35, 0.15, k), head: lerp(0.15, -0.2, k), mouth: k > 0.5 ? 'flat' : 'smile' }; },
+  // bailing with a bucket (from nowhere): scoop low, swing it up and forward, fling, back down
+  bail: t => { const c = (t % BAIL_T) / BAIL_T, k = c < 0.35 ? ease(c / 0.35) : c < 0.6 ? 1 - ease((c - 0.35) / 0.25) * 1.4 : -0.4 + ease((c - 0.6) / 0.4) * 0.4;
+    // k: 1 bucket down in the sea, 0 hanging, -0.4 thrown up and out
+    return { gear: 'bucket', lean: 0.1 + 0.7 * Math.max(0, k) - 0.12 * Math.max(0, -k), hip: 10 - 1.2 * Math.max(0, k), legL: 0.35, legR: -0.15, kneeL: 0.15 + 0.4 * Math.max(0, k), kneeR: 0.15,
+      armL: 0.45 + 0.1 * Math.max(0, k) + 4.2 * Math.max(0, -k), armR: 0.4 + 0.1 * Math.max(0, k) + 4.2 * Math.max(0, -k), bendL: 0.1, bendR: 0.1,
+      head: -0.15 * Math.max(0, k) + 0.4 * Math.max(0, -k), mouth: k < 0 ? 'o' : 'flat', eyes: k > 0.8 ? 'closed' : 'open' }; },
   // scanning the sea through binoculars (also from nowhere), slowly sweeping the horizon
   binoculars: t => ({ gear: 'binoculars', reachL: 'eye', reachR: 'eye', armL: 2, armR: 2, bendL: 0.5, bendR: 0.5, head: 0.08 * Math.sin(t * 0.7), lean: -0.04 + 0.03 * Math.sin(t * 0.7), dx: 0.4 * Math.sin(t * 0.35) }),
   stare: t => ({ eyes: (t > 1.1 && t < 1.24) ? 'closed' : 'open', armL: 0.12, armR: 0.12 }),
@@ -646,6 +653,7 @@ function drawWilson(ctx, C) {
     elbowJoint(ctx, A);
     if (gear === 'paddles') drawPaddle(ctx, A);
     if (gear === 'shovel' && !dark) drawShovel(ctx, other, A);
+    if (gear === 'bucket' && !dark) drawBucket(ctx, other, A, r.d);
     drawXf(ctx, A.hand);
   });
   const leg = (l, dark) => shade(dark, () => { drawXf(ctx, l.shin); drawXf(ctx, l.thigh); drawXf(ctx, l.foot); });
@@ -725,6 +733,24 @@ function drawShovel(ctx, top, low) {
   ctx.fillStyle = lin(ctx, 0, -Wd * 0.5, 0, Wd * 0.5, [[0, nc('#d7dde2')], [0.45, nc('#9aa4ad')], [1, nc('#5e6870')]]); ctx.fill();
   ctx.strokeStyle = '#1a0e08'; ctx.lineWidth = 0.32; ctx.stroke();
   ctx.fillStyle = 'rgba(110,80,40,0.45)'; ctx.beginPath(); ctx.ellipse(L * 0.85, Wd * 0.1, L * 0.22, Wd * 0.3, 0, 0, TAU); ctx.fill();   // sand on the blade
+  ctx.restore();
+}
+// A bucket held by its rim in both hands, water slopping in it until it is flung out.
+function drawBucket(ctx, far, near, d) {
+  const a = far.hand.P, b = near.hand.P, S = WILSON_SCALE;
+  const m = { x: (a.x + b.x) / 2 + d * 0.6 * S, y: (a.y + b.y) / 2 + 0.4 * S };
+  const up = Math.atan2(b.y - a.y, b.x - a.x) * 0.25;
+  ctx.save(); ctx.translate(m.x, m.y); ctx.rotate(up);
+  const w = 2.3 * S, h = 2.8 * S;
+  // the handle up over his hands
+  ctx.strokeStyle = nc('#1a0e08'); ctx.lineWidth = 0.55; ctx.beginPath(); ctx.arc(0, 0.1 * S, w * 0.95, Math.PI * 1.05, Math.PI * 1.95); ctx.stroke();
+  ctx.strokeStyle = nc('#8e969c'); ctx.lineWidth = 0.28; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-w, 0); ctx.lineTo(w, 0); ctx.lineTo(w * 0.75, h); ctx.lineTo(-w * 0.75, h); ctx.closePath();
+  ctx.fillStyle = lin(ctx, -w, 0, w, 0, [[0, nc('#dfe5ea')], [0.4, nc('#a9b3bb')], [1, nc('#5f6970')]]); ctx.fill();
+  ctx.strokeStyle = '#1a0e08'; ctx.lineWidth = 0.32; ctx.stroke();
+  for (const y of [0.3, 0.68]) { ctx.strokeStyle = 'rgba(40,45,50,0.45)'; ctx.lineWidth = 0.2; ctx.beginPath(); ctx.moveTo(-w * (1 - y * 0.25), h * y); ctx.lineTo(w * (1 - y * 0.25), h * y); ctx.stroke(); }
+  ctx.beginPath(); ctx.ellipse(0, 0, w, 0.5 * S, 0, 0, TAU); ctx.fillStyle = nc('#5f8fb8'); ctx.fill(); ctx.strokeStyle = '#1a0e08'; ctx.lineWidth = 0.32; ctx.stroke();
+  ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.beginPath(); ctx.ellipse(-w * 0.3, -0.1 * S, w * 0.3, 0.15 * S, 0, 0, TAU); ctx.fill();
   ctx.restore();
 }
 // Binoculars held up to his eyes: two black barrels with a glint on the lenses.

@@ -34,7 +34,10 @@ function resolveX(x) {
 }
 function resolvePt(p) {
   if (Array.isArray(p)) return { x: resolveX(p[0]), y: p[1] };
-  const a = anchor(p.at); return { x: a.x + (p.dx || 0), y: a.y + (p.dy || 0) };
+  const a = anchor(p.at), pt = { x: a.x + (p.dx || 0), y: a.y + (p.dy || 0) };
+  // set down on the beach: on a smaller island, on the sand that is left rather than in the sea
+  if (Math.abs(pt.y - GROUND) < 4) pt.x = onSand(pt.x);
+  return pt;
 }
 const DIRS = { left: -1, right: 1, camera: 0 };
 function cr(p0, p1, p2, p3, t) { const t2 = t * t, t3 = t2 * t; return 0.5 * (2 * p1 + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 + (-p0 + 3 * p1 - 3 * p2 + p3) * t3); }
@@ -184,11 +187,46 @@ function build(s) {
         // "with": "hands" on hands and knees, or "shovel" standing (the shovel turns up from nowhere)
         const shovel = s.with === 'shovel';
         setAnim(g, shovel ? 'shovel' : 'dig');
-        if (h.state === 'hidden') { h.state = 'rest'; h.size = 0; h.x = g.x + g.dir * (shovel ? 6.5 : 12) * WILSON_SCALE; h.y = GROUND + 0.5; }
+        if (h.state === 'hidden') {
+          const k = (shovel ? 6.5 : 12) * WILSON_SCALE;
+          // no digging in the sea: on a smaller island he turns round and digs on the sand
+          if (onSand(g.x + g.dir * k, 2) !== g.x + g.dir * k) { g.dir = -g.dir; updateWilson(0); }
+          h.state = 'rest'; h.size = 0; h.x = g.x + g.dir * k; h.y = GROUND + 0.5;
+        }
       }, dt => {
         h.size = Math.min(1, h.size + dt / s.for);
         spawn -= dt;
         if (spawn <= 0) { spawn = 0.12; fx('sand', { x: h.x, y: h.y - 1, vx: -g.dir * (25 + rnd() * 25) }); }
+      });
+    }
+    // Moving the sea by hand: "with": "shovel" or "bucket", "what": "water" (flung far out to sea)
+    // or "sand" (dug up and thrown onto the beach), while the island grows back to damage "to"
+    // over "for" seconds. Impossible, of course.
+    case 'scoop': {
+      let from, last = -1;
+      const bucket = s.with === 'bucket', period = bucket ? BAIL_T : SHOVEL_T, sand = s.what === 'sand';
+      return timed(() => {
+        from = W.island.damage; setAnim(g, bucket ? 'bail' : 'shovel');
+        if (sand) { const h = W.props.hole; h.state = 'rest'; h.size = 0.2; h.x = g.x + g.dir * 6.5 * WILSON_SCALE; h.y = GROUND + 0.5; }
+      }, (dt, tt) => {
+        W.island.damage = lerp(from, s.to ?? 0, s.for ? ease(clamp(tt / s.for, 0, 1)) : 1);
+        const n = Math.floor((g.at - period * (bucket ? 0.55 : 0.72)) / period);
+        if (n > last && n >= 0) {
+          last = n;
+          const H = g.rig.armR.e, d = g.dir;
+          if (sand) {
+            // over his shoulder, landing on the new beach at the edge
+            const e = shoreX(W.island.damage) + 2 + rnd() * 6;
+            fx('fling', { what: 'sand', x: H.x, y: H.y - 2, vx: (e - H.x) / 0.95, vy: -82, floor: GROUND });
+            const h = W.props.hole; h.size = Math.min(1.4, h.size + 0.06);
+          } else fx('fling', { what: 'water', x: H.x + d * 4, y: H.y - 1, vx: d * (34 + rnd() * 16), vy: -48 - rnd() * 14, floor: SEA_Y + 1 });
+        }
+        if (!sand) {
+          // he follows the water out as the beach grows, so the shovel or bucket stays in the sea
+          const want = shoreX(W.island.damage) + 6;
+          if (g.x > want) g.x += (want - g.x) * Math.min(1, dt * 1.5);
+          if (rnd() < dt * 3) fx('splash', { x: g.x + g.dir * 9 * WILSON_SCALE, y: SEA_Y });
+        }
       });
     }
     case 'move': {

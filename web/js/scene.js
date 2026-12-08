@@ -227,6 +227,10 @@ function fx(kind, at) {
     P.push({ k: 'flash', x: at.x, y: at.y, life: 0.2, max: 0.2 });
   } else if (kind === 'smoke') {
     P.push({ k: 'smoke', x: at.x, y: at.y, vx: 1.5, vy: -7, g: 0, life: 2.2, max: 2.2 });
+  } else if (kind === 'fling') {
+    // a shovel- or bucketful thrown: a clump of water (or sand) flying, in a spray of drops
+    const wet = at.what !== 'sand', n = wet ? 7 : 6;
+    for (let i = 0; i < n; i++) P.push({ k: wet ? 'drop' : 'clump', x: at.x + (rnd() - 0.5) * 2, y: at.y + (rnd() - 0.5) * 2, vx: at.vx * (0.8 + rnd() * 0.4), vy: at.vy * (0.85 + rnd() * 0.3), g: G * 0.55, life: 2.5, max: 2.5, floor: at.floor ?? GROUND, big: i === 0 });
   } else if (kind === 'sparkle') {
     P.push({ k: 'sparkle', x: at.x, y: at.y, vx: 0, vy: 0, g: 0, life: 0.7, max: 0.7 });
   }
@@ -235,6 +239,11 @@ function updateParts(dt) {
   const P = W.parts;
   for (let i = P.length - 1; i >= 0; i--) {
     const p = P[i]; p.life -= dt;
+    if ((p.k === 'drop' || p.k === 'clump') && p.vy > 0 && p.y > p.floor) {
+      P.splice(i, 1);
+      if (p.big) { if (p.k === 'drop') fx('splash', { x: p.x, y: p.floor }); else fx('dust', { x: p.x, y: p.floor }); }
+      continue;
+    }
     if (p.life <= 0 || ((p.k === 'sand' || p.k === 'rain') && p.y > GROUND) || ((p.k === 'pour' || p.k === 'burst') && p.y > p.floor)) { P.splice(i, 1); continue; }
     if (p.vx !== undefined) { p.vy += (p.g || 0) * dt; p.x += p.vx * dt; p.y += p.vy * dt; }
     if (p.k === 'feather') p.x += Math.sin(W.t * 4 + p.ph) * 0.3;
@@ -254,6 +263,8 @@ function drawParts(ctx, C, skin) {
     else if (p.k === 'burst') line(ctx, p.x + 0.3, p.y - 4.5, p.x, p.y, 0.5, W.time === 'night' ? '#8fb0e0' : '#9ccaf2');
     else if (p.k === 'tear') ell(ctx, p.x, p.y, 0.55, 0.75, '#7fc4f5');
     else if (p.k === 'spray') ell(ctx, p.x, p.y, 0.7, 0.7, C.foam);
+    else if (p.k === 'drop') { ell(ctx, p.x, p.y, p.big ? 1.6 : 0.7, p.big ? 1.2 : 0.7, W.time === 'night' ? '#6f8fc4' : '#9fd3f2'); if (p.big) ell(ctx, p.x - 0.4, p.y - 0.4, 0.5, 0.35, 'rgba(255,255,255,0.7)'); }
+    else if (p.k === 'clump') ell(ctx, p.x, p.y, p.big ? 2 : 1, p.big ? 1.5 : 0.8, p.big ? C.sand || C.sandDark : C.sandDark);
     else if (p.k === 'smoke') { ctx.globalAlpha = 0.35 * k; ell(ctx, p.x, p.y, 1 + (1 - k) * 2.5, 0.8 + (1 - k) * 2, '#d9d9d9'); ctx.globalAlpha = 1; }
     else if (p.k === 'puff') ell(ctx, p.x, p.y, 2.2 * (1.3 - k), 1.8 * (1.3 - k), C.bubble);
     else if (p.k === 'sparkle') star(ctx, p.x, p.y, 1.6 * Math.sin(k * Math.PI), C.glint);
