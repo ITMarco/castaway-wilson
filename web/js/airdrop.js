@@ -114,7 +114,7 @@ function drawChute(ctx, x, y, open, col) {
   }, k));
 }
 
-/* ------------------------------------------------------- the crate, the tin */
+/* --------------------------------------------------- the crate, the sandwich */
 // A wooden crate of food on its own parachute: planks, a stencilled FOOD, and a lid that comes off.
 function drawCrate(ctx, C) {
   const p = W.props.crate;
@@ -138,18 +138,28 @@ function drawCrate(ctx, C) {
     for (const [x, y] of [[-3.6, -5.6], [3.6, -5.6], [-3.6, -0.4], [3.6, -0.4]]) ell(ctx, x, y, 0.2, 0.2, '#3a3030');
   }));
 }
-// A tin of beans with a paper label: in his hand, or in the crate.
-function drawTin(ctx, C) {
-  const p = W.props.tin;
+// A thick sandwich from the crate: two slices of bread, lettuce, tomato and cheese. In his hand it
+// loses a bite each time it reaches his mouth (bites 0..5), down to a last crust.
+function drawSandwich(ctx, C) {
+  const p = W.props.sandwich;
   if (p.state === 'hidden') return;
-  const a = p.state === 'held' ? { x: W.wilson.rig.armR.e.x, y: W.wilson.rig.armR.e.y + 1.2 } : p;
+  const held = p.state === 'held', a = held ? heldFood(p) : p, n = p.bites || 0;
+  const bread = '#e9c48a', crust = '#b07a3a';
   inked(ctx, () => scaled(ctx, a.x, a.y, () => {
-    shape(ctx, lin(ctx, -1.2, 0, 1.2, 0, [[0, '#d8dde2'], [0.4, '#ffffff'], [1, '#7e868e']]), c => c.rect(-1.2, -1.6, 2.4, 3.2));
-    if (INK) return;
-    shape(ctx, lin(ctx, -1.2, 0, 1.2, 0, [[0, '#e8a020'], [0.4, '#ffd060'], [1, '#a86a10']]), c => c.rect(-1.2, -0.9, 2.4, 1.9));
-    ell(ctx, -0.1, 0, 0.5, 0.4, '#b8401a');
-    if (p.open) ell(ctx, 0, -1.6, 1.2, 0.3, '#8a4a20');
-  }, PROP_SCALE * 0.9));
+    if (held && a.eating) ctx.scale(a.d, 1);
+    if (n >= 5) { shape(ctx, crust, c => blob(c, [[1.6, -1.2], [3, -1.1], [3.1, 1], [1.7, 1.1]])); return; }
+    bitten(ctx, biteRow(n, -3.2, 1.25, 0, 0.4), 1.15, () => {
+      const slice = y => shape(ctx, lin(ctx, 0, y - 0.8, 0, y + 0.8, [[0, lit(bread, 0.2)], [1, dim(bread, 0.15)]]), c => blob(c, [[-3, y - 0.7], [3, y - 0.8], [3.2, y + 0.6], [-3.1, y + 0.7]]));
+      slice(1);
+      shape(ctx, '#5fae3c', c => { c.moveTo(-3.3, 0.1); for (let i = 0; i <= 8; i++) c.lineTo(-3.3 + i * 0.83, i % 2 ? -0.5 : 0.1); c.lineTo(3.3, 0.3); c.lineTo(-3.3, 0.3); c.closePath(); });
+      shape(ctx, '#f2c64a', c => c.rect(-2.8, -0.75, 5.8, 0.5));
+      shape(ctx, '#d8402e', c => c.rect(-2.6, -1.1, 5.4, 0.4));
+      slice(-1.7);
+      if (INK) return;
+      ell(ctx, -0.6, -2.1, 2, 0.25, 'rgba(255,255,255,0.45)');
+      for (let i = 0; i < 6; i++) ell(ctx, -2.2 + seeded(i + 1600) * 4.6, -1.9 + seeded(i + 1650) * 0.5, 0.1, 0.06, 'rgba(120,80,40,0.5)');
+    });
+  }, held ? PROP_SCALE * 0.65 : PROP_SCALE * 0.8));
 }
 
 /* ------------------------------------------------------------ the dinghy */

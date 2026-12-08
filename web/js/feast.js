@@ -109,9 +109,15 @@ function drawHog(ctx, C, h) {
 function drawBird(ctx, C) {
   const p = W.props.bird;
   if (p.state === 'hidden') return;
-  const a = p.state === 'held' ? { x: W.wilson.rig.armR.e.x, y: W.wilson.rig.armR.e.y + 2 } : p;
+  const held = p.state === 'held', a = held ? heldFood(p) : p, n = p.bites || 0;
   const skin = mixHex('#f3d7c4', '#c8792e', p.cooked || 0);
   inked(ctx, () => scaled(ctx, a.x, a.y, () => {
+    if (held && a.eating) ctx.scale(a.d, 1);
+    if (n >= 5) {   // picked clean
+      for (const [x0, y0, x1, y1] of [[-2, 0.6, 2, -0.6], [-1.6, -0.8, 1.8, 0.4], [-0.4, -1, 0.4, 1.2]]) line(ctx, x0, y0, x1, y1, 0.4, '#efe6d4');
+      return;
+    }
+    bitten(ctx, biteRow(n, -3.6, 1.4, -0.3, 0.6), 1.2, () => {
     const leg = (x0, y0, x1, y1) => { line(ctx, x0, y0, x1, y1, 1.3, dim(skin, 0.1)); line(ctx, x1, y1, x1 + (x1 - x0) * 0.35, y1 + (y1 - y0) * 0.35, 0.45, '#f6eee0'); };
     leg(1.4, 0.6, 3.2, 1.8); leg(-1.2, 0.9, -2.6, 2.2);
     shape(ctx, lin(ctx, 0, -2.4, 0, 1.6, [[0, lit(skin, 0.3)], [0.55, skin], [1, dim(skin, 0.25)]]), c => blob(c, [[-3.4, 0.4], [-3, -1.4], [-0.6, -2.4], [2.4, -2.1], [3.6, -0.4], [2.2, 1.4], [-1.6, 1.6]]));
@@ -119,7 +125,8 @@ function drawBird(ctx, C) {
     curve(ctx, 0.2, dim(skin, 0.3), c => { c.moveTo(-1.6, -0.6); c.quadraticCurveTo(0.2, 0.4, 1.8, -0.4); });
     for (let i = 0; i < 8; i++) ell(ctx, -2.4 + seeded(i + 1200) * 5, -1.6 + seeded(i + 1300) * 2.4, 0.12, 0.12, 'rgba(120,70,40,0.35)');
     ell(ctx, -0.6, -1.5, 1.6, 0.45, 'rgba(255,255,255,0.45)', -0.15);
-  }));
+    });
+  }, held ? PROP_SCALE * 0.7 : PROP_SCALE));
 }
 // Two forked sticks either side of the fire with a pole between them, and on it a whole roast hog
 // with an apple in its mouth (cooked 0..1 from pink to crackling brown; eaten 0..1 down to the bones).

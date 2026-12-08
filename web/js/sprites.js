@@ -18,6 +18,22 @@ function rad(ctx, x0, y0, r0, x1, y1, r1, stops) {
 }
 // Draw fn clipped to the path build makes.
 function within(ctx, build, fn) { ctx.save(); ctx.beginPath(); build(ctx); ctx.clip(); fn(); ctx.restore(); }
+// Draw fn with round mouthfuls missing: bites [[x, y], ...] (local units, radius r). Use it inside
+// scaled/inked so the outline pass gets the same bites.
+function bitten(ctx, bites, r, fn) {
+  if (!bites.length) return fn();
+  ctx.save();
+  for (const [x, y] of bites) { ctx.beginPath(); ctx.rect(-60, -60, 120, 120); ctx.arc(x, y, r, 0, TAU); ctx.clip('evenodd'); }
+  fn(); ctx.restore();
+}
+// The first n of a row of bites from x0 towards x0 + n * step, alternating a little above and below y.
+const biteRow = (n, x0, step, y, wob) => Array.from({ length: Math.min(n, 5) }, (_, i) => [x0 + i * step, y + (i % 2 ? wob : -wob)]);
+// Where food in Wilson's hand sits: at his hand, and while he eats, turned so its bitten end faces his mouth.
+function heldFood(p) {
+  const g = W.wilson, h = g.rig.armR.e;
+  return { x: h.x + (g.rig.d || 1) * 1.2, y: h.y + 0.6, eating: g.anim === 'eat', d: g.rig.d || 1 };
+}
+
 // A closed blob through the points, rounded at every corner.
 function blob(c, pts) {
   const m = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], n = pts.length;

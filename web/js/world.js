@@ -1,7 +1,7 @@
 'use strict';
 /* Castaway Wilson - world: reset, episode scheduling, simulation */
 // How high a prop's centre sits above the sand when it lies there.
-const REST_HEIGHT = { shell: 1, ball: 3.4 * PROP_SCALE, stick: 0.6, fish: 1.2, boot: 2.2, book: 0.6, fire: 0, rod: 0, sprout: 0, bird: 2, button: 1, cutlery: 0, hat: 0, crate: 0, tin: 1.6, dinghy: 0 };
+const REST_HEIGHT = { shell: 1, ball: 3.4 * PROP_SCALE, stick: 0.6, fish: 1.2, boot: 2.2, book: 0.6, fire: 0, rod: 0, sprout: 0, bird: 2, button: 1, cutlery: 0, hat: 0, crate: 0, sandwich: 1.2, dinghy: 0 };
 function restHeight(p) { return REST_HEIGHT[p.kind] ?? coconutHalfHeight(); }
 function resetWorld() {
   const P = W.props;
@@ -12,7 +12,7 @@ function resetWorld() {
   Object.assign(W.animals.hog, { visible: false, pose: 'stand', cutlery: false, eyes: 'open' });
   for (const k of ['cutlery', 'bird', 'spit', 'button', 'lifeboat', 'hat']) Object.assign(P[k], { state: 'hidden', cooked: 0, eaten: 0, sink: 0, far: 0 });
   Object.assign(W.wilson, { fat: 0, under: 0, ride: null, y: GROUND, popped: false, flush: 0 }); P.fish.cooked = 0;
-  Object.assign(P.crate, { state: 'hidden', chute: 0, open: false }); Object.assign(P.tin, { state: 'hidden', open: false });
+  Object.assign(P.crate, { state: 'hidden', chute: 0, open: false }); Object.assign(P.sandwich, { state: 'hidden', bites: 0 }); P.bird.bites = 0; P.fish.bites = 0;
   Object.assign(P.dinghy, { state: 'hidden', chute: 0, packed: true, inflate: 0, hose: false, tow: false, drape: false, bitten: false, rot: 0, sink: 0, water: null });
   Object.assign(W.animals.plane, { visible: false }); Object.assign(W.animals.shark, { visible: false, bite: 0, ang: 0, front: false });
   P.forest.rot = 0; P.forest.water = null;

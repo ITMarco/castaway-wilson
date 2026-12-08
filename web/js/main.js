@@ -126,7 +126,7 @@ function render() {
   drawLifeboat(ctx, C);
   drawDinghy(ctx, C);
   if (sk2.visible && sk2.front) drawShark(ctx, C, sk2);   // round the front of the boat, or leaping at it
-  drawTin(ctx, C);
+  drawSandwich(ctx, C);
   drawFloatingHat(ctx, C);
   drawBird(ctx, C);
   drawButton(ctx, C);

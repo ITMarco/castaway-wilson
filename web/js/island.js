@@ -224,15 +224,28 @@ function drawSmallProps(ctx, C) {
   };
   const f = W.props.fish;
   if (f.state !== 'hidden') {
-    const a = at(f), wig = Math.sin(W.t * 18) * (f.state === 'held' ? 0.35 : 0.08);
+    // held, it is a hand's length (smaller than his head); eaten, it loses a bite at a time from the
+    // head end until only the bones are left
+    const held = f.state === 'held', hf = held ? heldFood(f) : null, a = held ? hf : at(f), n = f.bites || 0;
+    const wig = Math.sin(W.t * 18) * (held && !hf.eating && !f.cooked ? 0.35 : 0.04);
     inked(ctx, () => scaled(ctx, a.x, a.y, () => {
-      ctx.rotate((f.state === 'held' ? Math.PI / 2 : 0) + wig);
-      const ck = f.cooked || 0;
-      shape(ctx, mixHex(night ? '#5f7896' : '#8fb4d6', '#8a4a1c', ck), c => { c.moveTo(2.6, 0); c.lineTo(4.2, -1.4); c.lineTo(4.2, 1.4); c.closePath(); });
-      ell(ctx, 0, 0, 2.8, 1.25, mixHex(night ? '#7d95b0' : '#b8d2ea', '#c8792e', ck));
-      if (INK) return;
-      ell(ctx, -1.6, -0.3, 0.32, 0.32, C.ink); line(ctx, 0.2, -1.1, 1.2, -1.6, 0.4, '#f08a3a');
-    }));
+      if (held && hf.eating) ctx.scale(hf.d, 1); else ctx.rotate((held ? Math.PI / 2 : 0) + wig);
+      const ck = f.cooked || 0, bone = '#efe6d4';
+      if (n >= 5) {   // the skeleton
+        shape(ctx, mixHex('#8fb4d6', '#8a4a1c', ck), c => { c.moveTo(2.6, 0); c.lineTo(4.2, -1.4); c.lineTo(4.2, 1.4); c.closePath(); });
+        line(ctx, -2.2, 0, 2.8, 0, 0.3, bone);
+        for (let i = 0; i < 4; i++) { const x = -1 + i * 0.9; line(ctx, x, -0.9, x + 0.3, 0.9, 0.18, bone); }
+        ell(ctx, -2.4, 0, 0.9, 0.8, bone); if (!INK) ell(ctx, -2.5, -0.2, 0.25, 0.25, C.ink);
+        return;
+      }
+      bitten(ctx, biteRow(n, -3, 1.2, 0, 0.35), 1.05, () => {
+        shape(ctx, mixHex(night ? '#5f7896' : '#8fb4d6', '#8a4a1c', ck), c => { c.moveTo(2.6, 0); c.lineTo(4.2, -1.4); c.lineTo(4.2, 1.4); c.closePath(); });
+        ell(ctx, 0, 0, 2.8, 1.25, mixHex(night ? '#7d95b0' : '#b8d2ea', '#c8792e', ck));
+        if (INK) return;
+        if (n < 2) ell(ctx, -1.6, -0.3, 0.32, 0.32, C.ink);
+        line(ctx, 0.2, -1.1, 1.2, -1.6, 0.4, '#f08a3a');
+      });
+    }, held ? PROP_SCALE * 0.6 : PROP_SCALE));
   }
   const b = W.props.boot;
   if (b.state !== 'hidden') {

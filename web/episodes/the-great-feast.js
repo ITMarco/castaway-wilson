@@ -103,10 +103,10 @@ castawayEpisode({
 
     { "comment": "and the eating" },
     { "do": "pickup", "what": "bird" },
-    { "together": [ { "do": "anim", "anim": "eat", "for": 2.2 }, { "do": "tweak", "what": "wilson", "fat": 0.3, "for": 2.2 } ] },
+    { "together": [ { "do": "anim", "anim": "eat", "for": 4.8 }, { "do": "tweak", "what": "wilson", "fat": 0.3, "for": 4.8 } ] },
     { "do": "hide", "what": "bird" },
     { "do": "pickup", "what": "fish" },
-    { "together": [ { "do": "anim", "anim": "eat", "for": 1.8 }, { "do": "tweak", "what": "wilson", "fat": 0.5, "for": 1.8 } ] },
+    { "together": [ { "do": "anim", "anim": "eat", "for": 4.8 }, { "do": "tweak", "what": "wilson", "fat": 0.5, "for": 4.8 } ] },
     { "do": "hide", "what": "fish" },
     { "together": [
       { "do": "anim", "anim": "eat", "for": 3.6 },

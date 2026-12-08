@@ -619,7 +619,7 @@ castawayEpisode({
     {
       "do": "anim",
       "anim": "eat",
-      "for": 2.5
+      "for": 4.8
     },
     {
       "do": "hide",

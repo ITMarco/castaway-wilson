@@ -173,7 +173,7 @@ const W = {
     hat: { kind: 'hat', state: 'hidden', x: 0, y: 0 },
     // the air drop
     crate: { kind: 'crate', state: 'hidden', x: 0, y: GROUND, rot: 0, chute: 0, open: false },
-    tin: { kind: 'tin', state: 'hidden', x: 0, y: 0, vx: 0, vy: 0, rot: 0, open: false },
+    sandwich: { kind: 'sandwich', state: 'hidden', x: 0, y: 0, vx: 0, vy: 0, rot: 0, bites: 0 },
     dinghy: { kind: 'dinghy', state: 'hidden', x: 0, y: GROUND, rot: 0, chute: 0, packed: true, inflate: 0, hose: false, bitten: false, dir: 1, seat: 0, sink: 0 }
   },
   anvil: { x: 132, y: 131 },
