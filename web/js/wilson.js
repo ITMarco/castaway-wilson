@@ -91,6 +91,8 @@ const ANIMS = {
   phone: t => ({ armR: 1.15, bendR: 1.35, armL: 0.9, bendL: 1.2, head: -0.22 + 0.02 * Math.sin(t * 1.7), lean: 0.04, mouth: 'flat' }),
   tap: t => ({ armR: 1.15, bendR: 1.35, armL: 1.05 + 0.08 * Math.sin(t * 26), bendL: 1.25, head: -0.25, lean: 0.06, mouth: (t % 0.8) < 0.4 ? 'flat' : 'o' }),
   phoneUp: t => ({ armR: 3.05 + 0.12 * Math.sin(t * 2.3), bendR: 0.1, wristR: 0.2 * Math.sin(t * 3), armL: 0.35, lift: 0.8 + 0.3 * Math.sin(t * 4.6), head: 0.5, lean: -0.08, eyes: 'open', mouth: 'flat' }),
+  sad: t => ({ lean: 0.22 + 0.03 * Math.sin(t * 1.1), head: -0.38 + 0.03 * Math.sin(t * 1.1), armL: 0.04, armR: 0.02, bendL: 0.05, bendR: 0.05, eyes: 'sad', mouth: 'frown' }),
+  sadSit: t => Object.assign({}, SIT, { lean: 0.35 + 0.04 * Math.sin(t * 1.4), armL: 0.7, armR: 0.75, bendL: 0.9, bendR: 0.9, head: -0.45, eyes: 'sad', mouth: 'frown' }),
   // a drag on a cigarette: hand up to the mouth, eyes shut, then a long contented breath out
   smoke: t => { const c = (t % SMOKE_T) / SMOKE_T, up = c < 0.2 ? ease(c / 0.2) : c < 0.42 ? 1 : c < 0.6 ? 1 - ease((c - 0.42) / 0.18) : 0;
     return { armL: -0.25, bendL: 0.9, armR: 0.75, bendR: 0.55, reachR: 'mouth', awayR: 1 - up, lean: -0.08 + 0.03 * Math.sin(t * 1.3), head: 0.06 + 0.12 * up + (c > 0.55 && c < 0.85 ? 0.12 : 0),
@@ -498,6 +500,14 @@ function sheetFace(ctx, p, t) {
     ell(ctx, e[0], e[1], 9, 10, '#fbf6ea');
     line(ctx, e[0] - 5, e[1] - 5, e[0] + 5, e[1] + 5, 2.2, ink); line(ctx, e[0] - 5, e[1] + 5, e[0] + 5, e[1] - 5, 2.2, ink);
   }
+  if (eyes === 'sad') {
+    // heavy lids and a brow raised at the front: the saddest face on the island
+    ctx.save(); ctx.beginPath(); ctx.rect(e[0] - 12, e[1] - 14, 24, 13); ctx.clip();
+    ell(ctx, e[0], e[1], 10, 11, charColour('lid', 'head', e[0] + 14, e[1] + 4, 0.92)); ctx.restore();
+    line(ctx, e[0] - 9, e[1] - 1, e[0] + 9, e[1] - 1, 1.6, ink);
+    line(ctx, e[0] - 11, e[1] - 17, e[0] + 9, e[1] - 11, 2.6, ink);
+  }
+  if (p.mouth === 'frown') curve(ctx, 2.6, ink, c => c.arc(m[0], m[1] + 9, 8, Math.PI + 0.55, TAU - 0.55));
   if (p.mouth === 'puff') {
     // cheeks blown out round, lips pursed
     const sk = mixHex('#f2a670', '#e0402c', (W.wilson.flush || 0) * 0.6);

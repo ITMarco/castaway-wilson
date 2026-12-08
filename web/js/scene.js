@@ -191,12 +191,16 @@ function drawBubbles(ctx, C, t, skin) {
       else text(ctx, b.icon || '?', 0, 0.5, 8, C.ink, skin.font);
     } else {
       // speech bubble: grawlix or text
-      shape(ctx, C.ink, c => { c.moveTo(-d * 4, 3.5); c.lineTo(-d * 8, 9); c.lineTo(-d * 1, 3.5); });
-      ell(ctx, 0, 0, 11.5, 5.8, C.ink); ell(ctx, 0, 0, 10.8, 5.1, C.bubble);
-      shape(ctx, C.bubble, c => { c.moveTo(-d * 3.6, 3.2); c.lineTo(-d * 7, 7.6); c.lineTo(-d * 1.6, 3.2); });
       let txt = b.text || '...';
       if (b.kind === 'grawlix') { const n = Math.floor(b.t * 5); txt = ''; for (let i = 0; i < 4; i++) txt += GRAWLIX[(n * 3 + i * 5) % GRAWLIX.length]; }
-      text(ctx, txt, 0, 0.4, 6.5, b.kind === 'grawlix' ? C.grawlix : C.ink, skin.font);
+      // a longer line gets a wider bubble, in smaller letters
+      const fs = txt.length > 8 ? 5.2 : 6.5;
+      ctx.font = `bold ${fs}px ${skin.font}`; const rx = Math.max(11.5, ctx.measureText(txt).width / 2 / 0.86 + 2.5);
+      shape(ctx, C.ink, c => { c.moveTo(-d * 4, 3.5); c.lineTo(-d * 8, 9); c.lineTo(-d * 1, 3.5); });
+      const ox = d * (rx - 11.5);   // grows away from his head
+      ell(ctx, ox, 0, rx, 5.8, C.ink); ell(ctx, ox, 0, rx - 0.7, 5.1, C.bubble);
+      shape(ctx, C.bubble, c => { c.moveTo(-d * 3.6, 3.2); c.lineTo(-d * 7, 7.6); c.lineTo(-d * 1.6, 3.2); });
+      text(ctx, txt, ox, 0.4, fs, b.kind === 'grawlix' ? C.grawlix : C.ink, skin.font);
     }
     ctx.restore();
   }

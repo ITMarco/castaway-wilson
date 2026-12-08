@@ -45,7 +45,7 @@ const DIRS = { left: -1, right: 1, camera: 0 };
 function cr(p0, p1, p2, p3, t) { const t2 = t * t, t3 = t2 * t; return 0.5 * (2 * p1 + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 + (-p0 + 3 * p1 - 3 * p2 + p3) * t3); }
 
 /* ---------------------------------------------- director: action blocks */
-const SITTING = ['sleep', 'wake', 'sitDown', 'read', 'eat', 'sitIdle', 'cry', 'happy', 'lounge', 'growlSit', 'wiggle', 'triumph', 'cutlerySit', 'flop', 'paddle', 'eek'];
+const SITTING = ['sleep', 'wake', 'sitDown', 'read', 'eat', 'sitIdle', 'cry', 'happy', 'lounge', 'growlSit', 'wiggle', 'triumph', 'cutlerySit', 'flop', 'paddle', 'eek', 'sadSit'];
 function build(s) {
   // "for": [3, 6] lasts a random time in that range, picked when the block starts.
   if (Array.isArray(s.for)) s = Object.assign({}, s, { for: lerp(s.for[0], s.for[1], Math.random()) });
@@ -190,7 +190,8 @@ function build(s) {
     // Time flies: the scene turns to "night" or "day" mid-story (best behind a fade); the next
     // story goes back to the clock.
     case 'clock': return once(() => { W.time = s.time === 'night' && ART.night ? 'night' : 'day'; const a = art(); HORIZON = a.horizonY; PALM_BASE.x = a.base.x; });
-    // Fireworks from "from" (the ship, or a point): "count" rockets over "for" seconds.
+    // Fireworks from "from" (the ship, or a point): "count" rockets over "for" seconds; with
+    // "text", the last one bursts into those words.
     case 'fireworks': {
       let next = 0, n = 0;
       return timed(null, (dt, tt) => {
@@ -198,7 +199,8 @@ function build(s) {
         if (next <= 0 && n < (s.count || 6)) {
           n++; next = (s.for || 5) / (s.count || 6) * (0.6 + rnd() * 0.8);
           const o = s.from === 'ship' ? { x: W.ship.x + (rnd() - 0.5) * 10, y: HORIZON + 9 * (W.ship.near || 0) - 8 } : resolvePt(s.from);
-          launchShell({ kind: 'rocket', x: o.x, y: o.y, vx: (rnd() - 0.5) * 14, top: view.top + 18 + rnd() * 40, time: 1 + rnd() * 0.5 });
+          const last = n === (s.count || 6) && s.text;
+          launchShell({ kind: 'rocket', x: o.x, y: o.y, vx: last ? 0 : (rnd() - 0.5) * 14, top: view.top + (last ? 30 : 18 + rnd() * 40), time: last ? 1.6 : 1 + rnd() * 0.5, text: last ? s.text : undefined });
         }
       });
     }
