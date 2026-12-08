@@ -25,9 +25,9 @@ function seaBand() {
   if (seaBands[key] !== undefined) return seaBands[key];
   const im = a.backdropImg;
   if (!im.complete || !im.naturalWidth) return null;
-  const top = Math.round(a.island.cy - 26 * a.k), h = Math.round(52 * a.k);
+  const top = Math.round(a.island.cy - 34 * a.k), h = Math.round(68 * a.k);
   // The sea just left of the island matches best; at night, keep clear of the moon's path on the water.
-  const right = a.island.cx - a.island.rx - 30, left = Math.max(0, a.moonX ? a.moonX + 80 : right - 480);
+  const right = a.island.cx - a.island.rx - 70 * a.k, left = Math.max(0, a.moonX ? a.moonX + 80 : right - 480);
   const x = Math.min(left, right - 100), w = Math.round(right - x);
   const c = document.createElement('canvas'); c.width = w * 2; c.height = h;
   const g = c.getContext('2d');
@@ -35,28 +35,49 @@ function seaBand() {
   g.save(); g.translate(w * 2, 0); g.scale(-1, 1); g.drawImage(im, x, top, w, h, 0, 0, w, h); g.restore();
   return (seaBands[key] = { canvas: c, top, h, pattern: null });
 }
+// The sea laid over the lost sand: a mask of the old island's footprint (and its surf) left of the
+// new beach, blurred so it fades into the painted sea with no edges, filled with the band of sea.
+// Made once per few steps of damage and kept.
+const FLOOD_S = 4, floodCache = { key: null };
+function floodLayer(d) {
+  const band = seaBand(); if (!band) return null;
+  const a = art(), k = a.k, S = FLOOD_S;
+  const key = W.time + '|' + Math.round(d * 2) + '|' + k;
+  if (floodCache.key === key) return floodCache;
+  const xs = shoreX(d), cx1 = (xs + SHORE.right) / 2, rx1 = (SHORE.right - xs) / 2;
+  const X0 = ISLAND.x - SHORE.surfRx - 16, X1 = Math.min(SHORE.right + 8, xs + 40), Y0 = SHORE.cy - 36, Y1 = SHORE.cy + 36;
+  const w = Math.ceil((X1 - X0) * S), h = Math.ceil((Y1 - Y0) * S);
+  const mk = () => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.setTransform(S, 0, 0, S, -X0 * S, -Y0 * S); return [c, g]; };
+  const [m, g] = mk();
+  // the old island and its ring of surf...
+  g.filter = `blur(${2.5 * S}px)`; g.fillStyle = '#000';
+  g.beginPath(); g.ellipse(ISLAND.x - 2, SHORE.cy, SHORE.surfRx * 1.06, SHORE.surfRy * 1.1, 0, 0, TAU); g.fill();
+  // ...but not the sand that is left, and fading out past the new beach (its surf is the painting's own)
+  g.globalCompositeOperation = 'destination-out';
+  g.filter = `blur(${0.7 * S}px)`;
+  g.beginPath(); g.ellipse(cx1, SHORE.cy, rx1 + 0.6, SHORE.ry + 0.6, 0, 0, TAU); g.fill();
+  g.filter = `blur(${5 * S}px)`;
+  g.fillRect(xs + 14, Y0 - 20, X1 - xs + 40, Y1 - Y0 + 40);
+  // and never past the rows of sea the band holds
+  g.filter = 'none'; g.globalCompositeOperation = 'destination-in';
+  const y0 = ISLAND.y - a.island.cy / k, bt = y0 + band.top / k, bb = bt + band.h / k;
+  const vg = g.createLinearGradient(0, bt, 0, bb);
+  vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(0.14, '#000'); vg.addColorStop(0.86, '#000'); vg.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = vg; g.fillRect(X0, Y0, X1 - X0, Y1 - Y0);
+  // the sea itself, through the mask
+  const [c, cg] = mk();
+  const pat = cg.createPattern(band.canvas, 'repeat-x');
+  pat.setTransform(new DOMMatrix().translateSelf(ISLAND.x - 120, bt).scaleSelf(1 / k, 1 / k));
+  cg.fillStyle = pat; cg.fillRect(X0, bt, X1 - X0, bb - bt);
+  cg.setTransform(1, 0, 0, 1, 0, 0); cg.globalCompositeOperation = 'destination-in'; cg.drawImage(m, 0, 0);
+  return Object.assign(floodCache, { key, canvas: c, X0, Y0, w: X1 - X0, h: Y1 - Y0 });
+}
 function drawFlood(ctx, t) {
   const d = W.island.damage;
   if (!(d > 0.05)) return;
-  const band = seaBand(); if (!band) return;
-  const a = art(), k = a.k;
+  const L = floodLayer(d); if (!L) return;
+  ctx.drawImage(L.canvas, L.X0, L.Y0, L.w, L.h);
   const xs = shoreX(d), cx1 = (xs + SHORE.right) / 2, rx1 = (SHORE.right - xs) / 2;
-  const y0 = ISLAND.y - a.island.cy / k;
-  if (!band.pattern) band.pattern = ctx.createPattern(band.canvas, 'repeat-x');
-  // The band sits on its own rows; it just slides sideways.
-  band.pattern.setTransform(new DOMMatrix().translateSelf(ISLAND.x - 120, y0 + band.top / k).scaleSelf(1 / k, 1 / k));
-  // Soft outer edge: the sea is laid on in a few passes, each a little smaller and more solid.
-  for (const [grow, alpha] of [[1, 0.15], [0.96, 0.25], [0.92, 0.35], [0.88, 0.55], [0.84, 1]]) {
-    ctx.save();
-    ctx.beginPath();
-    ctx.ellipse(ISLAND.x - 2, SHORE.cy, SHORE.surfRx * grow, SHORE.surfRy * grow, 0, 0, TAU);
-    ctx.ellipse(cx1, SHORE.cy, rx1, SHORE.ry, 0, 0, TAU);
-    ctx.clip('evenodd');
-    ctx.beginPath(); ctx.rect(view.left, SHORE.cy - 30, cx1 - view.left, 60); ctx.clip();
-    ctx.globalAlpha = alpha; ctx.fillStyle = band.pattern;
-    ctx.fillRect(view.left, SHORE.cy - 30, cx1 - view.left, 60);
-    ctx.restore();
-  }
   // The new beach: wet sand along the edge, a turquoise shallow and a line of foam that laps.
   ctx.save();
   ctx.beginPath(); ctx.ellipse(cx1, SHORE.cy, rx1, SHORE.ry, 0, 0, TAU); ctx.clip();
@@ -74,6 +95,42 @@ function drawFlood(ctx, t) {
     }
     ctx.strokeStyle = pass ? 'rgba(120,220,230,0.45)' : foam + '0.85)'; ctx.lineWidth = pass ? 1.4 : 0.7; ctx.stroke();
   }
+}
+
+// Where the sand starts on the left today, and whether a spot on the beach row is sea.
+function shoreEdge() { return W.island.damage > 0.05 ? shoreX(W.island.damage) : ISLAND.x - ISLAND.rx; }
+function overSea(x, margin = 0) { return x < shoreEdge() - margin || x > SHORE.right + margin; }
+// How far under a crab is (0..1): it walks on into the sea and slowly goes under.
+function crabSink(a) {
+  if (a.state !== 'free' || a.y < GROUND - 4) return 0;
+  const e = shoreEdge(), out = a.x < e ? e - a.x : a.x > SHORE.right ? a.x - SHORE.right : 0;
+  return clamp(out / 16, 0, 1);
+}
+// When the sea takes the sand under them: the stone sinks, Forest floats and bobs where he was.
+// When the sand comes back, Forest sits on it again.
+function updateShore(dt) {
+  const d = W.island.damage, an = W.anvil, f = W.props.forest;
+  const wet = d > 0.05 && an.x < shoreX(d) + 1;
+  if (wet && (an.sunk || 0) < 1) {
+    if (!an.sunk) fx('splash', { x: an.x, y: an.y + 2 });
+    an.sunk = Math.min(1, (an.sunk || 0) + dt * 0.3);
+  }
+  if (f.state === 'rest' && !f.water && d > 0.05 && f.x < shoreX(d) - 1) { f.water = 'flood'; fx('splash', { x: f.x, y: GROUND }); }
+  if (f.water === 'flood') {
+    if (f.state !== 'rest') f.water = null;
+    else if (!(d > 0.05) || f.x >= shoreX(d) + 2) { f.water = null; f.y = GROUND - restHeight(f); }
+    else { f.y = GROUND + 0.4 + Math.sin(W.t * 2.2) * 0.45; f.x += Math.sin(W.t * 0.45) * dt * 0.5; f.rot = (f.rot || 0) + Math.sin(W.t * 1.1) * dt * 0.15; }
+  }
+}
+// A new scene on a smaller island: a stone that the sea took stays gone, Forest washes up on the
+// sand that is left, and Wilson stands on it.
+function settleOnShore() {
+  const d = W.island.damage, an = W.anvil, f = W.props.forest, g = W.wilson;
+  an.sunk = d > 0.05 && an.x < shoreX(d) + 1 ? 1 : 0;
+  if (!(d > 0.05)) return;
+  const e = shoreX(d);
+  if (f.state === 'rest' && f.x < e + 4) { f.x = Math.max(islandX(f.x), e + 6); f.y = GROUND - restHeight(f); f.water = null; }
+  if (g.x < e + 6 && g.x > ISLAND.x - SHORE.surfRx) g.x = e + 8;
 }
 
 /* ------------------------------------------------------------------ weather */

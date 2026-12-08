@@ -9,23 +9,6 @@ function scaled(ctx, x, y, fn, k = PROP_SCALE) {
   if (INK) INK.w *= k;
   ctx.restore();
 }
-// A ship on the horizon that never notices Wilson.
-function drawShip(ctx, C) {
-  const sx = W.ship.x, y = HORIZON + 0.2;
-  if (sx < view.left - 30 || sx > view.right + 30) return;
-  rect(ctx, sx - 5, y - 1.8, 10, 1.8, C.ship);
-  rect(ctx, sx - 2, y - 3.3, 4, 1.5, C.ship);
-  rect(ctx, sx + 0.8, y - 4.8, 1.1, 1.5, C.ship);
-  if (W.time === 'night') { rect(ctx, sx - 3.5, y - 1.4, 0.6, 0.5, C.shipLight); rect(ctx, sx + 2.5, y - 1.4, 0.6, 0.5, C.shipLight); }
-}
-function drawAnvil(ctx, C) {
-  const x = W.anvil.x, y = W.anvil.y;
-  inked(ctx, () => scaled(ctx, x, y, () => {
-    ell(ctx, 0, 0.6, 7, 3.4, C.rockDark);
-    ell(ctx, -0.4, -0.3, 6.3, 2.6, C.rock);
-    if (!INK) ell(ctx, -1.8, -1.2, 2.6, 0.8, 'rgba(255,255,255,0.25)');
-  }, 1.1));
-}
 function drawHole(ctx, C) {
   const h = W.props.hole;
   if (h.state === 'hidden' || h.size <= 0) return;
@@ -53,117 +36,7 @@ function drawCoconut(ctx, C, x, y, rot, kind) {
     for (let i = 0; i < 3; i++) { const a = rot + i * TAU / 3; ell(ctx, Math.cos(a) * 1.1, Math.sin(a) * 1.1 - 0.3, 0.45, 0.45, C.coconutDark); }
   }));
 }
-// Forest: a real volleyball (three groups of stitched panels), a face painted on in red,
-// and a tuft of beach grass stuck in the top seam for hair.
-const FOREST_HAIR = Array.from({ length: 13 }, (_, i) => {
-  const w = Math.abs(Math.sin(i * 78.233) * 43758.5453 % 1);
-  return { a: -2.3 + i * 0.11 + w * 0.05, len: 1.6 + w * 2.0, bend: (w - 0.5) * 1.6 + (i - 6) * 0.3, col: ['#a5c04a', '#d4c26a', '#7fa03a', '#b9b45a'][i % 4] };
-});
-function drawForest(ctx, C) {
-  const f = W.props.forest, R = 3.4, t = W.t;
-  // The grass is drawn first with its own thin dark edge: a full outline would turn the blades black.
-  scaled(ctx, f.x, f.y, () => {
-    ctx.rotate(f.rot || 0);
-    FOREST_HAIR.forEach((h, i) => {
-      const ca = Math.cos(h.a), sa = Math.sin(h.a), sway = Math.sin(t * 1.7 + i) * 0.15;
-      const o = { x: ca * (R - 0.6), y: sa * (R - 0.6) };
-      const tip = { x: ca * (R + h.len) + h.bend + sway, y: sa * (R + h.len) + Math.abs(h.bend) * 0.4 };
-      const nx = -sa * 0.55, ny = ca * 0.55;
-      shape(ctx, h.col, c => {
-        c.moveTo(o.x + nx, o.y + ny);
-        c.quadraticCurveTo((o.x + tip.x) / 2 + h.bend * 0.4, (o.y + tip.y) / 2, tip.x, tip.y);
-        c.quadraticCurveTo((o.x + tip.x) / 2 + h.bend * 0.4, (o.y + tip.y) / 2, o.x - nx, o.y - ny);
-        c.closePath();
-      });
-      ctx.strokeStyle = '#3b4d1c'; ctx.lineWidth = 0.14; ctx.stroke();
-    });
-  });
-  inked(ctx, () => scaled(ctx, f.x, f.y, () => {
-    ctx.rotate(f.rot || 0);
-    ell(ctx, 0, 0, R, R, C.ball);
-    if (INK) return;
-    ctx.save();
-    ctx.beginPath(); ctx.arc(0, 0, R, 0, TAU); ctx.clip();
-    // Panels: a slightly warmer middle strip in each group, then the seams.
-    const seams = [[-6.2, -1.6, 4.3, 5.4], [5.6, -4.2, 4.1, 5.2], [0.8, 7.2, 4.7, 5.8]];
-    seams.forEach(([cx, cy, r1, r2], k) => {
-      ctx.fillStyle = k === 1 ? 'rgba(230,214,170,0.35)' : 'rgba(255,255,255,0.25)';
-      ctx.beginPath(); ctx.arc(cx, cy, r2, 0, TAU); ctx.arc(cx, cy, r1, 0, TAU, true); ctx.fill();
-      for (const r of [r1, r2]) { ctx.strokeStyle = C.ballSeam; ctx.lineWidth = 0.2; ctx.beginPath(); ctx.arc(cx, cy, r, 0, TAU); ctx.stroke(); }
-    });
-    // Round shading: lit from the top left.
-    const gr = ctx.createRadialGradient(-1.3, -1.5, 0.4, 0, 0, R * 1.05);
-    gr.addColorStop(0, 'rgba(255,255,255,0.45)'); gr.addColorStop(0.55, 'rgba(255,255,255,0)'); gr.addColorStop(1, 'rgba(70,50,40,0.38)');
-    ctx.fillStyle = gr; ctx.fillRect(-R, -R, 2 * R, 2 * R);
-    ctx.restore();
-    // The painted face: brushy red strokes, a little uneven, like it was done with a finger.
-    const paint = C.paint, dab = (x, y, rx, ry, rot) => { ell(ctx, x, y, rx, ry, paint, rot); };
-    ctx.globalAlpha = 0.9;
-    dab(-1.15, -0.55, 0.36, 0.62, 0.15); dab(-1.05, -0.35, 0.3, 0.42, 0.3);
-    dab(1.1, -0.7, 0.36, 0.64, -0.1); dab(1.2, -0.5, 0.28, 0.42, 0.2);
-    ctx.lineCap = 'round'; ctx.strokeStyle = paint;
-    ctx.lineWidth = 0.32; ctx.beginPath(); ctx.moveTo(-1.65, -1.55); ctx.quadraticCurveTo(-1.1, -1.95, -0.55, -1.6); ctx.stroke();  // one eyebrow up
-    ctx.lineWidth = 0.28; ctx.beginPath(); ctx.moveTo(0.6, -1.55); ctx.lineTo(1.6, -1.5); ctx.stroke();
-    ctx.lineWidth = 0.42; ctx.beginPath(); ctx.moveTo(-1.8, 0.75); ctx.quadraticCurveTo(-0.2, 2.5, 1.7, 0.85); ctx.stroke(); // grin
-    ctx.lineWidth = 0.2; ctx.beginPath(); ctx.moveTo(-1.6, 0.95); ctx.quadraticCurveTo(-0.1, 2.2, 1.5, 1.05); ctx.stroke();
-    dab(1.85, 0.7, 0.18, 0.28, 0.6); dab(-1.95, 0.6, 0.16, 0.24, -0.4);
-    dab(0.05, 0.25, 0.22, 0.18, 0); // nose dab
-    ctx.globalAlpha = 1;
-  }));
-}
-function drawGull(ctx, C, a) {
-  const s = a.dir, w = Math.sin(a.phase) * 4;
-  inked(ctx, () => scaled(ctx, a.x, a.y, () => {
-    line(ctx, -s * 0.5, -1, -s * 3, -1 - w, 1.6, C.gullDark);
-    ell(ctx, 0, 0, 4.2, 1.8, C.gull);
-    ell(ctx, s * 3.6, -1.2, 1.7, 1.5, C.gull);
-    line(ctx, s * 5, -1, s * 6.8, -0.6, 0.9, C.beak);
-    line(ctx, -s * 3.8, 0, -s * 6, 0.8, 1.4, C.gullDark);
-    line(ctx, -s * 0.5, -1, -s * 3, -1 - w, 1.6, C.gull);
-    line(ctx, -s * 3, -1 - w, -s * 7, -2 - w * 1.4, 1.3, C.gull);
-    if (!INK) ell(ctx, s * 4.1, -1.6, 0.35, 0.35, C.ink);
-  }, a.k || PROP_SCALE));
-}
-// A dolphin, side on, pointing along its path (a.ang). Below its waterline (a.water) it is hidden.
-function drawDolphin(ctx, C, a) {
-  ctx.save();
-  if (a.water != null) { ctx.beginPath(); ctx.rect(view.left, view.top, view.vw, a.water - view.top); ctx.clip(); }
-  inked(ctx, () => scaled(ctx, a.x, a.y, () => {
-    ctx.scale(a.dir, 1); ctx.rotate(a.ang || 0);
-    const flap = Math.sin(a.phase * 0.5) * 0.25;
-    shape(ctx, C.dolphinDark, c => { c.moveTo(-0.5, -2); c.quadraticCurveTo(0.6, -4.6, 2.2, -4.4); c.quadraticCurveTo(1.6, -3, 2.2, -1.8); c.closePath(); }); // fin
-    shape(ctx, C.dolphinDark, c => { c.moveTo(-6.4, 0); c.lineTo(-9.2, -1.9 + flap * 4); c.quadraticCurveTo(-8.6, 0, -9.2, 1.9 + flap * 4); c.closePath(); }); // tail
-    ell(ctx, 0, 0, 6.8, 2.3, C.dolphin);
-    ell(ctx, 7, 0.5, 1.9, 0.75, C.dolphin);            // snout
-    if (INK) return;
-    ell(ctx, 1, 1.1, 5, 0.9, C.dolphinBelly);
-    ell(ctx, 7.2, 0.8, 1.4, 0.35, C.dolphinBelly);
-    line(ctx, 0.6, 1.2, -1.6, 2.6, 0.6, C.dolphinDark);   // flipper
-    ell(ctx, 4.6, -0.5, 0.42, 0.42, C.ink);
-    ell(ctx, 4.5, -0.65, 0.14, 0.14, C.bubble);
-    curve(ctx, 0.25, C.ink, c => { c.moveTo(5.6, 0.8); c.quadraticCurveTo(7, 1.6, 8.4, 0.9); }); // smile
-  }, a.k || PROP_SCALE));
-  ctx.restore();
-}
-function drawCrab(ctx, C, a, t) {
-  const snap = a.snap > 0 ? Math.abs(Math.sin(t * 30)) : 0;
-  inked(ctx, () => scaled(ctx, a.x, a.y, () => {
-    for (let i = -1; i <= 1; i += 2) for (let k = 0; k < 3; k++) {
-      const kx = i * (1.5 + k * 1.1), lg = Math.sin(a.phase + k + (i > 0 ? 1 : 0)) * 0.8;
-      line(ctx, kx, 0, kx + i * 1.6, 2 + lg, 0.6, C.crabDark);
-    }
-    ell(ctx, 0, 0, 3.8, 2.2, C.crab);
-    line(ctx, -1.2, -1.8, -1.4, -3.6, 0.5, C.crabDark); line(ctx, 1.2, -1.8, 1.4, -3.6, 0.5, C.crabDark);
-    for (let i = -1; i <= 1; i += 2) {
-      line(ctx, i * 3.2, -0.6, i * 4.8, -2.8, 0.8, C.crab);
-      ell(ctx, i * 5.2, -3.4 - snap * 0.6, 1.4, 1.1, C.crab);
-    }
-    if (INK) return;
-    ell(ctx, -1.4, -3.8, 0.6, 0.6, C.bubble); ell(ctx, 1.4, -3.8, 0.6, 0.6, C.bubble);
-    ell(ctx, -1.3, -3.8, 0.35, 0.35, C.ink); ell(ctx, 1.5, -3.8, 0.35, 0.35, C.ink);
-    ell(ctx, -1, -0.8, 1.6, 0.6, 'rgba(255,255,255,0.3)');
-  }));
-}
+// drawShip, drawAnvil, drawForest, drawGull, drawDolphin and drawCrab are in sprites.js.
 
 /* ------------------------------------------------------ ambient life */
 // Fresh look: glints on the water (sun by day, a moon path at night). Pixel look: a few blinking ones.
