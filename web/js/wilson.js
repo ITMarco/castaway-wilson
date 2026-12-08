@@ -54,6 +54,7 @@ const ANIMS = {
       head: -0.15 * Math.max(0, k) + 0.4 * Math.max(0, -k), mouth: k < 0 ? 'o' : 'flat', eyes: k > 0.8 ? 'closed' : 'open' }; },
   // scanning the sea through binoculars (also from nowhere), slowly sweeping the horizon
   binoculars: t => ({ gear: 'binoculars', reachL: 'eye', reachR: 'eye', armL: 2, armR: 2, bendL: 0.5, bendR: 0.5, head: 0.08 * Math.sin(t * 0.7), lean: -0.04 + 0.03 * Math.sin(t * 0.7), dx: 0.4 * Math.sin(t * 0.35) }),
+  peerEmpty: t => ({ reachL: 'eye', reachR: 'eye', armL: 2, armR: 2, bendL: 0.5, bendR: 0.5, head: 0.08 * Math.sin(t * 0.7), lean: -0.04 + 0.03 * Math.sin(t * 0.7), dx: 0.4 * Math.sin(t * 0.35) }),
   stare: t => ({ eyes: (t > 1.1 && t < 1.24) ? 'closed' : 'open', armL: 0.12, armR: 0.12 }),
   shrug: t => { const k = Math.sin(clamp(t / 1.2, 0, 1) * Math.PI); return { armL: 0.12 + 1.0 * k, armR: 0.12 + 1.0 * k, lift: 0.6 * k, head: 0.12 * k }; },
   nod: t => ({ head: -0.25 * Math.abs(Math.sin(t * 5)), armL: 0.12, armR: 0.1, mouth: 'flat' }),

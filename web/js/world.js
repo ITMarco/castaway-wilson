@@ -18,6 +18,7 @@ function resetWorld() {
   P.forest.rot = 0; P.forest.water = null;
   resetSky(); W.ship.speed = null;
   W.bubbles = {}; W.palm.shake = 0; W.palm.dry = 0; Object.assign(W.palm, { fall: 0, grow: 1, gone: false, notch: 0 });
+  Object.assign(W.animals.poseidon, { visible: false, rise: 0, reach: 0, wag: 0, hold: false }); Object.assign(W.animals.mermaids, { visible: false, view: 0, peek: 0, dive: 0 });
   Object.assign(W.animals.ranger, { visible: false, pose: 'stand', carry: null, boat: false }); P.rangerboat.state = 'hidden'; P.sapling.state = 'hidden'; P.fire.big = 1;
   Object.assign(P.stick, { state: 'hidden' });
   if (W.wilson.hatBefore != null) W.hat = W.wilson.hatBefore;
@@ -153,7 +154,7 @@ function updateWorld(dt) {
   updateAirdrop(dt);
   updateCig(dt);
   updateSky(dt);
-  updateForester(dt); updateChange(dt);
+  updateForester(dt); updateChange(dt); updateMermaids(dt);
   updateVisitors(dt);
   W.fade = fadeTarget > W.fade ? Math.min(fadeTarget, W.fade + dt / FADE_TIME) : Math.max(fadeTarget, W.fade - dt / FADE_TIME);
   // background life

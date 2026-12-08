@@ -59,6 +59,7 @@ function drawGlints(ctx, C, t, skin) {
 /* ---------------------------------------------------------- bubbles */
 function bubbleAnchor(who) {
   if (who === 'forest') { const f = W.props.forest; return { x: f.x, y: f.y - 4 * PROP_SCALE, d: 1 }; }
+  if (who === 'poseidon') { const p = W.animals.poseidon; return { x: p.x + (p.dir || 1) * 4, y: GROUND + 3 - 112 * POSEIDON_K, d: p.dir || 1 }; }
   if (who === 'ranger') { const r = W.animals.ranger; return { x: r.x + (r.dir || 1) * 1, y: r.y - 40 * RANGER_K, d: r.dir || 1 }; }
   const r = W.wilson.rig; return { x: r.head.x, y: r.head.y - 4 * WILSON_SCALE, d: r.front ? 1 : r.d };
 }

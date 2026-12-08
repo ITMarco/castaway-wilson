@@ -188,6 +188,8 @@ const W = {
     dolphin: { kind: 'dolphin', visible: false, x: 0, y: 0, dir: 1, phase: 0, state: 'free', water: null, ang: 0 },
     // pose 'stand' or 'beg' (sat up, with its own knife and fork if cutlery), eyes 'open' or 'wide'
     // the forester: pose stand, wave, scold, plant, water, tip; carry null, 'sapling' or 'can'; boat: standing in his boat
+    poseidon: { kind: 'poseidon', visible: false, x: 0, y: GROUND, dir: 1, rise: 0, reach: 0, wag: 0, hold: false, state: 'free' },
+    mermaids: { kind: 'mermaids', visible: false, x: 0, y: GROUND, dir: 1, view: 0, peek: 0, dive: 0, state: 'free' },
     ranger: { kind: 'ranger', visible: false, x: 0, y: GROUND, dir: 1, phase: 0, state: 'free', pose: 'stand', carry: null, boat: false },
     hog: { kind: 'hog', visible: false, x: 0, y: GROUND, dir: -1, phase: 0, state: 'free', pose: 'stand', cutlery: false, eyes: 'open' },
     // the air drop: an old biplane, and a shark (water: its waterline, bite 0..1 opens its jaws)
