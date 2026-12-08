@@ -246,8 +246,9 @@ if (firstEp) playEpisode(firstEp); else nextEpisode();
 updateWilson(0);
 // Dev aid: ?skip=12 starts 12 seconds into the episode.
 for (let r = clamp(Number(params.get('skip')) || 0, 0, 600); r > 0; r -= 0.05) updateWorld(Math.min(r, 0.05));
-showUI();
-requestAnimationFrame(frame);
+// Dev aid: ?poses=1 shows every pose side by side instead of an episode (js/poses.js).
+if (params.get('poses')) startPoseSheet(params.get('poses'));
+else { showUI(); requestAnimationFrame(frame); }
 
 // Exposed for tinkering from the dev console.
 window.castaway = {

@@ -65,7 +65,11 @@ param(
     [switch]$Local,
 
     # Also build the .scr from the test copy (needs the .NET SDK).
-    [switch]$Build
+    [switch]$Build,
+
+    # Show the pose sheet instead of an episode: every animation side by side (F flips, Space pauses).
+    # Give names to see only those, such as -Poses walk,wave,eat
+    [string[]]$Poses
 )
 
 $ErrorActionPreference = 'Stop'
@@ -102,6 +106,7 @@ else {
     if ($Episode) { $query.ep = $Episode }
     if ($State) { $query.state = $State }
 }
+if ($PSBoundParameters.ContainsKey('Poses')) { $query.poses = if ($Poses -and $Poses[0]) { $Poses -join ',' } else { '1' } }
 if ($Hat) { $query.hat = $Hat }
 if ($Tide) { $query.tide = $Tide }
 if ($Speed -ne 1) { $query.speed = $Speed.ToString([Globalization.CultureInfo]::InvariantCulture) }
