@@ -157,10 +157,17 @@ function render() {
 
 /* ------------------------------------------------------------- loop */
 let last = performance.now(), acc = 0;
+// Frames per second and the time a frame takes to draw, shown with the island state (I).
+const FPS = { n: 0, t: 0, fps: 0, ms: 0, msAcc: 0, frames: 0,
+  track(dt) { this.t += dt; this.n++; if (this.t >= 1) { this.fps = this.n / this.t; this.ms = this.frames ? this.msAcc / this.frames : 0; this.t = 0; this.n = 0; this.msAcc = 0; this.frames = 0; } },
+  draw(ms) { this.msAcc += ms; this.frames++; }
+};
 function frame(now) {
-  const dt = Math.min(0.1, (now - last) / 1000); last = now; acc += dt;
+  // The story runs on real time, however slowly frames are drawn: a slow frame is caught up in
+  // steps of at most 0.05 s (only a stall of over half a second, such as a hidden window, is skipped).
+  const dt = Math.min(0.5, (now - last) / 1000); last = now; acc += dt; FPS.track(dt);
   const step = 1 / (PREVIEW ? 10 : SKINS[skinId].fps); // the Control Panel preview runs slower
-  if (acc >= step) { const d = Math.min(acc, 0.1) * SPEED; acc = 0; let r = d; while (r > 0) { updateWorld(Math.min(r, 0.05)); r -= 0.05; } render(); }
+  if (acc >= step) { const d = acc * SPEED; acc = 0; let r = d; while (r > 0) { updateWorld(Math.min(r, 0.05)); r -= 0.05; } const t0 = performance.now(); render(); FPS.draw(performance.now() - t0); }
   requestAnimationFrame(frame);
 }
 
@@ -193,7 +200,7 @@ function drawInfo() {
   const rows = Object.keys(v).map(k => `${k}: <b>${v[k]}</b>`).join('<br>');
   const eps = EPISODES.map(ep => { const w = whyNot(ep); return `${ep === current ? '&#9654; ' : ''}${ep.kind === 'everyday' ? '&middot; ' : ''}${ep.id} <i>${w || 'may play'}</i> (${story.played[ep.id] || 0}x)`; }).join('<br>');
   const f = facts(), world = Object.keys(f).map(k => `${k}: <b>${f[k]}</b>`).join(' · ');
-  info.innerHTML = `<b>World</b><br>${world}<br>everyday run: ${sinceSpecial} of ${runLength || '?'} before a story<br><br>` +
+  info.innerHTML = `<b>Speed</b> ${FPS.fps.toFixed(0)} fps, a frame takes ${FPS.ms.toFixed(1)} ms to draw (${SKINS[skinId].label} look)<br><br><b>World</b><br>${world}<br>everyday run: ${sinceSpecial} of ${runLength || '?'} before a story<br><br>` +
     `<b>Island state</b> (${mode}, ${story.episodes} episodes)<br>${rows}<br><br><b>Episodes</b><br>${eps}`;
 }
 function toggleInfo() { info.classList.toggle('off'); drawInfo(); }

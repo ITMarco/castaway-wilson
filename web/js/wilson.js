@@ -201,10 +201,23 @@ function xfPoint(xf, name) {
   const lx = (v[0] - xf.A[0]) * u * xf.mx, ly = (v[1] - xf.A[1]) * u * (xf.my || 1), c = Math.cos(xf.ang), s = Math.sin(xf.ang);
   return { x: xf.P.x + lx * c - ly * s, y: xf.P.y + lx * s + ly * c };
 }
+// Darkened copies of the art (night, far limbs), made once with a filter and kept: a canvas filter
+// applied while drawing every frame is very slow, and made the fresh look run slow.
+let TINT = null;   // the filter for the parts drawn now, or null
+const TINTED = new WeakMap();
+function tinted(src, f) {
+  let m = TINTED.get(src); if (!m) TINTED.set(src, m = new Map());
+  let c = m.get(f);
+  if (!c) { c = mkCanvas(src.width || src.naturalWidth, src.height || src.naturalHeight); const x = c.getContext('2d'); x.filter = f; x.drawImage(src, 0, 0); m.set(f, c); }
+  return c;
+}
+// Colours of things painted with Wilson (tie, elbow, gear), darkened at night like the art.
+const nc = c => W.time === 'night' ? mixHex(c, '#040818', 0.36) : c;
 function drawXf(ctx, xf, extra, img) {
   ctx.save(); ctx.translate(xf.P.x, xf.P.y); ctx.rotate(xf.ang); ctx.scale(CHAR.u * xf.mx, CHAR.u * (xf.my || 1));
   ctx.translate(-xf.A[0], -xf.A[1]);
-  ctx.drawImage(img || xf.part.img, 0, 0);
+  const src = img || xf.part.img;
+  ctx.drawImage(TINT ? tinted(src, TINT) : src, 0, 0);
   if (extra) extra();
   ctx.restore();
 }
@@ -600,13 +613,31 @@ function flushedHead(f) {
   x.globalCompositeOperation = 'destination-in'; x.drawImage(h.img, 0, 0);
   return (FLUSHED[q] = c);
 }
+// The head with its hair or hat and face painted on. At night all of it is drawn on a small canvas
+// first and darkened there, so the painted parts match the darkened art.
+const HEAD_PAD = [60, 140], HEAD_BUF = { c: null };
+function drawHead(ctx, xf, extra, img, night) {
+  if (!night) { TINT = null; drawXf(ctx, xf, extra, img); return; }
+  const h = CHAR.head, w = h.w + HEAD_PAD[0] * 2, hh = h.h + HEAD_PAD[1] + 30;
+  if (!HEAD_BUF.c) HEAD_BUF.c = mkCanvas(w, hh);
+  const c = HEAD_BUF.c, x = c.getContext('2d');
+  x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'source-over'; x.clearRect(0, 0, w, hh);
+  x.translate(HEAD_PAD[0], HEAD_PAD[1]);
+  x.drawImage(img || h.img, 0, 0);
+  if (extra) { const keep = INK; INK = null; extra.call(null, x); INK = keep; }
+  x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'source-atop';
+  x.fillStyle = `rgba(4,8,24,${(1 - CHAR_NIGHT).toFixed(2)})`; x.fillRect(0, 0, w, hh);
+  TINT = null;
+  drawXf(ctx, { part: { img: c }, A: [xf.A[0] + HEAD_PAD[0], xf.A[1] + HEAD_PAD[1]], P: xf.P, ang: xf.ang, mx: xf.mx, my: xf.my });
+}
 function drawWilson(ctx, C) {
   if (!sheetWilson() || !W.wilson.rig.parts) return;  // the art is still loading
   const g = W.wilson, r = g.rig, p = g.pose, t = W.t, P = r.parts;
   const night = W.time === 'night', base = night ? `brightness(${CHAR_NIGHT}) saturate(0.8)` : 'none';
   const far = night ? `brightness(${(CHAR_NIGHT * 0.95).toFixed(2)}) saturate(0.8)` : 'brightness(0.95)';
-  ctx.save(); ctx.filter = base;
-  const shade = (dark, fn) => { ctx.filter = dark ? far : base; fn(); ctx.filter = base; };
+  const baseT = night ? base : null;
+  ctx.save(); TINT = baseT;
+  const shade = (dark, fn) => { TINT = dark ? far : baseT; fn(); TINT = baseT; };
   const hat = W.hat || 'hair';
 
   const gear = p.gear;
@@ -624,13 +655,15 @@ function drawWilson(ctx, C) {
   leg(P.legNear);
   drawXf(ctx, P.body);
   drawTie(ctx, r, t);
-  drawXf(ctx, P.head, () => { headwear(ctx, hat, t); sheetFace(ctx, p, t); }, (g.flush || 0) > 0.03 ? flushedHead(g.flush) : null);
+  drawHead(ctx, P.head, (x = ctx) => { headwear(x, hat, t); sheetFace(x, p, t); }, (g.flush || 0) > 0.03 ? flushedHead(g.flush) : null, night);
+  TINT = baseT;
   if (hat === 'captain') {
     const hx = partXf(CHAR.captainHat, 'neck', P.head.P, P.head.mx < 0, null, null, P.head.ang);
     drawXf(ctx, hx);
   }
   if (gear === 'binoculars') drawBinoculars(ctx, r);
   arm(P.armNear, false, P.armFar);
+  TINT = null;
   ctx.restore();
   if (p.eyes === 'dazed') for (let i = 0; i < 3; i++) {
     const ang = t * 4 + i * TAU / 3, S = r.S;
@@ -647,7 +680,7 @@ function elbowJoint(ctx, A) {
   if (gap > 2.9) return;                       // a straight arm needs no help
   const out = Math.atan2(-(Math.sin(a1) + Math.sin(a2)), -(Math.cos(a1) + Math.cos(a2))), rr = 12.5 * u;
   ctx.beginPath(); ctx.arc(e.x, e.y, rr, 0, TAU);
-  ctx.fillStyle = rad(ctx, e.x - Math.cos(out) * rr * 0.3, e.y - Math.sin(out) * rr * 0.3, rr * 0.2, e.x, e.y, rr * 1.1, [[0, charColour('elbowLit', 'forearm', 22, 30, 1.04)], [1, charColour('elbowDim', 'forearm', 22, 30, 0.86)]]);
+  ctx.fillStyle = rad(ctx, e.x - Math.cos(out) * rr * 0.3, e.y - Math.sin(out) * rr * 0.3, rr * 0.2, e.x, e.y, rr * 1.1, [[0, charColour('elbowLit' + W.time, 'forearm', 22, 30, 1.04 * (W.time === 'night' ? CHAR_NIGHT : 1))], [1, charColour('elbowDim' + W.time, 'forearm', 22, 30, 0.86 * (W.time === 'night' ? CHAR_NIGHT : 1))]]);
   ctx.fill();
   ctx.beginPath(); ctx.arc(e.x, e.y, rr, out - 1.15, out + 1.15);
   ctx.strokeStyle = '#1a0e08'; ctx.lineWidth = 3.2 * u; ctx.lineCap = 'round'; ctx.stroke();
@@ -657,7 +690,7 @@ function elbowJoint(ctx, A) {
 function woodStroke(ctx, a, b, w) {
   ctx.lineCap = 'round';
   ctx.strokeStyle = '#1a0e08'; ctx.lineWidth = w + 0.5; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
-  ctx.strokeStyle = '#a8743f'; ctx.lineWidth = w; ctx.stroke();
+  ctx.strokeStyle = nc('#a8743f'); ctx.lineWidth = w; ctx.stroke();
   ctx.strokeStyle = 'rgba(255,225,170,0.45)'; ctx.lineWidth = w * 0.3; ctx.beginPath(); ctx.moveTo(a.x - w * 0.15, a.y - w * 0.15); ctx.lineTo(b.x - w * 0.15, b.y - w * 0.15); ctx.stroke();
 }
 function bladeAt(ctx, at, ang, len, wid, fill) {
@@ -675,7 +708,7 @@ function drawPaddle(ctx, A) {
   const v = { x: dir.x / dl, y: dir.y / dl };
   const top = { x: H.x - v.x * 1.6 * S, y: H.y - v.y * 1.6 * S }, end = { x: H.x + v.x * 5.5 * S, y: H.y + v.y * 5.5 * S };
   woodStroke(ctx, top, end, 0.55);
-  bladeAt(ctx, end, Math.atan2(v.y, v.x), 3.4 * S, 1.7 * S, lin(ctx, end.x - 1, end.y, end.x + 1, end.y, [[0, '#c28a4e'], [1, '#8f5f30']]));
+  bladeAt(ctx, end, Math.atan2(v.y, v.x), 3.4 * S, 1.7 * S, lin(ctx, end.x - 1, end.y, end.x + 1, end.y, [[0, nc('#c28a4e')], [1, nc('#8f5f30')]]));
 }
 // A shovel held with both hands: the far hand on the handle, the near one lower down the shaft.
 function drawShovel(ctx, top, low) {
@@ -689,7 +722,7 @@ function drawShovel(ctx, top, low) {
   const L = 3.6 * S, Wd = 2.6 * S;
   ctx.beginPath(); ctx.moveTo(-0.3, -Wd * 0.45); ctx.lineTo(L * 0.75, -Wd * 0.5); ctx.quadraticCurveTo(L * 1.05, -Wd * 0.2, L * 1.12, 0);
   ctx.quadraticCurveTo(L * 1.05, Wd * 0.2, L * 0.75, Wd * 0.5); ctx.lineTo(-0.3, Wd * 0.45); ctx.closePath();
-  ctx.fillStyle = lin(ctx, 0, -Wd * 0.5, 0, Wd * 0.5, [[0, '#d7dde2'], [0.45, '#9aa4ad'], [1, '#5e6870']]); ctx.fill();
+  ctx.fillStyle = lin(ctx, 0, -Wd * 0.5, 0, Wd * 0.5, [[0, nc('#d7dde2')], [0.45, nc('#9aa4ad')], [1, nc('#5e6870')]]); ctx.fill();
   ctx.strokeStyle = '#1a0e08'; ctx.lineWidth = 0.32; ctx.stroke();
   ctx.fillStyle = 'rgba(110,80,40,0.45)'; ctx.beginPath(); ctx.ellipse(L * 0.85, Wd * 0.1, L * 0.22, Wd * 0.3, 0, 0, TAU); ctx.fill();   // sand on the blade
   ctx.restore();
@@ -718,12 +751,12 @@ function drawTie(ctx, r, t) {
   const w = 0.6 * S;
   const ink = [INK_W, INK_COL]; INK_W = Math.min(INK_W, 0.22); INK_COL = '#1a0e08';
   inked(ctx, () => {
-    shape(ctx, '#c8302a', c => {
+    shape(ctx, nc('#c8302a'), c => {
       c.moveTo(k.x - w * 0.5, k.y); c.quadraticCurveTo(mid.x - w * 0.8, mid.y, tip.x - w, tip.y - w * 0.6);
       c.lineTo(tip.x, tip.y + w * 0.6); c.lineTo(tip.x + w, tip.y - w * 0.6);
       c.quadraticCurveTo(mid.x + w * 0.8, mid.y, k.x + w * 0.5, k.y); c.closePath();
     });
-    ell(ctx, k.x, k.y, w * 0.8, w * 0.7, '#a82420');
+    ell(ctx, k.x, k.y, w * 0.8, w * 0.7, nc('#a82420'));
     if (!INK) { ctx.globalAlpha = 0.35; line(ctx, k.x + w * 0.2, k.y + w, mid.x + w * 0.3, mid.y, 0.25 * S, '#ffffff'); ctx.globalAlpha = 1; }
   });
   [INK_W, INK_COL] = ink;

@@ -185,9 +185,8 @@ function drawFloatingHat(ctx, C) {
   if (p.state === 'hidden' || !CHAR || !CHAR.captainHat || !CHAR.captainHat.img) return;
   const H = CHAR.captainHat, u = CHAR.u * 1.05, y = SEA_Y + 0.6 + Math.sin(W.t * 2.2) * 0.4;
   ctx.save(); ctx.beginPath(); ctx.rect(view.left, view.top, view.vw, SEA_Y + 0.4 - view.top); ctx.clip();
-  if (W.time === 'night') ctx.filter = `brightness(${CHAR_NIGHT})`;
   ctx.translate(p.x, y); ctx.rotate(Math.sin(W.t * 1.3) * 0.12); ctx.scale(u, u);
-  ctx.drawImage(H.img, -H.w / 2, -H.h * 0.75);
+  ctx.drawImage(W.time === 'night' ? tinted(H.img, `brightness(${CHAR_NIGHT})`) : H.img, -H.w / 2, -H.h * 0.75);
   ctx.restore();
   ctx.globalAlpha = 0.7; ell(ctx, p.x, SEA_Y + 0.5, 6, 0.8, C.foam); ctx.globalAlpha = 1;
 }
