@@ -22,6 +22,7 @@ const STATE_DEFAULTS = {
   dolphin: false,
   lifeboat_destroyed: false,
   owner: 'wilson',             // wilson, crabs, octopus
+  mood: 'calm',                // calm, grumpy (he got hurt and someone will pay), happy
   bonks: 0,                    // things that have landed on Wilson's head
   pinches: 0                   // times a crab has hung from his nose
 };

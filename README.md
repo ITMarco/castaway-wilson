@@ -91,20 +91,29 @@ castawayEpisode({
 | `say`, `think` | `who`, `kind` (`zzz`, `grawlix`, `speech`), `icon`, `text`, `for` | `who: "forest"` lets the volleyball speak |
 
 | `dig` | `with` (`hands`), `for` | Creates and grows a hole in front of Wilson |
-| `pickup`, `put` | `what`, `on` | Props: `coconut` (the one from the painted palm), `shell` |
-| `drop` | `what`, `from` (anchor or `sky`), `onto`, `time` | Ballistic arc that always hits its target |
-| `move` | `who` (`gull`, `crab`), `path`, `time`, `grab`, `grabAt`, `exit` | Animals enter, act and leave along a smooth path |
+| `pickup`, `put` | `what`, `on` | Props: `coconut` (the one from the painted palm), `shell`, `forest`, `stick`, `sprout` |
+| `drop` | `what`, `from` (anchor, point or `sky`), `onto` (anchor or point), `time`, `bounce`, `exit` | Ballistic arc that always hits its target. `exit` for a kick or throw off screen |
+| `move` | `who` (`gull`, `crab`, `dolphin`, or a prop), `path`, `time`, `grab`, `grabAt`, `exit`, `water`, `float` | Animals enter, act and leave along a smooth path. A swimmer with `water` (the sea's surface y) shows only above it and splashes as it breaks through. A prop rolls along the path; `"float": true` leaves it bobbing in the sea |
 | `attach`, `detach` | `who` | Crab on Wilson's nose |
 | `shake` | `who: "palm"`, `strength`, `for` | |
-| `fx` | `kind` (`bonk`, `dust`, `feathers`), `at` | |
+| `fx` | `kind` (`bonk`, `dust`, `feathers`, `rain`, `splash`, `pop`, `sparkle`), `at` | |
 | `show`, `hide`, `wait` | | |
 | `together`, `then` | list of blocks | Run in parallel / in sequence |
+| `cloud` | `size`, `storm` (0..1), `rain` (0..1), `at` (a point, or `home`), `pop`, `for` | Works on the thought cloud of a `think` block with `"keep": true`: grow it, darken it, make it rain, send it off, pop it |
+| `weather` | `rain` (0..1), `dark` (0..1), `for` | A downpour over the whole scene; dark storms flash with lightning |
+| `palm` | `dry` (0..1), `for` | The palm parches (straw-coloured, drooping) and recovers |
+| `flood` | `to` (island damage 0..100), `for` | The sea takes the island from the left, with splashes along the shore; pair it with a `set` of `island_damage` |
+| `grow` | `what`, `to` (0..1), `for` | A prop growing in place, such as the `sprout` |
 | `set` | `values` | Change the island's state: `{ "do": "set", "values": { "crabs": "hostile", "bonks": { "add": 1 } } }` |
 | `if` | a condition, `then`, `else` | `{ "if": { "pinches": ">0" }, "then": [...], "else": [...] }` |
 
 A `think` bubble is a comic cloud with a trail of shrinking puffs. It is built to act in a scene later: the bubble object exposes `box` (where the cloud is), `free = { x, y }` lets it drift loose from Wilson's head to that spot, and `rain` (a chance per frame, such as 0.5) makes it rain on whatever is under it.
 
-Anchors usable in `at`, `onto`, `from` and paths: `wilson.head`, `wilson.nose`, `palm.top`, `anvil`, `hole`, any prop or animal name.
+Anchors usable in `at`, `onto`, `from` and paths: `wilson`, `wilson.head`, `wilson.nose`, `palm`, `palm.top`, `cloud`, `anvil`, `hole`, any prop or animal name.
+
+`think` icons: `coconut`, `x`, `rain`, `heart`, or any short text.
+
+When the island is damaged (`island_damage` > 0), x positions in scripts between the old left edge and the palm are squeezed onto the sand that is left, so every episode still fits on a smaller island.
 
 ### The island remembers
 

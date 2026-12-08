@@ -124,6 +124,27 @@ function drawGull(ctx, C, a) {
     if (!INK) ell(ctx, s * 4.1, -1.6, 0.35, 0.35, C.ink);
   }));
 }
+// A dolphin, side on, pointing along its path (a.ang). Below its waterline (a.water) it is hidden.
+function drawDolphin(ctx, C, a) {
+  ctx.save();
+  if (a.water != null) { ctx.beginPath(); ctx.rect(view.left, view.top, view.vw, a.water - view.top); ctx.clip(); }
+  inked(ctx, () => scaled(ctx, a.x, a.y, () => {
+    ctx.scale(a.dir, 1); ctx.rotate(a.ang || 0);
+    const flap = Math.sin(a.phase * 0.5) * 0.25;
+    shape(ctx, C.dolphinDark, c => { c.moveTo(-0.5, -2); c.quadraticCurveTo(0.6, -4.6, 2.2, -4.4); c.quadraticCurveTo(1.6, -3, 2.2, -1.8); c.closePath(); }); // fin
+    shape(ctx, C.dolphinDark, c => { c.moveTo(-6.4, 0); c.lineTo(-9.2, -1.9 + flap * 4); c.quadraticCurveTo(-8.6, 0, -9.2, 1.9 + flap * 4); c.closePath(); }); // tail
+    ell(ctx, 0, 0, 6.8, 2.3, C.dolphin);
+    ell(ctx, 7, 0.5, 1.9, 0.75, C.dolphin);            // snout
+    if (INK) return;
+    ell(ctx, 1, 1.1, 5, 0.9, C.dolphinBelly);
+    ell(ctx, 7.2, 0.8, 1.4, 0.35, C.dolphinBelly);
+    line(ctx, 0.6, 1.2, -1.6, 2.6, 0.6, C.dolphinDark);   // flipper
+    ell(ctx, 4.6, -0.5, 0.42, 0.42, C.ink);
+    ell(ctx, 4.5, -0.65, 0.14, 0.14, C.bubble);
+    curve(ctx, 0.25, C.ink, c => { c.moveTo(5.6, 0.8); c.quadraticCurveTo(7, 1.6, 8.4, 0.9); }); // smile
+  }));
+  ctx.restore();
+}
 function drawCrab(ctx, C, a, t) {
   const snap = a.snap > 0 ? Math.abs(Math.sin(t * 30)) : 0;
   inked(ctx, () => scaled(ctx, a.x, a.y, () => {
@@ -183,13 +204,18 @@ function cloudPath(c, sx, sy, grow) {
   c.beginPath();
   for (const [x, y, r] of CLOUD_LOBES) { c.moveTo(x * sx + (r + grow) * sx, y * sy); c.ellipse(x * sx, y * sy, (r + grow) * sx, (r + grow) * sy, 0, 0, TAU); }
 }
+// Where the cloud sits when it is not loose: up and to the side of his head.
+function thoughtHome(who) { const a = bubbleAnchor(who), K = 1.45; return { x: a.x + a.d * 13 * K, y: a.y - 17 * K }; }
+// b.size grows the cloud (1 = normal), b.storm (0..1) turns it into a dark rain cloud.
+const STORM_COL = { fill: '#69717f', shade: '#4a515e', line: '#1e222b', hi: '#9aa2b2' };
 function drawThought(ctx, C, b, a, t) {
-  const K = 1.45, d = a.d, col = CLOUD_COL[W.time] || CLOUD_COL.day;
+  const K = 1.45, d = a.d, base = CLOUD_COL[W.time] || CLOUD_COL.day, st = clamp(b.storm || 0, 0, 1);
+  const col = st > 0 ? Object.fromEntries(Object.keys(base).map(n => [n, mixHex(base[n], STORM_COL[n], st)])) : base;
   const pop = i => ease(clamp((b.t - i * 0.09) / 0.14, 0, 1)) * (1 + 0.12 * Math.sin(clamp((b.t - i * 0.09) / 0.3, 0, 1) * Math.PI));
   const bob = Math.sin(t * 1.6) * 0.5;
   const home = { x: a.x + d * 13 * K, y: a.y - 17 * K + bob };
   const at = b.free ? { x: b.free.x, y: b.free.y + bob } : home;
-  const k = pop(3);
+  const k = pop(3) * (b.size || 1);
   b.box = { x: at.x, y: at.y, w: 22 * K * k, h: 15 * K * k, k };
   const lw = 0.45 / K;
   // the trail of puffs from his head up to the cloud
@@ -223,7 +249,7 @@ function drawThought(ctx, C, b, a, t) {
   ctx.restore();
   ctx.restore();
   // Rain, for episodes that make the thought come true.
-  if (b.rain > 0 && Math.random() < b.rain) fx('rain', { x: at.x + (Math.random() - 0.5) * 16 * K * k, y: at.y + 5 * K * k });
+  for (let n = b.rain * (b.size || 1); n > 0; n--) if (n >= 1 || Math.random() < n) fx('rain', { x: at.x + (Math.random() - 0.5) * 16 * K * k, y: at.y + 5 * K * k });
 }
 function drawBubbles(ctx, C, t, skin) {
   const K = 1.45;
@@ -236,7 +262,21 @@ function drawBubbles(ctx, C, t, skin) {
       ctx.restore();
       drawThought(ctx, C, b, a, t);
       ctx.save(); ctx.translate(b.box.x, b.box.y); ctx.scale(K * b.box.k, K * b.box.k);
-      if (b.icon === 'coconut') { ctx.save(); ctx.scale(1.8 / PROP_SCALE, 1.8 / PROP_SCALE); drawCoconut(ctx, C, 0, 0, 0.3, 'coconut'); ctx.restore(); }
+      if ((b.storm || 0) > 0.3) { /* a storm cloud has no picture in it */ }
+      else if (b.icon === 'coconut') { ctx.save(); ctx.scale(1.8 / PROP_SCALE, 1.8 / PROP_SCALE); drawCoconut(ctx, C, 0, 0, 0.3, 'coconut'); ctx.restore(); }
+      else if (b.icon === 'rain') {
+        // a little rain cloud watering a palm
+        for (let i = 0; i < 4; i++) { const f = (t * 1.4 + i / 4) % 1; line(ctx, -2.4 + i * 1.6, -0.6 + f * 3.4, -2.6 + i * 1.6, 0.4 + f * 3.4, 0.45, '#3f8fd8'); }
+        ell(ctx, -1.2, -2.6, 2.4, 1.3, '#8fa3b8'); ell(ctx, 1.3, -2.9, 2.2, 1.4, '#8fa3b8'); ell(ctx, 0.2, -2.2, 3.2, 1.1, '#a9bccf');
+        line(ctx, 3.6, 4.2, 3.9, 1.2, 0.5, '#7a5428'); ell(ctx, 3.9, 1.1, 1.5, 0.5, '#4f9a3c', -0.3); ell(ctx, 4.1, 1.2, 1.4, 0.45, '#4f9a3c', 0.5);
+      }
+      else if (b.icon === 'heart') {
+        const p = 1 + 0.08 * Math.sin(t * 6);
+        ctx.save(); ctx.scale(p, p);
+        shape(ctx, C.paint, c => { c.moveTo(0, 3.2); c.bezierCurveTo(-4.6, 0, -3.4, -4, 0, -1.8); c.bezierCurveTo(3.4, -4, 4.6, 0, 0, 3.2); });
+        ell(ctx, -1.5, -1.6, 0.8, 0.5, 'rgba(255,255,255,0.5)', -0.5);
+        ctx.restore();
+      }
       else if (b.icon === 'x') { line(ctx, -2.5, -2.5, 2.5, 2.5, 1.4, C.grawlix); line(ctx, -2.5, 2.5, 2.5, -2.5, 1.4, C.grawlix); }
       else text(ctx, b.icon || '?', 0, 0.5, 8, C.ink, skin.font);
     } else {
@@ -268,6 +308,11 @@ function fx(kind, at) {
     P.push({ k: 'z', x: at.x, y: at.y, vx: -4.5, vy: -8, g: 0, life: 2.4, max: 2.4 });
   } else if (kind === 'rain') {
     P.push({ k: 'rain', x: at.x, y: at.y, vx: 0, vy: 60, g: 120, life: 1.2, max: 1.2 });
+  } else if (kind === 'splash') {
+    for (let i = 0; i < 4; i++) P.push({ k: 'spray', x: at.x + (rnd() - 0.5) * 4, y: at.y, vx: (rnd() - 0.6) * 30, vy: -30 - rnd() * 30, g: 160, life: 0.6, max: 0.6 });
+  } else if (kind === 'pop') {
+    for (let i = 0; i < 10; i++) { const a = i / 10 * TAU; P.push({ k: 'puff', x: at.x + Math.cos(a) * 6, y: at.y + Math.sin(a) * 4, vx: Math.cos(a) * 26, vy: Math.sin(a) * 18, g: 0, life: 0.5, max: 0.5 }); }
+    P.push({ k: 'flash', x: at.x, y: at.y, life: 0.2, max: 0.2 });
   } else if (kind === 'sparkle') {
     P.push({ k: 'sparkle', x: at.x, y: at.y, vx: 0, vy: 0, g: 0, life: 0.7, max: 0.7 });
   }
@@ -276,7 +321,7 @@ function updateParts(dt) {
   const P = W.parts;
   for (let i = P.length - 1; i >= 0; i--) {
     const p = P[i]; p.life -= dt;
-    if (p.life <= 0 || ((p.k === 'sand' || p.k === 'rain') && p.y > GROUND)) { P.splice(i, 1); continue; }
+    if (p.life <= 0 || ((p.k === 'sand' || p.k === 'rain') && p.y > GROUND) || (p.k === 'pour' && p.y > p.floor)) { P.splice(i, 1); continue; }
     if (p.vx !== undefined) { p.vy += (p.g || 0) * dt; p.x += p.vx * dt; p.y += p.vy * dt; }
     if (p.k === 'feather') p.x += Math.sin(W.t * 4 + p.ph) * 0.3;
   }
@@ -291,6 +336,9 @@ function drawParts(ctx, C, skin) {
     else if (p.k === 'dust' || p.k === 'sand') ell(ctx, p.x, p.y, 1.1 * K, 0.9 * K, C.sandDark);
     else if (p.k === 'feather') line(ctx, p.x - 1.2 * K, p.y, p.x + 1.2 * K, p.y - 0.6 * K, 0.8 * K, C.gull);
     else if (p.k === 'rain') line(ctx, p.x, p.y - 1.6, p.x, p.y, 0.35, '#7fb6e8');
+    else if (p.k === 'pour') line(ctx, p.x + 0.7, p.y - 3.6, p.x, p.y, 0.3, W.time === 'night' ? '#9fb2d6' : '#c9ddf0');
+    else if (p.k === 'spray') ell(ctx, p.x, p.y, 0.7, 0.7, C.foam);
+    else if (p.k === 'puff') ell(ctx, p.x, p.y, 2.2 * (1.3 - k), 1.8 * (1.3 - k), C.bubble);
     else if (p.k === 'sparkle') star(ctx, p.x, p.y, 1.6 * Math.sin(k * Math.PI), C.glint);
     else if (p.k === 'z') text(ctx, 'z', p.x, p.y, (4 + (1 - k) * 4) * K, W.time === 'night' ? C.bubble : C.ink, skin.font);
     ctx.globalAlpha = 1;

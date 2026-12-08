@@ -253,6 +253,12 @@ castawayEpisode({
       "for": 0.6
     },
     {
+      "do": "set",
+      "values": {
+        "mood": "grumpy"
+      }
+    },
+    {
       "do": "anim",
       "anim": "sleep"
     },

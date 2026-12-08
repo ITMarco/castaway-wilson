@@ -11,6 +11,7 @@ function anchor(name) {
     case 'anvil': return { x: W.anvil.x, y: W.anvil.y - 3.2 * 1.1 };
     case 'hole': return { x: W.props.hole.x, y: W.props.hole.y };
     case 'palm': return { x: PALM_BASE.x, y: GROUND };
+    case 'cloud': { const b = W.bubbles.wilson; return b && b.box ? { x: b.box.x, y: b.box.y } : thoughtHome('wilson'); }
     default: {
       if (W.props[name]) return { x: W.props[name].x, y: W.props[name].y };
       if (W.animals[name]) return { x: W.animals[name].x, y: W.animals[name].y };
@@ -19,7 +20,7 @@ function anchor(name) {
   }
 }
 function resolveX(x) {
-  if (typeof x === 'number') return x;
+  if (typeof x === 'number') return islandX(x);
   const m = /^([LR])([+-]\d+)?$/.exec(x);
   if (m) return (m[1] === 'L' ? view.left : view.right) + Number(m[2] || 0);
   return anchor(x).x;
@@ -51,7 +52,7 @@ function build(s) {
     case 'wait': return timed();
     case 'set': return once(() => setState(s.values));
     case 'reset': return once(resetWorld);
-    case 'place': return once(() => { g.x = s.x; g.dir = DIRS[s.face] ?? -1; setAnim(g, s.anim || 'idle', true); updateWilson(0); });
+    case 'place': return once(() => { g.x = islandX(s.x); g.dir = DIRS[s.face] ?? -1; setAnim(g, s.anim || 'idle', true); updateWilson(0); });
     case 'face': return once(() => {
       if (s.at) g.dir = Math.sign(resolveX(s.at) - g.x) || 1; else g.dir = DIRS[s.dir];
       g.from = null; updateWilson(0);
@@ -59,8 +60,10 @@ function build(s) {
     case 'anim': return timed(() => setAnim(g, s.anim));
     case 'say': case 'think': {
       const who = s.who || 'wilson';
-      return timed(() => { W.bubbles[who] = { kind: s.do === 'think' ? 'thought' : (s.kind || 'speech'), icon: s.icon, text: s.text, t: 0, zt: 0 }; },
-        null, () => { delete W.bubbles[who]; });
+      // "keep": true leaves the bubble up after the block, for cloud blocks to play with.
+      let mine;
+      return timed(() => { mine = W.bubbles[who] = { kind: s.do === 'think' ? 'thought' : (s.kind || 'speech'), icon: s.icon, text: s.text, t: 0, zt: 0 }; },
+        null, () => { if (!s.keep && W.bubbles[who] === mine) delete W.bubbles[who]; });
     }
     case 'walk': case 'run': {
       let tx;
@@ -89,22 +92,60 @@ function build(s) {
         update(dt) {
           if (!started) {
             started = true; T = s.time || 1;
-            const target = anchor(s.onto);
-            const from = s.from === 'sky' ? { x: target.x + 4, y: view.top - 12 } : anchor(s.from);
+            const target = typeof s.onto === 'string' ? anchor(s.onto) : resolvePt(s.onto);
+            const from = s.from === 'sky' ? { x: target.x + 4, y: view.top - 12 } : typeof s.from === 'string' ? anchor(s.from) : resolvePt(s.from);
             x0 = from.x; y0 = from.y; vx = (target.x - x0) / T; vy = (target.y - y0 - 0.5 * G * T * T) / T;
-            p.state = 'fly';
+            p.state = 'fly'; p.water = null;
           }
           t = Math.min(T, t + dt);
           p.x = x0 + vx * t; p.y = y0 + vy * t + 0.5 * G * t * t; p.rot += dt * 6;
-          if (t >= T) { p.state = 'bounce'; p.vx = (g.dir || 1) * 22; p.vy = -70; return true; }
+          // "exit": true for a throw or kick that leaves the screen: the prop is gone afterwards.
+          if (t >= T) { if (s.exit) p.state = 'hidden'; else { p.state = 'bounce'; p.vx = (s.bounce ?? (g.dir || 1) * 22); p.vy = -70; } return true; }
           return false;
         }
       };
     }
+    // Wilson's thought cloud: grow it ("size"), darken it ("storm"), make it rain ("rain", 0..1),
+    // send it somewhere ("at": a point, or "home" back above his head) and "pop" it.
+    case 'cloud': {
+      const b = () => W.bubbles.wilson; let from;
+      return timed(() => {
+        const c = b(); if (!c) return;
+        const box = c.box || thoughtHome('wilson');
+        from = { size: c.size || 1, storm: c.storm || 0, rain: c.rain || 0, x: c.free ? c.free.x : box.x, y: c.free ? c.free.y : box.y };
+      }, (dt, tt) => {
+        const c = b(); if (!c || !from) return;
+        const e = s.for ? ease(clamp(tt / s.for, 0, 1)) : 1;
+        if (s.size != null) c.size = lerp(from.size, s.size, e);
+        if (s.storm != null) c.storm = lerp(from.storm, s.storm, e);
+        if (s.rain != null) c.rain = lerp(from.rain, s.rain, e);
+        if (s.at) { const to = s.at === 'home' ? thoughtHome('wilson') : resolvePt(s.at); c.free = { x: lerp(from.x, to.x, e), y: lerp(from.y, to.y, e) }; }
+      }, () => {
+        const c = b(); if (!c) return;
+        if (s.at === 'home') delete c.free;
+        if (s.pop) { fx('pop', c.box ? { x: c.box.x, y: c.box.y } : thoughtHome('wilson')); delete W.bubbles.wilson; }
+      });
+    }
+    // Weather over the whole scene: "rain" (0..1 downpour) and "dark" (0..1), eased over "for".
+    case 'weather': return tween(W.weather, s, ['rain', 'dark']);
+    // The palm drying out ("dry": 1) or recovering ("dry": 0).
+    case 'palm': return tween(W.palm, s, ['dry']);
+    // The sea taking the island ("to": damage 0..100, as drawn); waves splash along the new shore.
+    // Pair it with a set block for island_damage so the island stays that way.
+    case 'flood': {
+      let from, spray = 0;
+      return timed(() => { from = W.island.damage; }, (dt, tt) => {
+        W.island.damage = lerp(from, s.to, s.for ? ease(clamp(tt / s.for, 0, 1)) : 1);
+        spray -= dt;
+        if (spray <= 0) { spray = 0.08; fx('splash', { x: shoreX(W.island.damage) + rnd() * 4, y: SHORE.cy + (rnd() - 0.5) * 2 * SHORE.ry }); }
+      });
+    }
+    // A prop growing in place ("to" 0..1), such as the sprout.
+    case 'grow': return tween(W.props[s.what], { for: s.for, size: s.to }, ['size']);
     case 'fx': return once(() => fx(s.kind, anchor(s.at)));
-    case 'pickup': return once(() => { W.props[s.what].state = 'held'; });
-    case 'put': return once(() => { const p = W.props[s.what], a = anchor(s.on); p.state = 'rest'; p.x = a.x; p.y = a.y - coconutHalfHeight() + 0.5; });
-    case 'show': return once(() => { const p = W.props[s.what]; p.state = 'rest'; if (s.at) { const a = resolvePt(s.at); p.x = a.x; p.y = a.y; } });
+    case 'pickup': return once(() => { W.props[s.what].state = 'held'; W.props[s.what].water = null; });
+    case 'put': return once(() => { const p = W.props[s.what], a = anchor(s.on); p.state = 'rest'; p.water = null; p.x = a.x; p.y = a.y - restHeight(p) + (p.kind === 'coconut' ? 0.5 : 0); });
+    case 'show': return once(() => { const p = W.props[s.what]; p.state = 'rest'; p.water = null; if (s.at) { const a = resolvePt(s.at); p.x = a.x; p.y = a.y; } });
     case 'hide': return once(() => { if (W.props[s.what]) W.props[s.what].state = 'hidden'; if (W.animals[s.what]) W.animals[s.what].visible = false; });
     case 'dig': {
       const h = W.props.hole; let spawn = 0;
@@ -118,17 +159,39 @@ function build(s) {
       });
     }
     case 'move': {
+      // A prop can be moved along a path too: it rolls as it goes, and "float": true leaves it
+      // bobbing in the sea (drawn half under water).
+      if (W.props[s.who]) {
+        const p = W.props[s.who]; let pts, px;
+        return {
+          update(dt) {
+            if (!started) { started = true; pts = s.path.map(resolvePt); p.state = 'moving'; p.water = s.float ? true : null; px = pts[0].x; }
+            t += dt;
+            const u = clamp(t / s.time, 0, 1), n = pts.length - 1, f = u * n, i = Math.min(n - 1, Math.floor(f)), k = f - i;
+            const p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(n, i + 2)];
+            p.x = cr(p0.x, p1.x, p2.x, p3.x, k); p.y = cr(p0.y, p1.y, p2.y, p3.y, k);
+            p.rot = (p.rot || 0) + (p.x - px) / (p.kind === 'ball' ? 5 : 3) * (s.float ? 0.15 : 1); px = p.x;
+            if (u >= 1) { p.state = s.float ? 'float' : 'rest'; return true; }
+            return false;
+          }
+        };
+      }
       const a = W.animals[s.who]; let pts, grabbed = false;
       return {
         update(dt) {
-          if (!started) { started = true; pts = s.path.map(resolvePt); a.visible = true; a.state = 'free'; a.x = pts[0].x; a.y = pts[0].y; }
+          if (!started) { started = true; pts = s.path.map(resolvePt); a.visible = true; a.state = 'free'; a.x = pts[0].x; a.y = pts[0].y; if ('water' in a) a.water = s.water ?? null; }
           t += dt;
           const u = clamp(t / s.time, 0, 1), n = pts.length - 1, f = u * n, i = Math.min(n - 1, Math.floor(f)), k = f - i;
           const p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(n, i + 2)];
           const nx = cr(p0.x, p1.x, p2.x, p3.x, k), ny = cr(p0.y, p1.y, p2.y, p3.y, k);
           if (Math.abs(nx - a.x) > 0.01) a.dir = nx > a.x ? 1 : -1;
+          // Swimmers (with a waterline) point along their path and splash where they break the surface.
+          if (a.water != null) {
+            if (Math.hypot(nx - a.x, ny - a.y) > 0.01) a.ang = Math.atan2(ny - a.y, Math.abs(nx - a.x));
+            if ((a.y - a.water) * (ny - a.water) < 0) fx('splash', { x: nx, y: a.water });
+          }
           a.x = nx; a.y = ny;
-          if (s.grab && !grabbed && f >= s.grabAt) { grabbed = true; W.props[s.grab].state = s.who; fx('feathers', { x: nx, y: ny }); }
+          if (s.grab && !grabbed && f >= (s.grabAt || 0)) { grabbed = true; W.props[s.grab].state = s.who; W.props[s.grab].water = null; if (s.who === 'gull') fx('feathers', { x: nx, y: ny }); }
           if (u >= 1) { if (s.exit) { a.visible = false; if (grabbed) W.props[s.grab].state = 'hidden'; } return true; }
           return false;
         }
@@ -138,6 +201,18 @@ function build(s) {
     case 'detach': return once(() => { const a = W.animals[s.who]; a.state = 'fall'; a.vy = -30; a.snap = 0; });
     default: console.warn('Unknown block', s); return once(() => {});
   }
+}
+// Ease some numbers of obj from where they are to the block's values over s.for seconds.
+function tween(obj, s, keys) {
+  let t = 0, from = null;
+  return {
+    update(dt) {
+      if (!from) { from = {}; for (const k of keys) from[k] = obj[k] || 0; }
+      t += dt; const e = s.for ? ease(clamp(t / s.for, 0, 1)) : 1;
+      for (const k of keys) if (s[k] != null) obj[k] = lerp(from[k], s[k], e);
+      return !s.for || t >= s.for;
+    }
+  };
 }
 function sequence(list) {
   let i = 0, cur = null;

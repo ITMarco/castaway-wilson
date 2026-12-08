@@ -89,24 +89,39 @@ function render() {
   // Backdrop: Marco's scene, a ship, glints on the water and the swaying palm.
   const at = sk.lowRes ? Math.floor(t * 4) / 4 : t;  // the pixel look animates in steps
   drawBackdrop(ctx, v);
+  drawFlood(ctx, at);
   drawShip(ctx, C);
   drawGlints(ctx, C, at, sk);
   drawPalm(ctx, C);
   if (sk.lowRes) { quantize(lctx, low.width, low.height, true); ctx.setTransform(v.s, 0, 0, v.s, -v.left * v.s, -v.top * v.s); }
   // Cast and props: cartoon sprites with outlines.
   drawHole(ctx, C);
+  drawSprout(ctx, C);
   drawAnvil(ctx, C);
-  if (W.props.forest.state !== 'hidden') { shadow(ctx, C, sk, W.props.forest.x, GROUND + 0.3, 6); drawForest(ctx, C); }
+  const fo = W.props.forest;
+  if (fo.state !== 'hidden') {
+    if (fo.water) {
+      // bobbing in the sea: only the top half shows, in a ring of foam
+      ctx.save(); ctx.beginPath(); ctx.rect(v.left, v.top, v.vw, fo.y + 0.8 - v.top); ctx.clip(); drawForest(ctx, C); ctx.restore();
+      ctx.globalAlpha = 0.75; ell(ctx, fo.x, fo.y + 0.9, 6, 1.1, C.foam); ctx.globalAlpha = 1;
+    } else {
+      if (fo.y > GROUND - 12) shadow(ctx, C, sk, fo.x, GROUND + 0.3, 6 * clamp(1 - (GROUND - 5.1 - fo.y) / 12, 0.3, 1));
+      drawForest(ctx, C);
+    }
+  }
   const g = W.wilson;
   shadow(ctx, C, sk, g.x + g.pose.dx * WILSON_SCALE, GROUND + 0.5, 11 - Math.min(4, g.pose.lift * 1.5));
   drawWilson(ctx, C);
+  drawStick(ctx, C);
   for (const key of ['coconut', 'shell']) {
     const p = W.props[key];
     if (p.state !== 'hidden' && p.state !== 'palm') drawCoconut(ctx, C, p.x, p.y, p.rot, p.kind);
   }
   const cb = W.animals.crab; if (cb.visible) drawCrab(ctx, C, cb, t);
+  const dp = W.animals.dolphin; if (dp.visible) drawDolphin(ctx, C, dp);
   const gl = W.animals.gull; if (gl.visible) drawGull(ctx, C, gl);
   drawParts(ctx, C, sk);
+  drawWeatherTint(ctx);
   drawBubbles(ctx, C, t, sk);
   sk.light(ctx, v, t);
 
