@@ -1,0 +1,45 @@
+using Microsoft.Win32;
+
+namespace CastawayWilson;
+
+/// <summary>User settings, stored per user in HKCU\Software\CastawayWilson.</summary>
+internal sealed class Settings
+{
+    private const string RegistryPath = @"Software\CastawayWilson";
+
+    /// <summary>"pixel" or "fresh".</summary>
+    public string Skin { get; set; } = "pixel";
+
+    /// <summary>Pixel-skin buffer height: 360 (640x360, default) or 180 (320x180).</summary>
+    public int PixelRows { get; set; } = 360;
+
+    /// <summary>
+    /// WebView2 needs a writable data folder. A .scr can run from System32, where the default
+    /// location next to the executable is not writable, so it is always set explicitly.
+    /// </summary>
+    public static string WebView2DataFolder => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        "CastawayWilson",
+        "WebView2");
+
+    public static Settings Load()
+    {
+        var settings = new Settings();
+        using var key = Registry.CurrentUser.OpenSubKey(RegistryPath);
+        if (key is null)
+        {
+            return settings;
+        }
+
+        settings.Skin = key.GetValue(nameof(Skin)) as string == "fresh" ? "fresh" : "pixel";
+        settings.PixelRows = key.GetValue(nameof(PixelRows)) is int rows && rows is 180 or 360 ? rows : 360;
+        return settings;
+    }
+
+    public void Save()
+    {
+        using var key = Registry.CurrentUser.CreateSubKey(RegistryPath);
+        key.SetValue(nameof(Skin), Skin, RegistryValueKind.String);
+        key.SetValue(nameof(PixelRows), PixelRows, RegistryValueKind.DWord);
+    }
+}
