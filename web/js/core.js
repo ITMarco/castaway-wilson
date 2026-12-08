@@ -164,6 +164,7 @@ const W = {
     boot: { kind: 'boot', state: 'hidden', x: 0, y: 0, vx: 0, vy: 0, rot: 0 },
     book: { kind: 'book', state: 'hidden', x: 0, y: 0, vx: 0, vy: 0, rot: 0 },
     fire: { kind: 'fire', state: 'hidden', x: 0, y: GROUND, size: 0 },
+    phone: { kind: 'phone', state: 'hidden', x: 0, y: 0, vx: 0, vy: 0, rot: 0, screen: null, zoom: 0, progress: 0 },
     cig: { kind: 'cig', state: 'hidden', x: 0, y: 0, vx: 0, vy: 0, rot: 0, lit: 0 },
     // the feast
     cutlery: { kind: 'cutlery', state: 'hidden', x: 0, y: 0 },

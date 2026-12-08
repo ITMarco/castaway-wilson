@@ -187,6 +187,9 @@ function build(s) {
         t += dt; return t >= T;
       } };
     }
+    // Time flies: the scene turns to "night" or "day" mid-story (best behind a fade); the next
+    // story goes back to the clock.
+    case 'clock': return once(() => { W.time = s.time === 'night' && ART.night ? 'night' : 'day'; const a = art(); HORIZON = a.horizonY; PALM_BASE.x = a.base.x; });
     // Fireworks from "from" (the ship, or a point): "count" rockets over "for" seconds.
     case 'fireworks': {
       let next = 0, n = 0;

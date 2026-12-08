@@ -133,6 +133,7 @@ function render() {
   drawStick(ctx, C);
   drawRod(ctx, C);
   drawCig(ctx, C);
+  drawPhone(ctx, C);
   drawSmallProps(ctx, C);
   for (const key of ['coconut', 'shell']) {
     const p = W.props[key];
@@ -147,6 +148,7 @@ function render() {
   drawSky(ctx, C);
   drawBubbles(ctx, C, t, sk);
   sk.light(ctx, v, t);
+  drawPhoneZoom(ctx, C);
   if (W.fade > 0) { ctx.fillStyle = `rgba(0,0,0,${ease(W.fade)})`; ctx.fillRect(v.left, v.top, v.vw, v.vh); }
 
   if (sk.lowRes) {

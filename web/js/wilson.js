@@ -87,6 +87,10 @@ const ANIMS = {
   // the flare gun (out of nowhere): held up at the sky, then the kick as it fires
   aim: t => { const k = ease(clamp(t / 0.5, 0, 1)); return { gear: 'flaregun', armR: lerp(0.3, 2.45, k), bendR: 0.08, armL: 0.25 + 0.15 * k, lean: -0.12 * k, head: 0.45 * k, eyes: 'open', mouth: 'flat' }; },
   fire: t => { const kick = Math.max(0, 1 - t / 0.25); return { gear: 'flaregun', armR: 2.45 + 0.45 * kick, bendR: 0.08 + 0.3 * kick, armL: 0.4, lean: -0.12 - 0.12 * kick, dx: -0.8 * kick, head: 0.55, eyes: t < 0.3 ? 'closed' : 'wide', mouth: 'o' }; },
+  // the phone: looking at it held up in front of him; tapping away at it; holding it high for a signal
+  phone: t => ({ armR: 1.15, bendR: 1.35, armL: 0.9, bendL: 1.2, head: -0.22 + 0.02 * Math.sin(t * 1.7), lean: 0.04, mouth: 'flat' }),
+  tap: t => ({ armR: 1.15, bendR: 1.35, armL: 1.05 + 0.08 * Math.sin(t * 26), bendL: 1.25, head: -0.25, lean: 0.06, mouth: (t % 0.8) < 0.4 ? 'flat' : 'o' }),
+  phoneUp: t => ({ armR: 3.05 + 0.12 * Math.sin(t * 2.3), bendR: 0.1, wristR: 0.2 * Math.sin(t * 3), armL: 0.35, lift: 0.8 + 0.3 * Math.sin(t * 4.6), head: 0.5, lean: -0.08, eyes: 'open', mouth: 'flat' }),
   // a drag on a cigarette: hand up to the mouth, eyes shut, then a long contented breath out
   smoke: t => { const c = (t % SMOKE_T) / SMOKE_T, up = c < 0.2 ? ease(c / 0.2) : c < 0.42 ? 1 : c < 0.6 ? 1 - ease((c - 0.42) / 0.18) : 0;
     return { armL: -0.25, bendL: 0.9, armR: 0.75, bendR: 0.55, reachR: 'mouth', awayR: 1 - up, lean: -0.08 + 0.03 * Math.sin(t * 1.3), head: 0.06 + 0.12 * up + (c > 0.55 && c < 0.85 ? 0.12 : 0),
