@@ -12,6 +12,9 @@
   #controls { right: 16px; bottom: 16px; display: flex; gap: 8px; }
   #card { left: 16px; top: 14px; text-shadow: 0 1px 3px rgba(0,0,0,.6); }
   #card b { display: block; font-size: 16px; }
+  #info { position: fixed; right: 16px; top: 14px; color: #fff; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; line-height: 1.4; max-height: 80vh; overflow: auto; padding: 10px 12px; font-size: 12px; background: rgba(0,0,0,.55); border-radius: 8px; }
+  #info.off { display: none; }
+  #info i { color: rgba(255,255,255,.65); }
   #hint { left: 16px; bottom: 16px; color: rgba(255,255,255,.85); text-shadow: 0 1px 3px rgba(0,0,0,.6); }
   button { font: inherit; color: #fff; background: rgba(0,0,0,.45); border: 1px solid rgba(255,255,255,.4); border-radius: 8px; padding: 8px 12px; cursor: pointer; }
   button:hover { background: rgba(0,0,0,.7); }
@@ -20,7 +23,8 @@
 <body>
 <canvas id="c"></canvas>
 <div id="card" class="ui"><b id="epTitle"></b><span id="epSub">Castaway Wilson</span></div>
-<div id="hint" class="ui">T pixel/fresh · D day/night · R pixel resolution · N next episode</div>
+<div id="info" class="off"></div>
+<div id="hint" class="ui">T pixel/fresh · D day/night · R pixel resolution · N next episode · I island state</div>
 <div id="controls" class="ui">
   <button id="btnNext" type="button">Next episode</button>
   <button id="btnTime" type="button">Time: Auto</button>
@@ -38,6 +42,8 @@
 <!-- Episodes: add a file here to add a story -->
 <script src="episodes/coconut-economy.js"></script>
 <script src="episodes/x-marks-the-spot.js"></script>
+<!-- The island's memory and the scheduler: after the episodes, which it reads -->
+<script src="js/story.js"></script>
 <script src="js/world.js"></script>
 <script src="js/main.js"></script>
 </body>

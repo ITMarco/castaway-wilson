@@ -148,14 +148,26 @@ function setTime(mode) {
   timeMode = mode; store.set('time', mode); btnTime.textContent = 'Time: ' + cap(mode);
   applyTime(); layoutView();
 }
+// I key: what the island remembers, and which episodes may play now (and why not).
+const info = document.getElementById('info');
+function drawInfo() {
+  if (info.classList.contains('off')) return;
+  const v = W.state, mode = SAVES ? 'saved' : PREVIEW ? 'preview, not saved' : 'test mode, not saved';
+  const rows = Object.keys(v).map(k => `${k}: <b>${v[k]}</b>`).join('<br>');
+  const eps = EPISODES.map(ep => { const w = whyNot(ep); return `${ep === current ? '&#9654; ' : ''}${ep.id} <i>${w || 'may play'}</i> (${story.played[ep.id] || 0}x)`; }).join('<br>');
+  info.innerHTML = `<b>Island state</b> (${mode}, ${story.episodes} episodes)<br>${rows}<br><br><b>Episodes</b><br>${eps}`;
+}
+function toggleInfo() { info.classList.toggle('off'); drawInfo(); }
+setInterval(drawInfo, 500);
 const next = (list, cur) => list[(list.indexOf(cur) + 1) % list.length];
 function showUI() {
   if (SCR) return;
   ui.forEach(el => el.classList.remove('hidden'));
   clearTimeout(uiTimer); uiTimer = setTimeout(() => ui.forEach(el => el.classList.add('hidden')), 3500);
 }
-function showCard(title) {
-  document.getElementById('epTitle').textContent = title;
+function showCard(ep) {
+  document.getElementById('epTitle').textContent = ep.title;
+  document.getElementById('epSub').textContent = ep.saga ? (ep.sagaTitle || ep.saga) + ', part ' + ep.part : 'Castaway Wilson';
   const card = document.getElementById('card');
   card.classList.remove('hidden'); clearTimeout(cardTimer);
   cardTimer = setTimeout(() => card.classList.add('hidden'), 4000);
@@ -163,7 +175,7 @@ function showCard(title) {
 btnRes.addEventListener('click', () => setRes(PIXEL_ROWS === 180 ? 360 : 180));
 btnSkin.addEventListener('click', () => setSkin(skinId === 'pixel' ? 'fresh' : 'pixel'));
 btnTime.addEventListener('click', () => setTime(next(TIME_OPTIONS, timeMode)));
-document.getElementById('btnNext').addEventListener('click', () => startEpisode(epIndex + 1));
+document.getElementById('btnNext').addEventListener('click', () => nextEpisode());
 
 if (SCR) {
   // Screensaver mode: any real input asks the host to close.
@@ -178,7 +190,8 @@ if (SCR) {
   addEventListener('keydown', e => {
     const k = e.key.toLowerCase();
     if (k === 't') setSkin(skinId === 'pixel' ? 'fresh' : 'pixel');
-    if (k === 'n') startEpisode(epIndex + 1);
+    if (k === 'n') nextEpisode();
+    if (k === 'i') toggleInfo();
     if (k === 'r' && SKINS[skinId].lowRes) setRes(PIXEL_ROWS === 180 ? 360 : 180);
     if (k === 'd') setTime(next(TIME_OPTIONS, timeMode));
     showUI();
@@ -189,7 +202,8 @@ addEventListener('resize', resize);
 setSkin(skinId);
 setRes(PIXEL_ROWS);
 setTime(timeMode);
-startEpisode(clamp(Number(params.get('ep')) || 0, 0, EPISODES.length - 1));
+const firstEp = findEpisode(params.get('ep'));
+if (firstEp) playEpisode(firstEp); else nextEpisode();
 updateWilson(0);
 // Dev aid: ?skip=12 starts 12 seconds into the episode.
 for (let r = clamp(Number(params.get('skip')) || 0, 0, 600); r > 0; r -= 0.05) updateWorld(Math.min(r, 0.05));
@@ -197,4 +211,9 @@ showUI();
 requestAnimationFrame(frame);
 
 // Exposed for tinkering from the dev console.
-window.castaway = { W, ART, EPISODES, SKINS, startEpisode, setSkin, setTime };
+window.castaway = {
+  W, ART, EPISODES, SKINS, setSkin, setTime, story,
+  play: id => playEpisode(findEpisode(id)),  // castaway.play('x-marks-the-spot')
+  next: nextEpisode,
+  set: setState                               // castaway.set({ crabs: 'hostile' }), kept if the episode finishes
+};

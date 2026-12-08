@@ -55,6 +55,26 @@ castawayEpisode({
       "for": 3.6
     },
     {
+      "if": {
+        "pinches": ">0"
+      },
+      "then": [
+        {
+          "do": "face",
+          "dir": "camera"
+        },
+        {
+          "do": "anim",
+          "anim": "stare",
+          "for": 1.6
+        },
+        {
+          "do": "face",
+          "at": "hole"
+        }
+      ]
+    },
+    {
       "do": "anim",
       "anim": "peek",
       "for": 1.2
@@ -101,6 +121,14 @@ castawayEpisode({
       "do": "attach",
       "who": "crab",
       "to": "wilson.nose"
+    },
+    {
+      "do": "set",
+      "values": {
+        "pinches": {
+          "add": 1
+        }
+      }
     },
     {
       "together": [

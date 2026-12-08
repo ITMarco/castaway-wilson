@@ -34,6 +34,7 @@ function cr(p0, p1, p2, p3, t) { const t2 = t * t, t3 = t2 * t; return 0.5 * (2 
 /* ---------------------------------------------- director: action blocks */
 function build(s) {
   if (s.together) return together(s.together);
+  if (s.if) return branch(s);
   if (s.then) return sequence(s.then);
   const g = W.wilson;
   let t = 0, started = false;
@@ -48,6 +49,7 @@ function build(s) {
   });
   switch (s.do) {
     case 'wait': return timed();
+    case 'set': return once(() => setState(s.values));
     case 'reset': return once(resetWorld);
     case 'place': return once(() => { g.x = s.x; g.dir = DIRS[s.face] ?? -1; setAnim(g, s.anim || 'idle', true); updateWilson(0); });
     case 'face': return once(() => {
@@ -149,6 +151,12 @@ function sequence(list) {
       return true;
     }
   };
+}
+// { "if": {condition}, "then": [...], "else": [...] }: the condition (see story.js) is checked
+// when the block is reached, so it sees changes made earlier in the same episode.
+function branch(s) {
+  let chosen = null;
+  return { update(dt) { if (!chosen) chosen = sequence(conditionHolds(s.if) ? (s.then || []) : (s.else || [])); return chosen.update(dt); } };
 }
 function together(list) {
   const kids = list.map(build), done = kids.map(() => false);

@@ -9,7 +9,7 @@ function resetWorld() {
   W.bubbles = {}; W.palm.shake = 0;
 }
 
-let epIndex = 0, director = null;
+let current = null, director = null;
 
 // Scene setup block of an episode: positions of fixed props for this story.
 function applyScene(scene) {
@@ -23,21 +23,25 @@ function applyTime() {
   const a = art();
   HORIZON = a.horizonY; PALM_BASE.x = a.base.x;
 }
-function startEpisode(i) {
-  epIndex = mod(i, EPISODES.length);
-  const ep = EPISODES[epIndex];
+// Play one episode. Picking another before it ends (N key) undoes what it changed so far.
+function playEpisode(ep) {
+  if (current) abandonEpisode();
+  current = ep;
   resetWorld();
   applyTime();
   W.hat = pickHat();
   applyScene(ep.scene);
+  beginEpisode();
   director = sequence([...ep.script, { do: 'wait', for: 2 }]);
-  showCard(ep.title);
+  showCard(ep);
 }
+// Let the scheduler choose what happens next on the island (see story.js).
+function nextEpisode() { applyTime(); playEpisode(pickEpisode()); }
 
 /* ----------------------------------------------------------- simulate */
 function updateWorld(dt) {
   W.t += dt;
-  if (director && director.update(dt)) startEpisode(epIndex + 1);
+  if (director && director.update(dt)) { finishEpisode(current); current = null; nextEpisode(); }
   updateWilson(dt);
   const pm = W.palm; pm.amt += (pm.shake - pm.amt) * Math.min(1, dt * 10);
   pm.sway = Math.sin(W.t * 0.9) * 0.35 + pm.amt * Math.sin(W.t * 32);
