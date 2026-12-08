@@ -1,0 +1,121 @@
+<#
+.SYNOPSIS
+    Opens a Castaway Wilson episode in Edge for testing, from a separate test copy of the repo.
+
+.DESCRIPTION
+    Keeps a test worktree next to this repo (..\Johnny-test by default), moves it to the latest
+    commit of a branch on GitHub, and opens web/index.html in Edge with the test options you pick.
+    Press Tab after -Episode to go through every episode.
+
+.EXAMPLE
+    .\testwilson.ps1 -Episode special-delivery
+    .\testwilson.ps1 -Episode the-drought -Time night -Speed 4
+    .\testwilson.ps1 -Episode the-great-feast -State "hunger:starving"
+    .\testwilson.ps1 -Episode stroll -Local          # this working copy, no fetch
+    .\testwilson.ps1 -Reset                          # wipe the saved island state, then play normally
+#>
+[CmdletBinding()]
+param(
+    # The episode to start with. Leave it out to let the scheduler pick.
+    [ValidateSet(
+        'special-delivery', 'the-great-feast', 'the-drought', 'the-sun-returns', 'x-marks-the-spot',
+        'coconut-economy', 'forest-kick', 'forest-dolphin',
+        'stroll', 'ship-ahoy', 'nap', 'forest-chat', 'fishing', 'cookout', 'reading', 'beach-dig',
+        'coconut-snack', 'exercise', 'stargazing')]
+    [string]$Episode,
+
+    # 'fresh' (a brand-new island, the default) or values such as "island_damage:50,crabs:hostile".
+    [string]$State = 'fresh',
+
+    [ValidateSet('day', 'night', 'auto')]
+    [string]$Time = 'day',
+
+    [ValidateSet('fresh', 'pixel')]
+    [string]$Skin = 'fresh',
+
+    [ValidateSet('hair', 'headband', 'coconut', 'sunhat', 'captain')]
+    [string]$Hat,
+
+    [ValidateSet('high', 'low')]
+    [string]$Tide,
+
+    # Fast-forward, 0.25 to 8.
+    [ValidateRange(0.25, 8)]
+    [double]$Speed = 1,
+
+    # Start this many seconds into the episode.
+    [int]$Skip = 0,
+
+    # Pretend it is this date, such as 2026-12-24.
+    [string]$Date,
+
+    # How close the island is (0.4 to 1.2).
+    [double]$Zoom = 0,
+
+    # The branch on GitHub to test.
+    [string]$Branch = 'everyday-life',
+
+    # Where the test copy lives.
+    [string]$TestPath = (Join-Path (Split-Path $PSScriptRoot -Parent) 'Johnny-test'),
+
+    # Wipe the saved island state for good, then play normally (ignores -Episode and -State).
+    [switch]$Reset,
+
+    # Open this working copy as it is, without fetching or touching the test copy.
+    [switch]$Local,
+
+    # Also build the .scr from the test copy (needs the .NET SDK).
+    [switch]$Build
+)
+
+$ErrorActionPreference = 'Stop'
+$repo = $PSScriptRoot
+
+if ($Local) {
+    $root = $repo
+} else {
+    $root = $TestPath
+    Write-Host "Fetching $Branch from GitHub..."
+    git -C $repo fetch origin $Branch
+    if ($LASTEXITCODE -ne 0) { throw "git fetch of '$Branch' failed." }
+
+    if (-not (Test-Path $root)) {
+        Write-Host "Creating the test copy at $root"
+        git -C $repo worktree add --detach $root "origin/$Branch"
+        if ($LASTEXITCODE -ne 0) { throw "Could not create the test worktree at $root." }
+    } else {
+        if (-not (Test-Path (Join-Path $root '.git'))) { throw "$root exists but is not a git worktree. Move it away or pass -TestPath." }
+        $changes = git -C $root status --porcelain
+        if ($changes) { throw "The test copy at $root has local changes. Commit or discard them there first:`n$changes" }
+        git -C $root checkout --quiet --detach "origin/$Branch"
+        if ($LASTEXITCODE -ne 0) { throw "Could not move the test copy to origin/$Branch." }
+    }
+    Write-Host ("Test copy is at " + (git -C $root log --oneline -1))
+}
+
+$index = Join-Path $root 'web\index.html'
+if (-not (Test-Path $index)) { throw "Not found: $index" }
+
+$query = [ordered]@{ skin = $Skin; time = $Time }
+if ($Reset) { $query.state = 'reset' }
+else {
+    if ($Episode) { $query.ep = $Episode }
+    if ($State) { $query.state = $State }
+}
+if ($Hat) { $query.hat = $Hat }
+if ($Tide) { $query.tide = $Tide }
+if ($Speed -ne 1) { $query.speed = $Speed.ToString([Globalization.CultureInfo]::InvariantCulture) }
+if ($Skip -gt 0) { $query.skip = $Skip }
+if ($Date) { $query.date = $Date }
+if ($Zoom -gt 0) { $query.zoom = $Zoom.ToString([Globalization.CultureInfo]::InvariantCulture) }
+
+$qs = ($query.GetEnumerator() | ForEach-Object { "$($_.Key)=$([uri]::EscapeDataString([string]$_.Value))" }) -join '&'
+$url = ([uri]$index).AbsoluteUri + '?' + $qs
+
+if ($Build) {
+    & (Join-Path $root 'build.ps1')
+    Write-Host "Screensaver built in $(Join-Path $root 'dist')"
+}
+
+Write-Host "Opening $url"
+Start-Process msedge $url
