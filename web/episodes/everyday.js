@@ -1,5 +1,5 @@
 // Everyday island life: short activities that play between the stories, picking up from wherever
-// Wilson is. They chain loosely through the island's state (a fish caught now gets cooked later).
+// Wilson is. They chain loosely through the island's state.
 // Episode data: each object passed in is plain JSON.
 castawayEpisode({
   "id": "stroll",
@@ -73,8 +73,8 @@ castawayEpisode({
       "do": "walk",
       "to": {
         "random": [
-          95,
-          112
+          108,
+          120
         ]
       }
     },
@@ -84,7 +84,8 @@ castawayEpisode({
     },
     {
       "do": "ship",
-      "x": "L+12"
+      "x": "L-30",
+      "near": true
     },
     {
       "do": "anim",
@@ -100,18 +101,23 @@ castawayEpisode({
       "do": "anim",
       "anim": "wave",
       "for": [
-        2.5,
-        3.5
+        2,
+        3
       ]
     },
     {
       "do": "anim",
       "anim": "jumpingJack",
-      "for": 2
+      "for": 3.5
     },
     {
       "do": "anim",
       "anim": "wave",
+      "for": 2.5
+    },
+    {
+      "do": "anim",
+      "anim": "jumpingJack",
       "for": 2
     },
     {
@@ -482,13 +488,75 @@ castawayEpisode({
   "id": "cookout",
   "title": "Catch of the Day",
   "kind": "everyday",
-  "weight": 3,
-  "requires": {
-    "fish": ">0"
-  },
+  "weight": 2,
   "script": [
     {
       "do": "rise"
+    },
+    {
+      "do": "walk",
+      "to": {
+        "random": [
+          89,
+          96
+        ]
+      }
+    },
+    {
+      "do": "face",
+      "dir": "left"
+    },
+    {
+      "do": "anim",
+      "anim": "cast",
+      "for": 0.8
+    },
+    {
+      "do": "rod",
+      "cast": {
+        "at": "wilson",
+        "dx": -26,
+        "dy": 14
+      }
+    },
+    {
+      "do": "anim",
+      "anim": "fish",
+      "for": [
+        3,
+        6
+      ]
+    },
+    {
+      "do": "rod",
+      "bite": 1,
+      "for": 0.3
+    },
+    {
+      "do": "anim",
+      "anim": "reel",
+      "for": 1.2
+    },
+    {
+      "do": "drop",
+      "what": "fish",
+      "from": "bob",
+      "onto": "wilson.hand",
+      "time": 0.7,
+      "catch": true
+    },
+    {
+      "do": "rod",
+      "cast": null
+    },
+    {
+      "do": "hide",
+      "what": "rod"
+    },
+    {
+      "do": "anim",
+      "anim": "cheer",
+      "for": 1.4
     },
     {
       "do": "walk",
@@ -560,9 +628,6 @@ castawayEpisode({
     {
       "do": "set",
       "values": {
-        "fish": {
-          "add": -1
-        },
         "hunger": "full"
       }
     },
@@ -923,10 +988,10 @@ castawayEpisode({
     },
     {
       "do": "anim",
-      "anim": "jumpingJack",
+      "anim": "stretch",
       "for": [
-        2.5,
-        4
+        1.6,
+        2.2
       ]
     },
     {

@@ -30,11 +30,12 @@ function blob(c, pts) {
 // A small freighter far out on the horizon: dark hull with a red boot-top, white bridge, a funnel
 // with a trail of smoke, all softened by the haze of distance. It never notices Wilson.
 function drawShip(ctx, C) {
-  const sx = W.ship.x, y = HORIZON + 0.25, night = W.time === 'night';
-  if (sx < view.left - 40 || sx > view.right + 40) return;
-  const haze = night ? '#18244a' : '#a9c2d8', h = c => mixHex(c, haze, night ? 0.45 : 0.3);
+  // Far out it sits on the horizon in haze; "near" (see the ship block) it passes much closer and bigger.
+  const near = W.ship.near || 0, sx = W.ship.x, y = HORIZON + 0.25 + near * 9, night = W.time === 'night';
+  if (sx < view.left - 40 - near * 30 || sx > view.right + 40 + near * 30) return;
+  const haze = night ? '#18244a' : '#a9c2d8', h = c => mixHex(c, haze, (night ? 0.45 : 0.3) * (1 - near * 0.6));
   ctx.save();
-  ctx.translate(sx, y);
+  ctx.translate(sx, y); if (near) ctx.scale(2.6, 2.6);
   // smoke, drifting back behind the funnel
   if (!INK) for (let i = 0; i < 6; i++) {
     const u = ((W.t * 0.25 + i / 6) % 1), r = 0.5 + u * 1.6;

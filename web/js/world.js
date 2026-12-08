@@ -140,7 +140,10 @@ function updateWorld(dt) {
   updateVisitors(dt);
   W.fade = fadeTarget > W.fade ? Math.min(fadeTarget, W.fade + dt / FADE_TIME) : Math.max(fadeTarget, W.fade - dt / FADE_TIME);
   // background life
-  W.ship.x += dt * 2.5; if (W.ship.x > view.right + 200) W.ship.x = view.left - 40;
+  // A near ship sails past faster and then is gone; the far one keeps going round.
+  W.ship.x += dt * (W.ship.near ? 9 : 2.5);
+  if (W.ship.near && W.ship.x > view.right + 40) { W.ship.near = 0; W.ship.x = view.left - 160; }
+  if (W.ship.x > view.right + 200) W.ship.x = view.left - 40;
   updateParts(dt);
 }
 

@@ -106,7 +106,7 @@ castawayEpisode({
 | `grow` | `what`, `to` (0..1), `for` | A prop growing in place, such as the `sprout` or the `fire` |
 | `rise` | | Gets Wilson on his feet if the activity before left him sitting or asleep; does nothing otherwise |
 | `rod` | `cast` (a point in the sea, or `null` to reel in), or `bite` (0..1) with `for` | The fishing rod in his hand, its line and float |
-| `ship` | `x` | Puts the ship on the horizon somewhere (`"L+12"`: just in from the left) |
+| `ship` | `x`, `near` | Puts the ship on the horizon somewhere (`"L+12"`: just in from the left); `"near": true` sends it past much closer, big enough to wave at |
 | `set` | `values` | Change the island's state: `{ "do": "set", "values": { "crabs": "hostile", "bonks": { "add": 1 } } }` |
 | `if` | a condition, `then`, `else` | `{ "if": { "pinches": ">0" }, "then": [...], "else": [...] }` |
 
@@ -128,7 +128,7 @@ A condition is an object whose tests must all pass: a value (`"crabs": "hostile"
 
 ### Everyday life and stories
 
-Like the old screensavers, the island runs on two kinds of episode. **Everyday** activities (`"kind": "everyday"`, all in `web/episodes/everyday.js`: a stroll, fishing, a cookout, a nap, reading, digging, a coconut snack, keeping fit, waving at a ship, a word with Forest, stargazing) are short, have no title card, and follow on from wherever Wilson is; they start with a `rise` block and should leave nothing lying about (what they do leave is tidied away). They chain loosely through the state: a fish caught while fishing makes the cookout possible later; a coconut on the head makes him grumpy, which lets Blame It on Forest play. After a run of two to five of them (`EVERYDAY_RUN` in `story.js`) the scheduler drops in a **special**: a story with a title card that sets up its own scene.
+Like the old screensavers, the island runs on two kinds of episode. **Everyday** activities (`"kind": "everyday"`, all in `web/episodes/everyday.js`: a stroll, fishing, a cookout, a nap, reading, digging, a coconut snack, keeping fit, jumping and waving at a ship that passes close by, a word with Forest, stargazing) are short, have no title card, and follow on from wherever Wilson is; they start with a `rise` block and should leave nothing lying about (what they do leave is tidied away). They chain loosely through the state: a coconut on the head makes him grumpy, which lets Blame It on Forest play. After a run of two to five of them (`EVERYDAY_RUN` in `story.js`) the scheduler drops in a **special**: a story with a title card that sets up its own scene.
 
 A scene change fades through black: when the clock has turned to night or day, when the tide has turned, before some specials at random (`FADE_CHANCE` in `world.js`) and before any episode with `"fade": true`. After a fade an everyday activity finds Wilson somewhere new (asleep under the palm, at night).
 

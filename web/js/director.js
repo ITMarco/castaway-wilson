@@ -166,7 +166,8 @@ function build(s) {
       return tween(p, s, ['bite']);
     }
     // The ship on the horizon: put it somewhere ("x": "L-10" to start it at the left edge).
-    case 'ship': return once(() => { W.ship.x = typeof s.x === 'number' ? s.x : resolveX(s.x); });
+    // "near": true sends it past much closer in, big enough to wave at.
+    case 'ship': return once(() => { W.ship.x = typeof s.x === 'number' ? s.x : resolveX(s.x); W.ship.near = s.near ? 1 : 0; });
     case 'grow': return tween(W.props[s.what], { for: s.for, size: s.to }, ['size']);
     case 'fx': return once(() => fx(s.kind, typeof s.at === 'string' ? anchor(s.at) : resolvePt(s.at)));
     case 'pickup': return once(() => { W.props[s.what].state = 'held'; W.props[s.what].water = null; });
