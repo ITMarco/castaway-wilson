@@ -282,6 +282,20 @@ function drawBubbles(ctx, C, t, skin) {
         ell(ctx, -1.5, -1.6, 0.8, 0.5, 'rgba(255,255,255,0.5)', -0.5);
         ctx.restore();
       }
+      else if (b.icon === 'brokenheart') {
+        // the heart, cracked down the middle, its halves drifting apart
+        const gap = 0.4 + 0.3 * Math.min(1, b.t / 1.2);
+        for (const side of [-1, 1]) {
+          ctx.save(); ctx.translate(side * gap, 0.3 * (side + 1)); ctx.rotate(side * 0.12 * Math.min(1, b.t / 1.2));
+          shape(ctx, '#9c2a14', c => {
+            c.moveTo(0, -1.8);
+            if (side < 0) { c.bezierCurveTo(-3.4, -4, -4.6, 0, 0, 3.2); c.lineTo(-0.5, 1.6); c.lineTo(0.5, 0.4); c.lineTo(-0.6, -0.6); }
+            else { c.bezierCurveTo(3.4, -4, 4.6, 0, 0, 3.2); c.lineTo(-0.5, 1.6); c.lineTo(0.5, 0.4); c.lineTo(-0.6, -0.6); }
+            c.closePath();
+          });
+          ctx.restore();
+        }
+      }
       else if (b.icon === 'x') { line(ctx, -2.5, -2.5, 2.5, 2.5, 1.4, C.grawlix); line(ctx, -2.5, 2.5, 2.5, -2.5, 1.4, C.grawlix); }
       else text(ctx, b.icon || '?', 0, 0.5, 8, C.ink, skin.font);
     } else {
@@ -313,6 +327,8 @@ function fx(kind, at) {
     P.push({ k: 'z', x: at.x, y: at.y, vx: -4.5, vy: -8, g: 0, life: 2.4, max: 2.4 });
   } else if (kind === 'rain') {
     P.push({ k: 'rain', x: at.x, y: at.y, vx: 0, vy: 60, g: 120, life: 1.2, max: 1.2 });
+  } else if (kind === 'tear') {
+    P.push({ k: 'tear', x: at.x, y: at.y, vx: at.vx || 0, vy: -14, g: 140, life: 0.8, max: 0.8 });
   } else if (kind === 'splash') {
     for (let i = 0; i < 4; i++) P.push({ k: 'spray', x: at.x + (rnd() - 0.5) * 4, y: at.y, vx: (rnd() - 0.6) * 30, vy: -30 - rnd() * 30, g: 160, life: 0.6, max: 0.6 });
   } else if (kind === 'pop') {
@@ -343,6 +359,7 @@ function drawParts(ctx, C, skin) {
     else if (p.k === 'rain') line(ctx, p.x, p.y - 1.6, p.x, p.y, 0.35, '#7fb6e8');
     else if (p.k === 'pour') line(ctx, p.x + 0.7, p.y - 3.6, p.x, p.y, 0.3, W.time === 'night' ? '#9fb2d6' : '#c9ddf0');
     else if (p.k === 'burst') line(ctx, p.x + 0.3, p.y - 4.5, p.x, p.y, 0.5, W.time === 'night' ? '#8fb0e0' : '#9ccaf2');
+    else if (p.k === 'tear') ell(ctx, p.x, p.y, 0.55, 0.75, '#7fc4f5');
     else if (p.k === 'spray') ell(ctx, p.x, p.y, 0.7, 0.7, C.foam);
     else if (p.k === 'puff') ell(ctx, p.x, p.y, 2.2 * (1.3 - k), 1.8 * (1.3 - k), C.bubble);
     else if (p.k === 'sparkle') star(ctx, p.x, p.y, 1.6 * Math.sin(k * Math.PI), C.glint);

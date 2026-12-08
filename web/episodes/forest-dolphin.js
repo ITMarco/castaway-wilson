@@ -216,20 +216,6 @@ castawayEpisode({
       "for": 1.6
     },
     {
-      "together": [
-        {
-          "do": "anim",
-          "anim": "ouch",
-          "for": 1.6
-        },
-        {
-          "do": "say",
-          "kind": "grawlix",
-          "for": 1.6
-        }
-      ]
-    },
-    {
       "do": "anim",
       "anim": "sigh",
       "for": 1.8
@@ -243,13 +229,13 @@ castawayEpisode({
       "together": [
         {
           "do": "anim",
-          "anim": "wake",
-          "for": 3
+          "anim": "cry",
+          "for": 3.6
         },
         {
           "do": "think",
-          "icon": "heart",
-          "for": 2.4
+          "icon": "brokenheart",
+          "for": 3.6
         }
       ]
     },
@@ -309,7 +295,8 @@ castawayEpisode({
         {
           "then": [
             {
-              "do": "wait",
+              "do": "anim",
+              "anim": "cry",
               "for": 3.5
             },
             {
@@ -465,12 +452,13 @@ castawayEpisode({
       "together": [
         {
           "do": "anim",
-          "anim": "sleep"
+          "anim": "happy",
+          "for": 4
         },
         {
           "do": "think",
           "icon": "heart",
-          "for": 3
+          "for": 3.5
         }
       ]
     }

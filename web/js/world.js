@@ -75,6 +75,11 @@ function updateWorld(dt) {
   if (cb.state === 'nose') { const n = W.wilson.rig.nose; cb.x = n.x + (W.wilson.dir || 1) * 1.5 * PROP_SCALE; cb.y = n.y + 3.8 * PROP_SCALE + Math.sin(W.t * 14) * 0.6; }
   else if (cb.state === 'fall') { cb.vy += G * dt; cb.y += cb.vy * dt; if (cb.y >= GROUND - 1.5) { cb.y = GROUND - 1.5; cb.state = 'free'; } }
   if (cb.snap > 0 && cb.state !== 'nose') cb.snap = Math.max(0, cb.snap - dt);
+  // tears while he cries
+  if (W.wilson.anim === 'cry' && Math.random() < dt * 9) {
+    const h = W.wilson.rig.head, d = W.wilson.rig.d || 1;
+    fx('tear', { x: h.x + d * (0.8 + Math.random() * 1.5) * WILSON_SCALE, y: h.y + 0.5 * WILSON_SCALE, vx: d * (6 + Math.random() * 10) });
+  }
   // bubbles: Zzz emits drifting z's
   for (const who in W.bubbles) {
     const b = W.bubbles[who]; b.t += dt;
