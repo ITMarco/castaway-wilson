@@ -6,50 +6,72 @@
    for real beside the island ('poseidon', an animal: x, rise 0..1, reach 0..1, wag, hold): he reaches
    over, plucks the binoculars off Wilson's face (hold) and sinks away with them. Our own designs. */
 
-const MERMAID_HAIR = ['#d8452a', '#f0c040'], POSEIDON_K = 0.62;
+const POSEIDON_K = 0.62;
 
-/* ------------------------------------------------------------ a mermaid */
-// Sitting on a rock, side on, facing +x, origin where she sits; about 20 units tall at k = 1.
-// wave: her near arm waves above her head (0..1); hair: colour.
-function drawMermaid(ctx, x, y, k, dir, hair, t, wave) {
-  const skin = nc('#f3c3a0'), tail = nc('#2fa58e'), tailDk = nc('#1d7466'), shell = nc('#f08aa8');
-  const fl = Math.sin(t * 2.6) * 0.18, sw = Math.sin(t * 1.7) * 0.6;
-  inked(ctx, () => scaled(ctx, x, y, () => {
-    ctx.scale(dir, 1);
-    // hair falling down her back (behind her)
-    shape(ctx, nc(hair), c => { c.moveTo(1, -18.5); c.quadraticCurveTo(-5 + sw, -15, -4.5 + sw, -6); c.quadraticCurveTo(-3.5 + sw * 1.4, -1.5, -1.2, -3); c.quadraticCurveTo(-1.5, -9, -0.5, -12); c.quadraticCurveTo(0.5, -14, 2.2, -14.5); c.closePath(); });
-    // the tail: down over the edge of the rock, curling up to a fin
-    shape(ctx, lin(ctx, 0, -2, 0, 9, [[0, lit(tail, 0.15)], [1, tailDk]]), c => { c.moveTo(-2.4, -1.2); c.quadraticCurveTo(-1, 7, 7, 6.5); c.quadraticCurveTo(10.5, 6, 12, 3.2); c.lineTo(12.8, 4.2); c.quadraticCurveTo(11, 8, 7, 8.6); c.quadraticCurveTo(-3.2, 9, -3.4, 0); c.closePath(); });
-    ctx.save(); ctx.translate(12.3, 3.6); ctx.rotate(-0.5 + fl);
-    shape(ctx, nc('#5cc8b0'), c => { c.moveTo(0, 0); c.quadraticCurveTo(2.5, -4.5, 5.2, -4.2); c.quadraticCurveTo(3.2, -1.5, 3.6, 0.6); c.quadraticCurveTo(4.6, 3.6, 2.6, 4.6); c.quadraticCurveTo(1.5, 1.8, 0, 0.8); c.closePath(); });
+/* ------------------------------------------------------------ the mermaids */
+// Painted, from Marco's mermaid (web/art/mermaids.js, made by tools/make-mermaids.ps1): copper hair
+// with a violet tail, blonde with a sea-teal tail, dark hair with a gold tail. Each is a body and a
+// raised forearm, so she can wave around her elbow.
+const MERMAIDS = ['copper', 'blonde', 'dark'];
+const MER_IMG = {};
+if (typeof MERMAID_ART !== 'undefined') for (const n of MERMAIDS) {
+  const load = src => { const im = new Image(); im.src = src; return im; };
+  MER_IMG[n] = { body: load(MERMAID_ART[n].body), arm: load(MERMAID_ART[n].arm) };
+}
+// One mermaid, her waist (the pearl belt) at x, y, h units from the top of her head to the tip of
+// her fin. dir -1 mirrors her. wave 0..1 waves the raised hand; she bobs gently on her own clock t.
+function drawMermaid(ctx, which, x, y, h, dir, t, wave) {
+  const im = MER_IMG[which], A = MERMAID_ART; if (!im || !im.body.complete || !im.body.naturalWidth) return;
+  const s = h / A.size[1], night = W.time === 'night';
+  const pic = src => night ? tinted(src, `brightness(${CHAR_NIGHT}) saturate(0.8)`) : src;
+  ctx.save();
+  ctx.translate(x, y + Math.sin(t * 1.6) * h * 0.006); ctx.scale(dir * s, s);
+  ctx.rotate(Math.sin(t * 1.1) * 0.025);
+  ctx.translate(-A.waist[0], -A.waist[1]);
+  ctx.drawImage(pic(im.body), 0, 0);
+  // the forearm, waving from the elbow
+  const a = (wave || 0) * Math.sin(t * 7) * 0.22 - (wave || 0) * 0.05;
+  ctx.translate(A.elbow[0], A.elbow[1]); ctx.rotate(a); ctx.translate(-A.elbow[0], -A.elbow[1]);
+  ctx.drawImage(pic(im.arm), 0, 0);
+  ctx.restore();
+}
+// The rock they lounge on: a weathered, wet dark stone with a sunlit top, weed and barnacles, the
+// sea washing round its foot. Origin at the waterline, about 30 units wide at k = 1.
+function drawMerRock(ctx, x, y, k, t) {
+  const night = W.time === 'night', T = t || 0;
+  scaled(ctx, x, y, () => {
+    const body = c => { c.moveTo(-15, 1); c.bezierCurveTo(-15.5, -3, -12, -5.5, -9, -6); c.bezierCurveTo(-7, -8.6, -3, -9.4, 0, -8.6); c.bezierCurveTo(3, -9.8, 7.5, -8.4, 9, -6.2); c.bezierCurveTo(12.5, -5.4, 15.5, -2.6, 15.5, 1); c.closePath(); };
+    // the stone, lit from above left
+    ctx.beginPath(); body(ctx);
+    const g = ctx.createRadialGradient(-5, -9, 1, 0, -3, 17);
+    g.addColorStop(0, nc('#b8b0a2')); g.addColorStop(0.35, nc('#8a8478')); g.addColorStop(0.75, nc('#5a5850')); g.addColorStop(1, nc('#34363a'));
+    ctx.fillStyle = g; ctx.fill();
+    ctx.save(); ctx.beginPath(); body(ctx); ctx.clip();
+    // facets and cracks
+    ctx.fillStyle = 'rgba(20,22,26,0.28)';
+    ctx.beginPath(); ctx.moveTo(1, -8.8); ctx.bezierCurveTo(2.5, -5, 6, -3, 15, -1); ctx.lineTo(16, 2); ctx.lineTo(3, 2); ctx.bezierCurveTo(2, -2, 0, -5, 1, -8.8); ctx.fill();
+    ctx.fillStyle = 'rgba(255,250,235,0.16)';
+    ctx.beginPath(); ctx.moveTo(-9, -6); ctx.bezierCurveTo(-6, -8, -2, -8.6, 0, -8.4); ctx.bezierCurveTo(-3, -7, -6, -5.6, -9, -6); ctx.fill();
+    ctx.strokeStyle = 'rgba(20,20,24,0.45)'; ctx.lineWidth = 0.25; ctx.lineCap = 'round';
+    for (const [x0, y0, x1, y1] of [[-7, -5.5, -5, -2.2], [-5, -2.2, -6.2, 0.6], [5, -7.6, 6.4, -5], [10, -4.6, 11.6, -1.4], [-12, -3, -10.4, -1]]) { ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo((x0 + x1) / 2 + 0.6, (y0 + y1) / 2, x1, y1); ctx.stroke(); }
+    // the wet band near the water, and weed hanging in it
+    const wet = ctx.createLinearGradient(0, -2.5, 0, 1); wet.addColorStop(0, 'rgba(10,20,26,0)'); wet.addColorStop(1, 'rgba(10,20,26,0.55)');
+    ctx.fillStyle = wet; ctx.fillRect(-16, -2.5, 32, 4);
+    // weed hanging limp in the wash: thin dark fronds
+    ctx.strokeStyle = nc('#2c4a22'); ctx.lineCap = 'round';
+    for (let i = 0; i < 14; i++) { const xx = -14 + i * 2.1 + Math.sin(i * 7) * 0.7, l = 0.8 + (i * 37 % 5) * 0.25; ctx.lineWidth = 0.22 + (i % 3) * 0.08; ctx.beginPath(); ctx.moveTo(xx, -1.2 - (i * 13 % 3) * 0.3); ctx.quadraticCurveTo(xx + 0.3 + Math.sin(T * 1.5 + i) * 0.2, -0.2, xx + 0.1, 1 + l * 0.2); ctx.stroke(); }
+    // speckles of lichen and barnacle on the dry stone
+    for (let i = 0; i < 26; i++) { const xx = -12 + (i * 53 % 25), yy = -7.5 + (i * 29 % 13) * 0.5; ctx.fillStyle = i % 3 ? 'rgba(235,228,210,0.35)' : 'rgba(150,150,90,0.3)'; ctx.beginPath(); ctx.ellipse(xx, yy, 0.22, 0.15, 0, 0, TAU); ctx.fill(); }
     ctx.restore();
-    if (!INK) { ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 0.25; for (let i = 0; i < 6; i++) { const u = i / 6; ctx.beginPath(); ctx.arc(-1.8 + u * 9, 2.5 + u * 3.6 - u * u * 2.5, 0.9, 0.2, Math.PI - 0.2); ctx.stroke(); } }
-    // torso, hips into the tail
-    shape(ctx, lin(ctx, -2, -12, 3, -1, [[0, lit(skin, 0.1)], [1, dim(skin, 0.12)]]), c => { c.moveTo(-2.4, -0.6); c.quadraticCurveTo(-1.6, -6, -1.6, -8); c.quadraticCurveTo(-1.6, -12, 0.2, -12.4); c.lineTo(2.2, -12.4); c.quadraticCurveTo(3.4, -11, 2.8, -8.6); c.quadraticCurveTo(1.4, -5.5, 2.4, -1); c.closePath(); });
-    // the seashell top
-    for (const [sx, sy, s] of [[2.6, -9.2, 1], [1.2, -9.4, 0.85]]) shape(ctx, s < 1 ? dim(shell, 0.15) : shell, c => { c.moveTo(sx - 1.4 * s, sy + 0.4); c.quadraticCurveTo(sx - 1.2 * s, sy - 1.6 * s, sx, sy - 1.7 * s); c.quadraticCurveTo(sx + 1.4 * s, sy - 1.5 * s, sx + 1.4 * s, sy + 0.4); c.quadraticCurveTo(sx, sy + 1 * s, sx - 1.4 * s, sy + 0.4); c.closePath(); });
-    if (!INK) for (let i = -1; i <= 1; i++) line(ctx, 2.6, -8.6, 2.6 + i * 0.7, -10.6, 0.15, dim(shell, 0.35));
-    // neck and head
-    rect(ctx, 0.4, -13.8, 1.4, 1.8, skin);
-    ell(ctx, 1.4, -16, 3, 3.2, skin);
-    ell(ctx, 4.1, -15.6, 0.7, 0.55, skin);
-    if (!INK) { ell(ctx, 2.9, -16.6, 0.45, 0.6, '#1a0e08'); ell(ctx, 3.05, -16.8, 0.15, 0.18, '#ffffff'); curve(ctx, 0.3, '#1a0e08', c => { c.moveTo(2.2, -17.6); c.lineTo(3.3, -17.9); }); ell(ctx, 2.2, -15, 0.8, 0.5, 'rgba(240,110,110,0.45)'); curve(ctx, 0.3, '#b23a3a', c => c.arc(3.1, -14.9, 0.8, 0.3, 1.6)); }
-    // the hair on top: a fringe and long waves over the shoulder
-    shape(ctx, nc(hair), c => { c.moveTo(-1.6, -15); c.quadraticCurveTo(-1.6, -19.6, 2, -19.4); c.quadraticCurveTo(4.6, -19, 4.3, -17.2); c.quadraticCurveTo(2.6, -18.2, 1.4, -17.4); c.quadraticCurveTo(0.6, -15.4, 0.4, -12.8); c.quadraticCurveTo(-0.8, -11, -1.2, -12.6); c.closePath(); });
-    if (!INK) { ell(ctx, 4.3, -17.2, 0.9, 0.7, nc('#ffffff')); ell(ctx, 4.3, -17.2, 0.45, 0.35, nc('#f07aa0')); }
-    // her arm: resting on the rock, or waving
-    const a = wave ? 2.6 + 0.35 * Math.sin(t * 9) : 0.35, e = { x: 1 + Math.sin(a) * 4, y: -11.5 + Math.cos(a) * 4 }, h = { x: e.x + Math.sin(a + (wave ? 0.3 : 0.6)) * 3.6, y: e.y + Math.cos(a + (wave ? 0.3 : 0.6)) * 3.6 };
-    line(ctx, 1, -11.5, e.x, e.y, 1.2, skin); line(ctx, e.x, e.y, h.x, h.y, 1.05, skin); ell(ctx, h.x, h.y, 0.75, 0.75, skin);
-  }, k));
+    // the sea washing round its foot
+    for (let i = 0; i < 3; i++) {
+      const u = (T * 0.5 + i / 3) % 1;
+      ctx.globalAlpha = (1 - u) * (night ? 0.45 : 0.7); ctx.strokeStyle = '#f2fbff'; ctx.lineWidth = 0.45;
+      ctx.beginPath(); ctx.ellipse(0, 0.8, 15.5 + u * 4, 1.2 + u * 0.6, 0, Math.PI * 0.05, Math.PI * 0.95); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }, k);
 }
-// The rock they sit on.
-function drawMerRock(ctx, x, y, k) {
-  inked(ctx, () => scaled(ctx, x, y, () => {
-    shape(ctx, lin(ctx, 0, -2, 0, 8, [[0, nc('#9aa0a4')], [1, nc('#4e5458')]]), c => { c.moveTo(-14, 8); c.quadraticCurveTo(-13, -1, -6, -1.6); c.quadraticCurveTo(0, -3.4, 6, -1.4); c.quadraticCurveTo(13, -0.4, 15, 8); c.closePath(); });
-    if (!INK) { ell(ctx, -3, -0.6, 5, 0.9, 'rgba(255,255,255,0.25)'); ell(ctx, 8, 3, 2, 1.2, nc('#5f8a3a')); }
-  }, k));
-}
-
 /* ------------------------------------------------------------ Poseidon */
 // The sea god, risen from the water to his waist, facing +x: sea-green skin, a great white beard
 // and mane, a gold crown and trident, and a face like thunder. Origin at the waterline; about 110
@@ -132,16 +154,23 @@ function drawPoseidonWorld(ctx, part) {
   ctx.restore();
   if (part !== 'arm' && !INK && (p.rise ?? 1) > 0.02) { ctx.globalAlpha = 0.75; ell(ctx, b.x, b.y, 18, 1.6, '#f4fbff'); ctx.globalAlpha = 1; }
 }
-function drawMermaidsWorld(ctx) {
-  const m = W.animals.mermaids; if (!m.visible) return;
-  const y = HORIZON + 4, k = 0.32, dive = ease(clamp(m.dive || 0, 0, 1));
-  drawMerRock(ctx, m.x, y + 1, k);
-  ctx.save(); ctx.beginPath(); ctx.rect(view.left, view.top, view.vw, y + 1 - view.top); ctx.clip();
-  drawMermaid(ctx, m.x - 2, y + dive * 9, k, 1, MERMAID_HAIR[0], W.t, false);
-  drawMermaid(ctx, m.x + 2.5, y + dive * 9, k, -1, MERMAID_HAIR[1], W.t + 1.3, false);
+// The three of them on their rock, its waterline at x, y, sized by K (the rock is 46 K wide): copper
+// and blonde lounging on its shoulders with their tails draped down its sides, the dark-haired one
+// leaning over the top behind. dive 0..1 slips them all under. Clipped at the water.
+function drawMerGroup(ctx, x, y, K, t, dive, waves) {
+  const mh = K * 23, sink = ease(clamp(dive || 0, 0, 1)) * K * 26;
+  const water = () => { ctx.save(); ctx.beginPath(); ctx.rect(x - K * 60, y - K * 80, K * 120, K * 80 + K * 0.4); ctx.clip(); };
+  water(); drawMermaid(ctx, 'dark', x + K * 1.5, y - K * 14.5 + sink, mh * 0.85, 1, t + 2.1, waves ? +((t + 1) % 4 < 1.5) : 0); ctx.restore();
+  drawMerRock(ctx, x, y, K * 1.5, t);
+  water();
+  drawMermaid(ctx, 'copper', x - K * 9, y - K * 11 + sink, mh, -1, t, waves ? 1 : 0);
+  drawMermaid(ctx, 'blonde', x + K * 9, y - K * 11 + sink, mh, 1, t + 1.3, waves && (t % 3) < 1.6 ? 1 : 0);
   ctx.restore();
 }
-
+function drawMermaidsWorld(ctx) {
+  const m = W.animals.mermaids; if (!m.visible) return;
+  drawMerGroup(ctx, m.x, HORIZON + 4.3, 0.22, W.t, m.dive, false);
+}
 /* ------------------------------------------------------------ the binocular view */
 // Two linked circles up in the sky: the mermaids close up on their rock, waving; then the sea god
 // rises in front of them, glaring straight back.
@@ -155,16 +184,23 @@ function drawBinoView(ctx) {
   // the scene: sky, the far sea, the rock and the mermaids, big
   const top = cy - R, hz = cy + R * 0.15, bot = cy + R;
   const night = W.time === 'night';
-  ctx.fillStyle = lin(ctx, 0, top, 0, hz, night ? [[0, '#0f1a3a'], [1, '#3a5684']] : [[0, '#5aa6e8'], [1, '#bfe2f6']]); ctx.fillRect(cx - o - R, top, 2 * (o + R), hz - top);
-  ctx.fillStyle = lin(ctx, 0, hz, 0, bot, [[0, nc('#2f7fb8')], [1, nc('#1a5a8c')]]); ctx.fillRect(cx - o - R, hz, 2 * (o + R), bot - hz);
   const K = R / 22, t = W.t, dive = ease(clamp(m.dive || 0, 0, 1));
+  // the painting itself, magnified round the rock (the far rock is 0.22 K-units a world unit), soft as
+  // through glass; its horizon on the lens horizon
+  const a = art(), im = a.backdropImg, Lx = cx - o - R, Wd = 2 * (o + R);
+  ctx.fillStyle = lin(ctx, 0, top, 0, hz, night ? [[0, '#0f1a3a'], [1, '#3a5684']] : [[0, '#5aa6e8'], [1, '#bfe2f6']]); ctx.fillRect(Lx, top, Wd, hz - top);
+  ctx.fillStyle = lin(ctx, 0, hz, 0, bot, [[0, nc('#2f7fb8')], [1, nc('#1a5a8c')]]); ctx.fillRect(Lx, hz, Wd, bot - hz);
+  if (im && im.complete && im.naturalWidth) {
+    const sc = a.k * 0.22 / K, sw = Wd * sc, sh = 2 * R * sc;
+    // (at night, clear of the moon's glitter on the water, which goes blocky this close)
+    const moonPx = a.moonX !== undefined ? a.island.cx + (a.moonX - ISLAND.x) * a.k : -1e9;
+    const sx = clamp(Math.max(a.island.cx + (m.x - ISLAND.x) * a.k - (cx - Lx) * sc, moonPx + a.k * 25), 0, a.size[0] - sw - 1);
+    const sy = clamp(a.horizon - (hz - top) * sc, 0, a.size[1] - sh - 1);
+    ctx.drawImage(im, sx, sy, sw, sh, Lx, top, Wd, 2 * R);
+  }
   ctx.globalAlpha = 0.35; for (let i = 0; i < 9; i++) { const yy = hz + (i + 1) * (bot - hz) / 10, xx = cx - o - R + ((i * 37 + t * 6) % (2 * (o + R))); line(ctx, xx, yy, xx + K * 4, yy, K * 0.3, '#e8f6ff'); } ctx.globalAlpha = 1;
   const ry = hz + R * 0.32;
-  drawMerRock(ctx, cx, ry, K * 1.5);
-  ctx.save(); ctx.beginPath(); ctx.rect(cx - o - R, top, 2 * (o + R), ry + K * 9 - top); ctx.clip();
-  drawMermaid(ctx, cx - K * 11, ry - K * 1.4 + dive * K * 30, K, 1, MERMAID_HAIR[0], t, true);
-  drawMermaid(ctx, cx + K * 11, ry - K * 1.4 + dive * K * 30, K, -1, MERMAID_HAIR[1], t + 1.3, (t % 3) < 1.6);
-  ctx.restore();
+  drawMerGroup(ctx, cx, ry, K, t, dive, true);
   // hearts drift up while all is well
   if ((m.peek || 0) < 0.05) for (let i = 0; i < 3; i++) { const u = ((t * 0.4 + i / 3) % 1); ctx.globalAlpha = 1 - u; heartAt(ctx, cx + (i - 1) * K * 8, ry - K * 22 - u * K * 14, K * 1.6); ctx.globalAlpha = 1; }
   // the sea god rising in front, glaring and wagging his finger

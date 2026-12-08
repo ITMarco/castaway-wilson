@@ -368,19 +368,47 @@ function drawFire(ctx, C) {
 }
 
 /* ------------------------------------------------------------------- tide */
+const tideCache = { key: null };
+function lowTideLayer(cx, rx) {
+  const a = art(), im = a.backdropImg; if (!im.complete || !im.naturalWidth) return null;
+  const key = W.time + '|' + cx.toFixed(1) + '|' + rx.toFixed(1) + '|' + a.k;
+  if (tideCache.key === key) return tideCache;
+  const S = 4, k = a.k, ry = SHORE.ry, cy = SHORE.cy;
+  const X0 = cx - rx - 16, X1 = cx + rx + 16, Y0 = cy - ry - 16, Y1 = cy + ry + 14;
+  const w = Math.ceil((X1 - X0) * S), h = Math.ceil((Y1 - Y0) * S);
+  const mk = () => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.setTransform(S, 0, 0, S, -X0 * S, -Y0 * S); return [c, g]; };
+  // the band: soft on the sea side, tucked just under the painted beach on the inside
+  const [m, g] = mk();
+  g.filter = `blur(${2.2 * S}px)`; g.fillStyle = '#000';
+  g.beginPath(); g.ellipse(cx, cy + 0.6, rx + 8.5, ry + 5.2, 0, 0, TAU); g.fill();
+  g.globalCompositeOperation = 'destination-out'; g.filter = `blur(${0.8 * S}px)`;
+  g.beginPath(); g.ellipse(cx, cy, rx - 1.5, ry - 0.8, 0, 0, TAU); g.fill();
+  // filled with the painting's own sand colour (averaged from a patch left of the palm), with a fine grain
+  const px = a.island.cx - a.island.rx * 0.62, py = a.island.cy + a.island.rx * 0.01, pw = a.island.rx * 0.36, ph = a.island.rx * 0.09;
+  const one = document.createElement('canvas'); one.width = one.height = 1;
+  const og = one.getContext('2d', { willReadFrequently: true }); og.drawImage(im, px, py, pw, ph, 0, 0, 1, 1);
+  const [r, gg, b] = og.getImageData(0, 0, 1, 1).data;
+  const [c, cg] = mk();
+  cg.fillStyle = `rgb(${r},${gg},${b})`; cg.fillRect(X0, Y0, X1 - X0, Y1 - Y0);
+  for (let i = 0; i < 1400; i++) { const u = (Math.sin(i * 12.9898) * 43758.5453 % 1 + 1) % 1, v = (Math.sin(i * 78.233) * 12543.11 % 1 + 1) % 1; cg.fillStyle = i % 2 ? 'rgba(255,255,255,0.10)' : 'rgba(60,40,20,0.10)'; cg.fillRect(X0 + u * (X1 - X0), Y0 + v * (Y1 - Y0), 0.25, 0.18); }
+  // wet: darker and a little cooler, wettest at the water's edge
+  cg.globalCompositeOperation = 'multiply';
+  const wet = cg.createRadialGradient(cx, cy, rx * 0.95, cx, cy, rx + 9);
+  wet.addColorStop(0, W.time === 'night' ? '#b8bccc' : '#d8c8b4'); wet.addColorStop(1, W.time === 'night' ? '#8a92aa' : '#a8a0a0');
+  cg.save(); cg.translate(cx, cy); cg.scale(1, (ry + 5) / (rx + 8.5)); cg.translate(-cx, -cy); cg.fillStyle = wet; cg.fillRect(X0, Y0 - 100, X1 - X0, Y1 - Y0 + 200); cg.restore();
+  cg.globalCompositeOperation = 'destination-in'; cg.setTransform(1, 0, 0, 1, 0, 0); cg.drawImage(m, 0, 0);
+  return Object.assign(tideCache, { key, canvas: c, X0, Y0, w: X1 - X0, h: Y1 - Y0 });
+}
 // Low tide: the sea draws back and leaves a band of wet sand around the island, with the surf further out.
 function drawLowTide(ctx, t) {
   if (W.tide !== 'low') return;
   const xs = W.island.damage > 0.05 ? shoreX(W.island.damage) : ISLAND.x - ISLAND.rx;
   const cx = (xs + SHORE.right) / 2, rx = (SHORE.right - xs) / 2, night = W.time === 'night';
   ctx.save();
-  // Wet sand: laid on in rings that fade out towards the water, darker and shinier near the sea.
-  const sand = night ? [88, 86, 104] : [205, 172, 116];
-  for (const [g, al] of [[11, 0.25], [9.5, 0.45], [8, 0.7], [6, 0.9]]) {
-    ctx.beginPath(); ctx.ellipse(cx, SHORE.cy + 0.5, rx + g, SHORE.ry + g * 0.58, 0, 0, TAU);
-    ctx.ellipse(cx, SHORE.cy, rx - 2.5, SHORE.ry - 1.2, 0, 0, TAU);
-    ctx.fillStyle = `rgba(${sand.map(v => Math.round(v * (g > 8 ? 0.82 : 1))).join(',')},${al})`; ctx.fill('evenodd');
-  }
+  // Wet sand: the painting's own sand, darkened where the sea has just left it, fading out softly
+  // towards the water (made once per scene and kept).
+  const L = lowTideLayer(cx, rx);
+  if (L) ctx.drawImage(L.canvas, L.X0, L.Y0, L.w, L.h);
   // a few pebbles left behind by the sea
   for (let i = 0; i < 9; i++) {
     const u = Math.PI * (0.62 + i * 0.09) + (i % 2) * Math.PI * 0.95;
