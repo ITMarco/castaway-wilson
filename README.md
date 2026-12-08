@@ -89,7 +89,7 @@ castawayEpisode({
 | `anim` | `anim`, `for` | See `ANIMS` in `web/js/wilson.js` |
 | `say`, `think` | `who`, `kind` (`zzz`, `grawlix`, `speech`), `icon`, `text`, `for` | `who: "forest"` lets the volleyball speak |
 
-A `think` bubble is a comic cloud with a trail of shrinking puffs. It is built to act in a scene later: the bubble object exposes `box` (where the cloud is), `free = true` lets it drift away from Wilson's head, and `rain = true` makes it rain on whatever is under it.
+A `think` bubble is a comic cloud with a trail of shrinking puffs. It is built to act in a scene later: the bubble object exposes `box` (where the cloud is), `free = { x, y }` lets it drift loose from Wilson's head to that spot, and `rain` (a chance per frame, such as 0.5) makes it rain on whatever is under it.
 | `dig` | `with` (`hands`), `for` | Creates and grows a hole in front of Wilson |
 | `pickup`, `put` | `what`, `on` | Props: `coconut` (the one from the painted palm), `shell` |
 | `drop` | `what`, `from` (anchor or `sky`), `onto`, `time` | Ballistic arc that always hits its target |
