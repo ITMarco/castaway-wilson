@@ -18,21 +18,90 @@ function palmXf(pt) {
 function stumpTop() { const a = art(); return { x: a.pivot.x, y: a.pivot.y }; }
 
 /* ------------------------------------------------------------ Wilson's gear */
-// An axe in both hands: a long wooden haft through his fists, a steel head at the far end.
-function drawAxe(ctx, top, low) {
-  const a = top.hand.P, b = low.hand.P, S = WILSON_SCALE;
-  let vx = b.x - a.x, vy = b.y - a.y, l = Math.hypot(vx, vy);
-  if (l < 0.5) { vx = low.hand.P.x - low.elbow.x; vy = low.hand.P.y - low.elbow.y; l = Math.hypot(vx, vy) || 1; }
-  const v = { x: vx / l, y: vy / l }, grip = { x: a.x - v.x * 1.2 * S, y: a.y - v.y * 1.2 * S }, end = { x: b.x + v.x * 5.5 * S, y: b.y + v.y * 5.5 * S };
-  woodStroke(ctx, grip, end, 0.6);
-  ctx.save(); ctx.translate(end.x, end.y); ctx.rotate(Math.atan2(v.y, v.x));
-  // the head: a wedge of steel across the end of the haft, its edge facing where he swings
-  const n = W.wilson.rig.d || 1, side = (v.x * n >= 0) ? -1 : 1;
-  ctx.beginPath(); ctx.moveTo(-1 * S, -0.7 * S); ctx.lineTo(1 * S, -0.7 * S); ctx.lineTo(1.6 * S, side * 2.6 * S); ctx.quadraticCurveTo(0, side * 3.1 * S, -1.6 * S, side * 2.6 * S); ctx.closePath();
-  ctx.fillStyle = lin(ctx, 0, 0, 0, side * 3 * S, [[0, nc('#5e6870')], [0.7, nc('#aab3ba')], [1, nc('#e4e9ec')]]); ctx.fill();
-  ctx.strokeStyle = '#1a0e08'; ctx.lineWidth = 0.3; ctx.stroke();
-  ctx.fillStyle = nc('#3a3f45'); ctx.fillRect(-1 * S, -0.9 * S, 2 * S, 1.2 * S);
+// The felling swing, 0 (wound up behind his back shoulder) .. 1 (the blade in the trunk), at time
+// t into the chop anim: he pulls the axe out and draws it back, holds, and swings it round.
+const CHOP_HIT = 0.6;   // when in each stroke the blade bites
+function chopSwing(t) {
+  const c = (t % CHOP_T) / CHOP_T;
+  if (c < 0.1) return 1;
+  if (c < 0.46) return 1 - ease((c - 0.1) / 0.36);
+  if (c < 0.5) return 0;
+  if (c < CHOP_HIT) { const u = (c - 0.5) / (CHOP_HIT - 0.5); return u * u; }   // speeding up into the hit
+  return 1;
+}
+// The axe's haft as he holds it, in 3D: swung round level (a horizontal arc), seen from the side
+// and a little above, so the far side of the arc is higher up the picture. ang: round the arc,
+// pi pointing behind him, 3pi/2 at us, 2pi straight ahead; lift: how far it points up.
+function axePose() {
+  const g = W.wilson, s = g.anim === 'chop' ? chopSwing(g.at) : 1;
+  const ang = lerp(Math.PI - 0.35, TAU - 0.75, s), lift = lerp(0.4, -0.08, s);
+  const x = Math.cos(ang), z = Math.sin(ang), n = Math.hypot(x, lift, z);
+  return { s, ang, x: x / n, y: lift / n, z: z / n };
+}
+// An axe in both hands, swung level: a wooden haft through his fists, the head at the far end with
+// its edge leading the swing (so the blade goes into the trunk). Drawn behind him (with the far arm)
+// while the head is round the back of the arc, in front of him otherwise.
+function drawAxe(ctx, far, near, dark) {
+  const S = WILSON_SCALE, d = W.wilson.rig.d || 1, q = axePose();
+  if ((q.z > 0.12) !== !!dark) return;
+  const a = far.hand.P, b = near.hand.P, grip = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+  const L = 7.6 * S, v = { x: d * q.x, y: -q.y - q.z * 0.35 };
+  const w = { x: d * -Math.sin(q.ang), y: -Math.cos(q.ang) * 0.45 - 0.1 };
+  // on the way in, the swing homes in on the notch so the blade lands in it every time
+  if (q.s > 0.5 && W.wilson.anim === 'chop') {
+    const e = trunkEdges(), st = stumpTop(), k = Math.pow((q.s - 0.5) / 0.5, 2);
+    const T = { x: st.x + (d > 0 ? e.l + 0.5 : e.r - 0.5) - w.x * 2.2 * S, y: st.y - NOTCH_Y - w.y * 2.2 * S };
+    v.x = lerp(v.x, (T.x - grip.x) / L, k); v.y = lerp(v.y, (T.y - grip.y) / L, k);
+  }
+  const end = { x: grip.x + v.x * L, y: grip.y + v.y * L }, tail = { x: grip.x - v.x * 1.6 * S, y: grip.y - v.y * 1.6 * S };
+  woodStroke(ctx, tail, end, 0.6);
+  // the head, in the plane of the swing: u along the haft, w the way the edge faces (leading)
+  const ul = Math.hypot(v.x, v.y) || 1, u = { x: v.x / ul, y: v.y / ul };
+  const n = nc('#3a3f45');
+  ctx.save(); ctx.transform(u.x * S, u.y * S, w.x * S, w.y * S, end.x, end.y);
+  ctx.beginPath(); ctx.moveTo(-0.9, 0); ctx.lineTo(0.9, 0); ctx.lineTo(1.7, 2.8); ctx.quadraticCurveTo(0, 3.3, -1.7, 2.8); ctx.closePath();
   ctx.restore();
+  const tip = { x: end.x + w.x * 3 * S, y: end.y + w.y * 3 * S };
+  ctx.fillStyle = lin(ctx, end.x, end.y, tip.x, tip.y, [[0, nc('#5e6870')], [0.7, nc('#aab3ba')], [1, nc('#eef2f4')]]); ctx.fill();
+  ctx.strokeStyle = '#1a0e08'; ctx.lineWidth = 0.3; ctx.stroke();
+  // the eye of the head (the steel block round the end of the haft) and the poll behind it
+  ctx.save(); ctx.transform(u.x * S, u.y * S, w.x * S, w.y * S, end.x, end.y);
+  ctx.beginPath(); ctx.moveTo(-0.9, -1.1); ctx.lineTo(0.9, -1.1); ctx.lineTo(0.9, 0.3); ctx.lineTo(-0.9, 0.3); ctx.closePath();
+  ctx.restore();
+  ctx.fillStyle = n; ctx.fill(); ctx.stroke();
+  W.wilson.axeHead = { x: end.x + w.x * 2.4 * S, y: end.y + w.y * 2.4 * S };
+}
+/* ------------------------------------------------------------ the notch */
+// Where the palm's trunk is (left and right edges, world units from the pivot) a little above the
+// cut, read once from the palm art.
+let trunkAt = null;
+function trunkEdges() {
+  if (trunkAt) return trunkAt;
+  const a = art(), p = a.palm, sp = p.img;
+  if (!sp.complete || !sp.naturalWidth) return { l: -2, r: 2 };
+  const c = document.createElement('canvas'); c.width = p.w; c.height = p.h;
+  const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(sp, 0, 0, p.w, p.h);
+  const row = Math.round(p.py - p.y - NOTCH_Y * a.k), px = Math.round(p.px - p.x);
+  const d = g.getImageData(0, clamp(row, 0, p.h - 1), p.w, 1).data, solid = x => d[x * 4 + 3] > 100;
+  let l = px, r = px;
+  while (l > 0 && solid(l - 1)) l--;
+  while (r < p.w - 1 && solid(r + 1)) r++;
+  return (trunkAt = { l: (l - px) / a.k, r: (r - px) / a.k });
+}
+const NOTCH_Y = 2.2;   // how far above the cut the notch is chopped (world units)
+// The notch the axe cuts, in the palm's own frame (origin at the pivot): a wedge of pale fresh wood
+// on the side Wilson is chopping from, deeper with every stroke (W.palm.notch 0..1).
+function drawNotch(ctx) {
+  if (INK) return;
+  const e = trunkEdges(), k = clamp(W.palm.notch, 0, 1), side = W.palm.notchSide || -1;
+  const x0 = side < 0 ? e.l + 0.15 : e.r - 0.15, depth = k * (e.r - e.l) * 0.6, h = 0.5 + k * 1.3, y = -NOTCH_Y;
+  const tipX = x0 - side * depth;
+  ctx.beginPath(); ctx.moveTo(x0, y - h); ctx.lineTo(tipX, y + h * 0.15); ctx.lineTo(x0, y + h * 0.7); ctx.closePath();
+  ctx.fillStyle = lin(ctx, x0, y - h, tipX, y, [[0, nc('#e9cf98')], [1, nc('#9a6a38')]]); ctx.fill();
+  ctx.strokeStyle = 'rgba(40,20,8,0.85)'; ctx.lineWidth = 0.3; ctx.stroke();
+  // the shadow inside the lower face
+  ctx.beginPath(); ctx.moveTo(tipX, y + h * 0.15); ctx.lineTo(x0, y + h * 0.7); ctx.lineTo(x0, y + h * 0.35); ctx.closePath();
+  ctx.fillStyle = 'rgba(70,40,15,0.45)'; ctx.fill();
 }
 // A tartan blanket hanging from both hands (over the fire, for smoke signals).
 function drawBlanket(ctx, far, near) {
@@ -153,11 +222,13 @@ function updateForester(dt) {
   const g = W.wilson, r = W.animals.ranger, b = W.props.rangerboat;
   // chopping: every stroke the palm shakes and chips fly
   if (g.anim === 'chop') {
-    const n = Math.floor((g.at - CHOP_T * 0.55) / CHOP_T);
+    const n = Math.floor((g.at - CHOP_T * CHOP_HIT) / CHOP_T);
     if (n >= 0 && n !== g.chopN) {
       g.chopN = n; W.palm.amt = 0.9;
-      const s = stumpTop(), x = s.x - (g.dir || 1) * 1.5;
-      for (let i = 0; i < 5; i++) W.parts.push({ k: 'chip', x, y: s.y - 3 + rnd() * 3, vx: -(g.dir || 1) * (10 + rnd() * 25), vy: -20 - rnd() * 25, g: G * 0.5, life: 1, max: 1, rot: rnd() * 6 });
+      const d = g.dir || 1, s = stumpTop(), e = trunkEdges();
+      W.palm.notchSide = -d; W.palm.notch = Math.min(1, (W.palm.notch || 0) + 0.12);
+      const x = s.x + (d > 0 ? e.l : e.r), y = s.y - NOTCH_Y;
+      for (let i = 0; i < 6; i++) W.parts.push({ k: 'chip', x, y: y - 0.5 + rnd(), vx: -d * (12 + rnd() * 28), vy: -14 - rnd() * 26, g: G * 0.5, life: 1, max: 1, rot: rnd() * 6 });
     }
   } else g.chopN = -1;
   // smoke signals: each time he whips the blanket away, a big puff goes up

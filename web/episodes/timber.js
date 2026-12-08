@@ -15,12 +15,19 @@ castawayEpisode({
     { "do": "anim", "anim": "stare", "for": 1.6 },
     { "do": "think", "icon": "boat", "for": 1.8 },
     { "comment": "a fire big enough to be seen from anywhere. Wood: one palm." },
-    { "do": "walk", "to": 155 },
+    { "do": "walk", "to": 151 },
     { "do": "face", "dir": "right" },
     { "do": "anim", "anim": "chop", "for": 6.8 },
+    { "comment": "a creak: the palm leans away from the notch... and goes" },
     {
       "together": [
-        { "do": "tweak", "what": "palm", "fall": 1, "for": 2.4 },
+        { "do": "tweak", "what": "palm", "fall": 0.3, "for": 1.6 },
+        { "do": "anim", "anim": "lookUp", "for": 1.8 }
+      ]
+    },
+    {
+      "together": [
+        { "do": "tweak", "what": "palm", "fall": 1, "for": 2 },
         { "do": "anim", "anim": "startle", "for": 0.6 },
         { "do": "say", "text": "TIMBER!", "for": 1.8 }
       ]

@@ -17,7 +17,7 @@ function resetWorld() {
   Object.assign(W.animals.plane, { visible: false }); Object.assign(W.animals.shark, { visible: false, bite: 0, ang: 0, front: false });
   P.forest.rot = 0; P.forest.water = null;
   resetSky(); W.ship.speed = null;
-  W.bubbles = {}; W.palm.shake = 0; W.palm.dry = 0; Object.assign(W.palm, { fall: 0, grow: 1, gone: false });
+  W.bubbles = {}; W.palm.shake = 0; W.palm.dry = 0; Object.assign(W.palm, { fall: 0, grow: 1, gone: false, notch: 0 });
   Object.assign(W.animals.ranger, { visible: false, pose: 'stand', carry: null, boat: false }); P.rangerboat.state = 'hidden'; P.sapling.state = 'hidden'; P.fire.big = 1;
   Object.assign(P.stick, { state: 'hidden' });
   Object.assign(W.weather, { rain: 0, dark: 0, flash: 0, glare: 0 });

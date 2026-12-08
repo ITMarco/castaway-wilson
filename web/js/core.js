@@ -148,7 +148,7 @@ const W = {
   visitors: [],         // passers-by that come and go on their own (see island.js)
   // fat 0..1 (the feast), depth: how far he has waded in, under 0..1 (right under), ride: the boat he sits in
   wilson: { x: 157, y: GROUND, dir: -1, anim: 'sleep', at: 0, pose: null, from: null, blend: 1, walkPhase: 0, rig: null, fat: 0, depth: 0, under: 0, ride: null, flush: 0 },
-  palm: { shake: 0, amt: 0, sway: 0, dry: 0, fall: 0, grow: 1, gone: false },   // dry: 0 green .. 1 parched (drought); fall/grow/gone: see forester.js
+  palm: { shake: 0, amt: 0, sway: 0, dry: 0, fall: 0, grow: 1, gone: false, notch: 0 },   // dry: 0 green .. 1 parched (drought); fall/grow/gone: see forester.js
   island: { damage: 0 },                          // how much of the island the sea has taken, 0..100 (as drawn)
   weather: { rain: 0, dark: 0, flash: 0, glare: 0 },        // a downpour over the whole scene, and how dark the sky is
   props: {

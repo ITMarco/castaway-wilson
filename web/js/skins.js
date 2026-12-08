@@ -87,6 +87,8 @@ function drawPalmArt(ctx) {
   const dry = W.palm.dry;
   if (dry > 0) { ctx.filter = `sepia(${0.85 * dry}) saturate(${1 - 0.35 * dry}) brightness(${1 + 0.06 * dry})`; ctx.scale(1, 1 - 0.035 * dry); }
   ctx.drawImage(p.img, (p.x - p.px) / k, (p.y - p.py) / k, p.w / k, p.h / k);
+  ctx.filter = 'none';
+  if ((W.palm.notch || 0) > 0) drawNotch(ctx);
   ctx.restore();
 }
 // The coconut from the art. Size in world units comes from the art's scale.

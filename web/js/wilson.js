@@ -94,8 +94,11 @@ const ANIMS = {
   sad: t => ({ lean: 0.22 + 0.03 * Math.sin(t * 1.1), head: -0.38 + 0.03 * Math.sin(t * 1.1), armL: 0.04, armR: 0.02, bendL: 0.05, bendR: 0.05, eyes: 'sad', mouth: 'frown' }),
   sadSit: t => Object.assign({}, SIT, { lean: 0.35 + 0.04 * Math.sin(t * 1.4), armL: 0.7, armR: 0.75, bendL: 0.9, bendR: 0.9, head: -0.45, eyes: 'sad', mouth: 'frown' }),
   // chopping with an axe (two-handed, swung back over his shoulder and into the trunk)
-  chop: t => { const c = (t % CHOP_T) / CHOP_T, k = c < 0.5 ? ease(c / 0.5) : c < 0.62 ? 1 - ease((c - 0.5) / 0.12) : 0;
-    return { gear: 'axe', armL: lerp(1.3, 4.1, k), armR: lerp(1.35, 4.05, k), bendL: lerp(0.12, 0.7, k), bendR: lerp(0.1, 0.7, k), lean: lerp(0.22, -0.15, k), legL: 0.3, legR: -0.15, kneeL: 0.2, kneeR: 0.1, head: 0.05, eyes: c > 0.5 && c < 0.7 ? 'closed' : 'open', mouth: c > 0.5 && c < 0.75 ? 'o' : 'flat' }; },
+  // a level felling swing: wound up behind his back shoulder, round past his chest, into the trunk
+  chop: t => { const s = chopSwing(t), c = (t % CHOP_T) / CHOP_T, two = (a, b, m) => s < 0.5 ? lerp(a, m, s * 2) : lerp(m, b, s * 2 - 1);
+    return { gear: 'axe', armL: two(-1.15, 1.0, 0.2), armR: two(-1.3, 0.9, 0.05), bendL: two(0.2, 0.2, 1.3), bendR: two(0.25, 0.25, 1.4),
+      lean: lerp(-0.14, 0.2, s), dx: lerp(-0.5, 0.35, s), legL: 0.38, legR: -0.28, kneeL: 0.25, kneeR: 0.12, head: lerp(-0.05, 0.08, s),
+      eyes: c > 0.5 && c < 0.72 ? 'closed' : 'open', mouth: c > 0.46 && c < 0.75 ? 'o' : 'flat' }; },
   // smoke signals: a blanket held low over the fire, then whipped up and away
   signal: t => { const c = (t % SIGNAL_T) / SIGNAL_T, k = c < 0.55 ? 0 : c < 0.68 ? ease((c - 0.55) / 0.13) : 1 - ease(clamp((c - 0.85) / 0.15, 0, 1));
     return { gear: 'blanket', armL: lerp(1.75, 2.7, k), armR: lerp(1.8, 2.75, k), bendL: 0.15, bendR: 0.15, lean: lerp(0.3, -0.08, k), head: lerp(-0.1, 0.35, k), mouth: k > 0.5 ? 'o' : 'flat' }; },
@@ -685,7 +688,7 @@ function drawWilson(ctx, C) {
     if (gear === 'bucket' && !dark) drawBucket(ctx, other, A, r.d);
     drawXf(ctx, A.hand);
     if (gear === 'flaregun' && !dark) drawFlareGun(ctx, A);
-    if (gear === 'axe' && !dark) drawAxe(ctx, other, A);
+    if (gear === 'axe') drawAxe(ctx, dark ? A : other, dark ? other : A, dark);
     if (gear === 'blanket' && !dark) drawBlanket(ctx, other, A);
   });
   const leg = (l, dark) => shade(dark, () => { drawXf(ctx, l.shin); drawXf(ctx, l.thigh); drawXf(ctx, l.foot); });
