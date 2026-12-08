@@ -254,27 +254,44 @@ function drawSmallProps(ctx, C) {
     }));
   }
 }
-// A campfire: crossed driftwood logs and flickering flames (size 0..1); it lights up the sand at night.
+// A campfire: a ring of stones, crossed driftwood logs with bark and pale cut ends, and layered
+// flames that flicker over a glowing bed of embers (size 0..1). It lights up the sand at night.
 function drawFire(ctx, C) {
   const p = W.props.fire;
   if (p.state === 'hidden' || p.size <= 0) return;
-  const s = ease(clamp(p.size, 0, 1)), t = W.t;
-  if (!INK && W.time === 'night') {
-    const gr = ctx.createRadialGradient(p.x, p.y - 2, 0, p.x, p.y - 2, 26 * s);
-    gr.addColorStop(0, 'rgba(255,170,70,0.5)'); gr.addColorStop(1, 'rgba(255,170,70,0)');
-    ctx.fillStyle = gr; ctx.fillRect(p.x - 26, p.y - 28, 52, 40);
+  const s = ease(clamp(p.size, 0, 1)), t = W.t, night = W.time === 'night';
+  if (!INK) {
+    ctx.fillStyle = rad(ctx, p.x, p.y - 2, 0, p.x, p.y - 2, (night ? 26 : 12) * s, [[0, `rgba(255,170,70,${night ? 0.5 : 0.25})`], [1, 'rgba(255,170,70,0)']]);
+    ctx.fillRect(p.x - 26, p.y - 28, 52, 40);
   }
+  const stone = night ? '#5d5a66' : '#9b8f7d';
   inked(ctx, () => scaled(ctx, p.x, p.y, () => {
-    line(ctx, -3, 0, 3, -1.2, 0.8, '#6b4a2a'); line(ctx, -3, -1.2, 3, 0, 0.8, '#7a5634');
+    for (let i = 0; i < 7; i++) {
+      const a = Math.PI * (0.05 + i * 0.15), x = Math.cos(a) * 4.2, y = Math.sin(a) * 1.3 + 0.4;
+      ell(ctx, x, y, 0.95, 0.6, i % 2 ? stone : lit(stone, 0.12));
+    }
+    ell(ctx, 0, 0.1, 3.3, 0.9, night ? '#2a1a14' : '#4a3020');
+    for (const [x1, y1, x2, y2] of [[-3.2, 0.3, 3, -1.3], [-3, -1.3, 3.2, 0.2]]) {
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = INK ? INK.col : lin(ctx, 0, y1 - 0.5, 0, y1 + 0.5, [[0, '#9a6b40'], [1, '#5a3a20']]);
+      ctx.lineWidth = 0.95 + (INK ? 2 * INK.w : 0); ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+      if (!INK) { ell(ctx, x2, y2, 0.42, 0.47, '#e2c08e'); ell(ctx, x2, y2, 0.2, 0.22, '#a77a4a'); }
+    }
+    ell(ctx, 3.4, 0.6, 1, 0.62, stone);
   }, 1.6));
   if (INK) return;
-  scaled(ctx, p.x, p.y - 1, () => {
-    for (let i = 0; i < 3; i++) {
-      const fl = Math.sin(t * (9 + i * 3) + i * 2) * 0.35, h = (3.2 - i * 0.8) * s * (1 + fl * 0.3);
-      shape(ctx, ['#e2401f', '#f5a83a', '#ffe07a'][i], c => {
-        c.moveTo(-1.8 * s + i * 0.5 * s, 0); c.quadraticCurveTo(-1.6 * s, -h * 0.6, fl * 0.6, -h); c.quadraticCurveTo(1.6 * s, -h * 0.6, 1.8 * s - i * 0.5 * s, 0); c.closePath();
-      });
-    }
+  scaled(ctx, p.x, p.y - 0.9, () => {
+    ell(ctx, 0, 0.6, 2.6 * s, 0.6, `rgba(255,${140 + Math.round(60 * Math.sin(t * 7))},40,0.8)`);
+    const layers = [['#c8321a', '#f06a28', 1], ['#f08a2a', '#ffc24a', 0.8], ['#ffd25a', '#fff6c0', 0.55]];
+    layers.forEach(([c0, c1, k], i) => {
+      const fl = Math.sin(t * (9 + i * 3) + i * 2) * 0.35, fl2 = Math.sin(t * (13 + i * 2) + i), h = 4.2 * k * s * (1 + fl * 0.3), w = 2.1 * k * s;
+      ctx.fillStyle = lin(ctx, 0, 0, 0, -h, [[0, c1], [1, c0]]);
+      ctx.beginPath(); ctx.moveTo(-w, 0);
+      ctx.quadraticCurveTo(-w * 1.05, -h * 0.45, -w * 0.35 + fl2 * 0.2, -h * 0.7);
+      ctx.quadraticCurveTo(-w * 0.2, -h * 0.85, fl * 0.7, -h);
+      ctx.quadraticCurveTo(w * 0.25, -h * 0.75, w * 0.45 - fl2 * 0.2, -h * 0.62);
+      ctx.quadraticCurveTo(w * 1.05, -h * 0.4, w, 0); ctx.closePath(); ctx.fill();
+    });
   }, 1.6);
   if (Math.random() < 0.08 * s) fx('smoke', { x: p.x + (Math.random() - 0.5) * 2, y: p.y - 5 });
 }
