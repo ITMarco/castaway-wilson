@@ -15,6 +15,7 @@ function resetWorld() {
   // What earlier stories left behind.
   W.island.damage = Number(W.state.island_damage) || 0;
   Object.assign(P.sprout, W.state.sprout ? { state: 'rest', size: 1, x: PALM_BASE.x + 14, y: GROUND } : { state: 'hidden', size: 0 });
+  settleOnShore();
 }
 
 let current = null, director = null;
@@ -23,7 +24,7 @@ let current = null, director = null;
 function applyScene(scene) {
   const props = (scene && scene.props) || {};
   if (props.forest) { W.props.forest.x = islandX(props.forest.x); W.props.forest.state = props.forest.hidden ? 'hidden' : 'rest'; }
-  if (props.anvil) W.anvil.x = islandX(props.anvil.x);
+  if (props.anvil) { W.anvil.x = islandX(props.anvil.x); W.anvil.sunk = 0; }
 }
 // The time of day is settled at the start of each episode.
 function applyTime() {
@@ -86,6 +87,7 @@ function updateWorld(dt) {
     if (b.kind === 'zzz') { b.zt -= dt; if (b.zt <= 0) { b.zt = 0.9; const a = bubbleAnchor(who); fx('z', { x: a.x - 2, y: a.y - 2 }); } }
   }
   updateWeather(dt);
+  updateShore(dt);
   // background life
   W.ship.x += dt * 2.5; if (W.ship.x > view.right + 200) W.ship.x = view.left - 40;
   updateParts(dt);
