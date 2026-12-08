@@ -122,7 +122,7 @@ function castawayArt(data) {
   }
 }
 
-// ...and castawayCharacter() with Wilson's body parts, cut from Marco's character sheet.
+// ...and castawayCharacter() with Wilson's body parts, cut from Marco's walking castaway.
 // Each part has its size, named anchor points (in sprite pixels) and its image.
 let CHAR = null;
 function castawayCharacter(data) {
@@ -132,8 +132,9 @@ function castawayCharacter(data) {
     if (!part || !part.src) continue;
     part.img = new Image(); part.img.src = part.src;
   }
-  // Sprite pixels -> world units: the leg's hip-to-foot length is Wilson's leg length.
-  const l = data.leg; CHAR.u = 10 * WILSON_SCALE / Math.hypot(l.foot[0] - l.hip[0], l.foot[1] - l.hip[1]);
+  // Sprite pixels -> world units: hip to ankle plus ankle to sole is Wilson's leg length.
+  const l = data.leg, f = data.foot;
+  CHAR.u = 10 * WILSON_SCALE / (Math.hypot(l.ankle[0] - l.hip[0], l.ankle[1] - l.hip[1]) + (f.sole[1] - f.ankle[1]));
 }
 
 /* ----------------------------------------------------------------- world */

@@ -168,6 +168,63 @@ function bubbleAnchor(who) {
   const r = W.wilson.rig; return { x: r.head.x, y: r.head.y - 4 * WILSON_SCALE, d: r.front ? 1 : r.d };
 }
 const GRAWLIX = '#@$%&!*?';
+/* ------------------------------------------------------ thought cloud */
+// A comic-book thought cloud: puffy lobes with an outline, a shaded underside, white highlights,
+// and a trail of shrinking puffs down to his head. It pops in puff by puff and bobs gently.
+// b.box (its world centre, size and pop-in scale) is kept up to date, so an episode can make the
+// cloud do things: b.free = { x, y } lets it drift loose from his head, b.rain > 0 makes it rain.
+const CLOUD_LOBES = [[-7.2, 1.2, 3.6], [-4.6, -2.4, 4.2], [-0.6, -3.9, 4.8], [3.8, -2.8, 4.3], [7.2, 0.6, 3.7],
+  [4.8, 3.2, 3.5], [0.6, 3.9, 3.8], [-3.8, 3.4, 3.6]];
+const CLOUD_COL = {
+  day: { fill: '#c9e6f6', shade: '#98c1dc', line: '#4b6ea8', hi: '#ffffff' },
+  night: { fill: '#9fb8d8', shade: '#7290b8', line: '#2a3f6c', hi: '#e6eeff' }
+};
+function cloudPath(c, sx, sy, grow) {
+  c.beginPath();
+  for (const [x, y, r] of CLOUD_LOBES) { c.moveTo(x * sx + (r + grow) * sx, y * sy); c.ellipse(x * sx, y * sy, (r + grow) * sx, (r + grow) * sy, 0, 0, TAU); }
+}
+function drawThought(ctx, C, b, a, t) {
+  const K = 1.45, d = a.d, col = CLOUD_COL[W.time] || CLOUD_COL.day;
+  const pop = i => ease(clamp((b.t - i * 0.09) / 0.14, 0, 1)) * (1 + 0.12 * Math.sin(clamp((b.t - i * 0.09) / 0.3, 0, 1) * Math.PI));
+  const bob = Math.sin(t * 1.6) * 0.5;
+  const home = { x: a.x + d * 13 * K, y: a.y - 17 * K + bob };
+  const at = b.free ? { x: b.free.x, y: b.free.y + bob } : home;
+  const k = pop(3);
+  b.box = { x: at.x, y: at.y, w: 22 * K * k, h: 15 * K * k, k };
+  const lw = 0.45 / K;
+  // the trail of puffs from his head up to the cloud
+  if (!b.free) for (let i = 0; i < 3; i++) {
+    const f = (i + 1) / 4, pk = pop(i);
+    if (pk <= 0) continue;
+    const px = lerp(a.x + d * 3 * K, at.x - d * 4 * K, f), py = lerp(a.y - 1 * K, at.y + 8 * K, f) - Math.sin(f * Math.PI) * 1.5 * K;
+    const r = (0.7 + i * 0.55) * K * pk;
+    ctx.save(); ctx.translate(px, py);
+    ell(ctx, 0, 0, r * 1.3 + lw * K * 1.6, r + lw * K * 1.6, col.line);
+    ell(ctx, 0, 0, r * 1.3, r, col.fill);
+    ell(ctx, -r * 0.3, -r * 0.35, r * 0.55, r * 0.25, col.hi);
+    ctx.restore();
+  }
+  if (k <= 0) return;
+  ctx.save(); ctx.translate(at.x, at.y); ctx.scale(K * k, K * k);
+  const sx = 1.15, sy = 0.95;
+  ctx.fillStyle = col.line; cloudPath(ctx, sx, sy, 0.55); ctx.fill();
+  ctx.fillStyle = col.fill; cloudPath(ctx, sx, sy, 0); ctx.fill();
+  // shaded underside and white highlights, kept inside the cloud
+  ctx.save(); cloudPath(ctx, sx, sy, 0); ctx.clip();
+  ctx.fillStyle = col.shade;
+  ctx.beginPath(); for (const [x, y, r] of CLOUD_LOBES) if (y > 0) { ctx.moveTo(x * sx + r * sx, y * sy + 1.3); ctx.ellipse(x * sx, y * sy + 1.3, r * sx, r * sy, 0, 0, TAU); }
+  ctx.rect(-12, 4.2, 24, 6); ctx.fill();
+  ctx.fillStyle = col.fill;
+  ctx.beginPath(); ctx.ellipse(0, -0.6, 8.6 * sx, 3.7 * sy, 0, 0, TAU); ctx.fill();
+  ctx.strokeStyle = col.hi; ctx.lineCap = 'round';
+  for (const [x, y, r] of CLOUD_LOBES) if (y < 1.5) {
+    ctx.lineWidth = 0.45; ctx.beginPath(); ctx.ellipse(x * sx, y * sy, (r - 0.9) * sx, (r - 0.9) * sy, 0, Math.PI * 1.08, Math.PI * 1.45); ctx.stroke();
+  }
+  ctx.restore();
+  ctx.restore();
+  // Rain, for episodes that make the thought come true.
+  if (b.rain > 0 && Math.random() < b.rain) fx('rain', { x: at.x + (Math.random() - 0.5) * 16 * K * k, y: at.y + 5 * K * k });
+}
 function drawBubbles(ctx, C, t, skin) {
   const K = 1.45;
   for (const who in W.bubbles) {
@@ -176,10 +233,10 @@ function drawBubbles(ctx, C, t, skin) {
     const bx = a.x + d * 8 * K, by = a.y - 11 * K, k = ease(clamp(b.t / 0.15, 0, 1));
     ctx.save(); ctx.translate(bx, by); ctx.scale(k * K, k * K);
     if (b.kind === 'thought') {
-      ell(ctx, -d * 6.5, 8.5, 1.1, 1.1, C.ink); ell(ctx, -d * 6.5, 8.5, 0.7, 0.7, C.bubble);
-      ell(ctx, -d * 4, 5.5, 1.7, 1.6, C.ink); ell(ctx, -d * 4, 5.5, 1.2, 1.1, C.bubble);
-      ell(ctx, 0, 0, 10.5, 7.2, C.ink); ell(ctx, 0, 0, 9.8, 6.5, C.bubble);
-      if (b.icon === 'coconut') { ctx.save(); ctx.scale(1 / PROP_SCALE, 1 / PROP_SCALE); drawCoconut(ctx, C, 0, 0, 0.3, 'coconut'); ctx.restore(); }
+      ctx.restore();
+      drawThought(ctx, C, b, a, t);
+      ctx.save(); ctx.translate(b.box.x, b.box.y); ctx.scale(K * b.box.k, K * b.box.k);
+      if (b.icon === 'coconut') { ctx.save(); ctx.scale(1.8 / PROP_SCALE, 1.8 / PROP_SCALE); drawCoconut(ctx, C, 0, 0, 0.3, 'coconut'); ctx.restore(); }
       else if (b.icon === 'x') { line(ctx, -2.5, -2.5, 2.5, 2.5, 1.4, C.grawlix); line(ctx, -2.5, 2.5, 2.5, -2.5, 1.4, C.grawlix); }
       else text(ctx, b.icon || '?', 0, 0.5, 8, C.ink, skin.font);
     } else {
@@ -209,6 +266,8 @@ function fx(kind, at) {
     P.push({ k: 'sand', x: at.x, y: at.y, vx: at.vx * 1.3, vy: -48 - rnd() * 26, g: G, life: 0.8, max: 0.8 });
   } else if (kind === 'z') {
     P.push({ k: 'z', x: at.x, y: at.y, vx: -4.5, vy: -8, g: 0, life: 2.4, max: 2.4 });
+  } else if (kind === 'rain') {
+    P.push({ k: 'rain', x: at.x, y: at.y, vx: 0, vy: 60, g: 120, life: 1.2, max: 1.2 });
   } else if (kind === 'sparkle') {
     P.push({ k: 'sparkle', x: at.x, y: at.y, vx: 0, vy: 0, g: 0, life: 0.7, max: 0.7 });
   }
@@ -217,7 +276,7 @@ function updateParts(dt) {
   const P = W.parts;
   for (let i = P.length - 1; i >= 0; i--) {
     const p = P[i]; p.life -= dt;
-    if (p.life <= 0 || (p.k === 'sand' && p.y > GROUND)) { P.splice(i, 1); continue; }
+    if (p.life <= 0 || ((p.k === 'sand' || p.k === 'rain') && p.y > GROUND)) { P.splice(i, 1); continue; }
     if (p.vx !== undefined) { p.vy += (p.g || 0) * dt; p.x += p.vx * dt; p.y += p.vy * dt; }
     if (p.k === 'feather') p.x += Math.sin(W.t * 4 + p.ph) * 0.3;
   }
@@ -231,6 +290,7 @@ function drawParts(ctx, C, skin) {
     else if (p.k === 'star') inked(ctx, () => star(ctx, p.x, p.y, 2.2 * K * (0.4 + k), C.star));
     else if (p.k === 'dust' || p.k === 'sand') ell(ctx, p.x, p.y, 1.1 * K, 0.9 * K, C.sandDark);
     else if (p.k === 'feather') line(ctx, p.x - 1.2 * K, p.y, p.x + 1.2 * K, p.y - 0.6 * K, 0.8 * K, C.gull);
+    else if (p.k === 'rain') line(ctx, p.x, p.y - 1.6, p.x, p.y, 0.35, '#7fb6e8');
     else if (p.k === 'sparkle') star(ctx, p.x, p.y, 1.6 * Math.sin(k * Math.PI), C.glint);
     else if (p.k === 'z') text(ctx, 'z', p.x, p.y, (4 + (1 - k) * 4) * K, W.time === 'night' ? C.bubble : C.ink, skin.font);
     ctx.globalAlpha = 1;

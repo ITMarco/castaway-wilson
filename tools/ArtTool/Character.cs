@@ -14,10 +14,20 @@ internal static class Character
     public static string Cut(string artDir, JsonElement ch, string? previewDir)
     {
         var sheet = Img.Load(Path.Combine(artDir, ch.GetProperty("source").GetString()!));
-        var sandY = ch.GetProperty("sandY").GetInt32();
         var scale = ch.GetProperty("scale").GetDouble();
-        var keep = ch.TryGetProperty("keepWhite", out var kw) ? kw.EnumerateArray().Select(b => b.EnumerateArray().Select(v => v.GetInt32()).ToArray()).ToArray() : [];
-        var alpha = FigureAlpha(sheet, sandY, keep);
+        float[] alpha;
+        if (ch.TryGetProperty("sandY", out var sy))
+        {
+            // A drawing on paper: find the figure by removing the paper and sand around it.
+            var keep = ch.TryGetProperty("keepWhite", out var kw) ? kw.EnumerateArray().Select(b => b.EnumerateArray().Select(v => v.GetInt32()).ToArray()).ToArray() : [];
+            alpha = FigureAlpha(sheet, sy.GetInt32(), keep);
+        }
+        else
+        {
+            // A transparent PNG: its own alpha is the figure.
+            alpha = new float[sheet.W * sheet.H];
+            for (var k = 0; k < alpha.Length; k++) alpha[k] = sheet.Px[k * 4 + 3] / 255f;
+        }
 
         var inv = CultureInfo.InvariantCulture;
         var js = new StringBuilder("castawayCharacter({\n");
@@ -29,6 +39,9 @@ internal static class Character
             var poly = part.Value.GetProperty("poly").EnumerateArray().Select(p => p.EnumerateArray().Select(v => v.GetDouble()).ToArray()).ToArray();
             double? mirrorX = part.Value.TryGetProperty("mirrorX", out var mx) ? mx.GetDouble() : null;
             var (img, x0, y0) = CutPart(sheet, alpha, poly, mirrorX);
+            if (part.Value.TryGetProperty("tint", out var tints))
+                foreach (var t in tints.EnumerateArray())
+                    Tint(img, x0, y0, t.EnumerateArray().Select(v => v.GetDouble()).ToArray());
             var small = Downscale(img, scale);
             all.Add(small);
             previewDir?.Let(d => small.Save(Path.Combine(d, $"wilson-{part.Name}.png"), ImageFormat.Png));
@@ -50,6 +63,31 @@ internal static class Character
     }
 
     private static void Let<T>(this T v, Action<T> a) => a(v);
+
+    /// <summary>
+    /// Recolours near-white cloth inside a box (source pixels): t = [x0, y0, x1, y1, r, g, b].
+    /// Shading and dirt keep their light and dark; outlines and skin are left alone.
+    /// </summary>
+    private static void Tint(Img img, int ox, int oy, double[] t)
+    {
+        for (var y = 0; y < img.H; y++)
+            for (var x = 0; x < img.W; x++)
+            {
+                int sx = ox + x, sy = oy + y;
+                if (sx < t[0] || sx > t[2] || sy < t[1] || sy > t[3]) continue;
+                var i = img.I(x, y);
+                if (img.Px[i + 3] <= 0) continue;
+                float r = img.Px[i], g = img.Px[i + 1], b = img.Px[i + 2];
+                float mn = Math.Min(r, Math.Min(g, b)), mx = Math.Max(r, Math.Max(g, b));
+                var lum = r * 0.3f + g * 0.59f + b * 0.11f;
+                // How much of this pixel is cloth: grey-ish and not an ink line.
+                var k = Math.Clamp((lum - 60) / 50f, 0, 1) * Math.Clamp((70 - (mx - mn)) / 30f, 0, 1);
+                if (k <= 0) continue;
+                img.Px[i] = r * (float)(1 - k + k * t[4]);
+                img.Px[i + 1] = g * (float)(1 - k + k * t[5]);
+                img.Px[i + 2] = b * (float)(1 - k + k * t[6]);
+            }
+    }
 
     private static bool IsBackground(Img img, int x, int y, int sandY)
     {

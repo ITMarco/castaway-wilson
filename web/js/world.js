@@ -28,6 +28,7 @@ function startEpisode(i) {
   const ep = EPISODES[epIndex];
   resetWorld();
   applyTime();
+  W.hat = pickHat();
   applyScene(ep.scene);
   director = sequence([...ep.script, { do: 'wait', for: 2 }]);
   showCard(ep.title);

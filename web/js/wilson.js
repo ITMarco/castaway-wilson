@@ -50,8 +50,10 @@ function updateWilson(dt) {
 }
 
 // Joint positions in world units. All lengths scale with WILSON_SCALE around his feet.
+// Wilson is drawn in profile only, so a pose that faces the viewer keeps the way he last faced.
 function rig(g) {
-  const p = g.pose, d = g.dir, front = d === 0, S = WILSON_SCALE;
+  if (g.dir) g.face = g.dir;
+  const p = g.pose, d = g.dir || g.face || -1, front = false, S = WILSON_SCALE;
   const fx = g.x + p.dx * S, fy = g.y - p.lift * S;
   const hip = { x: fx, y: fy - p.hip * S };
   const lean = front ? 0 : p.lean;
@@ -75,126 +77,248 @@ function rig(g) {
 }
 
 /* -------------------------------------------------------- draw: Wilson */
-// Wilson is a cut-out puppet: head, torso, legs and arms cut from Marco's character sheet
-// (tools/ArtTool, art/art.json) and pinned to the skeleton by their anchor points.
-const CHAR_NIGHT = 0.66;   // how much darker the sheet art is drawn at night
+// Wilson is a cut-out puppet: head, shirt and shorts, arms, legs and feet cut from Marco's walking
+// castaway (tools/ArtTool, art/art.json) and pinned to the skeleton by their anchor points.
+// The parts face left; facing right mirrors them.
+const CHAR_NIGHT = 0.66;   // how much darker the cut-out art is drawn at night
 function sheetWilson() { return CHAR && CHAR.head.img && CHAR.head.img.complete && CHAR.head.img.naturalWidth > 0; }
+const dist = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
 
-// Head placement: the neck anchor sits on the rig's neck; side views mirror and tilt it.
-function headXf(r, p) {
-  const o = { x: r.neck.x - r.up.x * 1.4 * r.S, y: r.neck.y - r.up.y * 1.4 * r.S };
-  return { o, mx: r.front ? 1 : r.d, rot: r.front ? -p.head * 0.25 : p.lean * 0.5 - p.head };
+// A part placed so that its anchor a lands on P and anchor b points at Q (or turned by rot).
+function partXf(part, a, P, mirror, b, Q, rot) {
+  const mx = mirror ? -1 : 1, A = part[a];
+  let ang = rot || 0;
+  if (b) { const B = part[b]; ang = Math.atan2(Q.y - P.y, Q.x - P.x) - Math.atan2(B[1] - A[1], (B[0] - A[0]) * mx); }
+  return { part, A, P, ang, mx };
 }
-function headPoint(r, p, name) {
-  const h = CHAR.head, x = headXf(r, p), u = CHAR.u, a = h[name];
-  const lx = (a[0] - h.neck[0]) * u, ly = (a[1] - h.neck[1]) * u, c = Math.cos(x.rot), s = Math.sin(x.rot);
-  return { x: x.o.x + x.mx * (lx * c - ly * s), y: x.o.y + lx * s + ly * c };
+function xfPoint(xf, name) {
+  const v = Array.isArray(name) ? name : xf.part[name], u = CHAR.u;
+  const lx = (v[0] - xf.A[0]) * u * xf.mx, ly = (v[1] - xf.A[1]) * u, c = Math.cos(xf.ang), s = Math.sin(xf.ang);
+  return { x: xf.P.x + lx * c - ly * s, y: xf.P.y + lx * s + ly * c };
 }
-// Two-bone arms: the rig's arm says where the hand goes, the elbow bends to reach it.
-function sheetArm(r, a, side) {
-  const u = CHAR.u, ua = CHAR.upperArm, fa = CHAR.forearm;
-  const L1 = Math.hypot(ua.elbow[0] - ua.shoulder[0], ua.elbow[1] - ua.shoulder[1]) * u;
-  const L2 = Math.hypot(fa.hand[0] - fa.elbow[0], fa.hand[1] - fa.elbow[1]) * u;
-  const o = r.front ? { x: r.sh.x + side * 2.6 * r.S, y: r.sh.y + 0.6 * r.S } : { x: r.sh.x, y: r.sh.y + 0.4 * r.S };
-  let vx = a.e.x - a.o.x, vy = a.e.y - a.o.y; const len = Math.hypot(vx, vy) || 1; vx /= len; vy /= len;
-  const D = (L1 + L2) * 0.94, k = (L1 * L1 - L2 * L2 + D * D) / (2 * D), h = Math.sqrt(Math.max(0, L1 * L1 - k * k));
-  const bend = r.front ? -side : r.d;
-  a.o = o;
-  a.elbow = { x: o.x + vx * k - vy * h * bend, y: o.y + vy * k + vx * h * bend };
-  a.e = { x: o.x + vx * D, y: o.y + vy * D };
+function drawXf(ctx, xf, extra) {
+  ctx.save(); ctx.translate(xf.P.x, xf.P.y); ctx.rotate(xf.ang); ctx.scale(CHAR.u * xf.mx, CHAR.u);
+  ctx.translate(-xf.A[0], -xf.A[1]);
+  ctx.drawImage(xf.part.img, 0, 0);
+  if (extra) extra();
+  ctx.restore();
 }
+
+// Skeleton -> part placements. Also moves the rig's neck, head and nose to where the art puts them.
 function sheetRig(r, p) {
-  sheetArm(r, r.armL, -1); sheetArm(r, r.armR, 1);
-  r.head = headPoint(r, p, 'center');
-  r.nose = headPoint(r, p, 'nose');
+  const C = CHAR, u = C.u, mirror = r.d > 0;
+  const body = partXf(C.body, 'hip', r.hip, mirror, 'neck', r.neck);
+  // The art's body is longer than the old rig's: the neck is wherever the art's collar is.
+  body.ang = Math.atan2(r.up.y, r.up.x) - Math.atan2(C.body.neck[1] - C.body.hip[1], (C.body.neck[0] - C.body.hip[0]) * body.mx);
+  const neck = xfPoint(body, 'neck'), sh = xfPoint(body, 'shoulder');
+  const tilt = -r.d * p.head * 0.8 + body.ang * 0.4;
+  const head = partXf(C.head, 'neck', neck, mirror, null, null, body.ang * 0.6 + tilt);
+  r.neck = neck; r.sh = sh;
+  r.head = xfPoint(head, [C.head.w * 0.5, C.head.h * 0.42]);
+  r.nose = xfPoint(head, 'nose');
+  // Legs: thigh and shin to the ankle, then a foot that stays flat until the leg swings far.
+  const Lha = dist(C.leg.hip, C.leg.ankle) * u;
+  const leg = l => {
+    const dx = l.e.x - l.o.x, dy = l.e.y - l.o.y, len = Math.hypot(dx, dy) || 1;
+    const ankle = { x: l.o.x + dx / len * Lha, y: l.o.y + dy / len * Lha };
+    const a = Math.atan2(dx * r.d, dy), k = clamp((Math.abs(a) - 0.5) / 0.8, 0, 1);
+    return { leg: partXf(C.leg, 'hip', l.o, mirror, 'ankle', ankle), foot: partXf(C.foot, 'ankle', ankle, mirror, null, null, -r.d * a * k * k) };
+  };
+  // Arms: the rig's arm says where the hand goes; the elbow bends to reach it.
+  const L1 = dist(C.upperArm.shoulder, C.upperArm.elbow) * u, L2 = dist(C.forearm.elbow, C.forearm.hand) * u;
+  const arm = a => {
+    let vx = a.e.x - a.o.x, vy = a.e.y - a.o.y; const len = Math.hypot(vx, vy) || 1; vx /= len; vy /= len;
+    const D = (L1 + L2) * 0.94, k = (L1 * L1 - L2 * L2 + D * D) / (2 * D), h = Math.sqrt(Math.max(0, L1 * L1 - k * k));
+    const elbow = { x: sh.x + vx * k - vy * h * r.d, y: sh.y + vy * k + vx * h * r.d };
+    a.o = sh; a.e = { x: sh.x + vx * D, y: sh.y + vy * D };
+    return { upper: partXf(C.upperArm, 'shoulder', sh, mirror, 'elbow', elbow), fore: partXf(C.forearm, 'elbow', elbow, mirror, 'hand', a.e) };
+  };
+  r.parts = { body, head, legFar: leg(r.legL), legNear: leg(r.legR), armFar: arm(r.armL), armNear: arm(r.armR), tie: xfPoint(body, 'tie') };
 }
 
-// Draw one sprite so that its anchor a lands on P and anchor b points at Q.
-function sheetPart(ctx, part, a, b, P, Q, mirror, squash) {
-  const mx = mirror ? -1 : 1, A = part[a], B = part[b];
-  const ang = Math.atan2(Q.y - P.y, Q.x - P.x) - Math.atan2(B[1] - A[1], (B[0] - A[0]) * mx);
-  ctx.save(); ctx.translate(P.x, P.y); ctx.rotate(ang); ctx.scale(CHAR.u * mx * (squash || 1), CHAR.u);
-  ctx.drawImage(part.img, -A[0], -A[1]); ctx.restore();
-}
-
-// Colours picked from the head sprite, for patches that cover the eyes or the grin.
+// Colours picked from the art, for patches over the eye.
 const charCols = {};
-function charColour(key, dx, dy, k, part = 'head') {
+function charColour(key, part, x, y, k = 1) {
   if (charCols[key]) return charCols[key];
   const h = CHAR[part], c = document.createElement('canvas'); c.width = h.w; c.height = h.h;
-  const x = c.getContext('2d'); x.drawImage(h.img, 0, 0);
-  const d = x.getImageData(Math.round(dx - 2), Math.round(dy - 2), 5, 5).data;
-  let rr = 0, gg = 0, bb = 0; for (let i = 0; i < 100; i += 4) { rr += d[i]; gg += d[i + 1]; bb += d[i + 2]; }
-  return (charCols[key] = `rgb(${rr / 25 * k | 0},${gg / 25 * k | 0},${bb / 25 * k | 0})`);
+  const g = c.getContext('2d'); g.drawImage(h.img, 0, 0);
+  const d = g.getImageData(Math.round(x - 1), Math.round(y - 1), 3, 3).data;
+  let rr = 0, gg = 0, bb = 0; for (let i = 0; i < 36; i += 4) { rr += d[i]; gg += d[i + 1]; bb += d[i + 2]; }
+  return (charCols[key] = `rgb(${rr / 9 * k | 0},${gg / 9 * k | 0},${bb / 9 * k | 0})`);
 }
 
-// Faces drawn over the sheet's grinning head, in head-sprite pixels.
+// Faces over the art's head (head-sprite pixels): closed eye, dazed eye, open mouth. He blinks.
 function sheetFace(ctx, p, t) {
-  const h = CHAR.head, ink = '#2a1608';
+  const h = CHAR.head, ink = '#1a0e08', e = h.eye, m = h.mouth;
   let eyes = p.eyes;
-  if (eyes === 'open' && (t % 4.3) < 0.13) eyes = 'closed';   // he blinks
-  const eye = (pt, r) => {
-    if (eyes === 'closed') {
-      ell(ctx, pt[0], pt[1], r + 3, r + 2, charColour('lid', h.eyeL[0] + 2, h.eyeL[1] + 15, 0.88));
-      curve(ctx, 2.6, ink, c => c.arc(pt[0], pt[1] - r * 0.4, r + 1, 0.35, Math.PI - 0.35));
-    } else if (eyes === 'dazed') {
-      ell(ctx, pt[0], pt[1], r + 1, r + 1, '#fbf6ea');
-      line(ctx, pt[0] - r * 0.7, pt[1] - r * 0.7, pt[0] + r * 0.7, pt[1] + r * 0.7, 2.6, ink);
-      line(ctx, pt[0] - r * 0.7, pt[1] + r * 0.7, pt[0] + r * 0.7, pt[1] - r * 0.7, 2.6, ink);
+  if (eyes === 'open' && (t % 4.3) < 0.13) eyes = 'closed';
+  if (eyes === 'closed') {
+    ell(ctx, e[0], e[1], 10, 11, charColour('lid', 'head', e[0] + 14, e[1] + 4, 0.92));
+    curve(ctx, 2.2, ink, c => c.arc(e[0] - 1, e[1] - 3, 8, 0.4, Math.PI - 0.4));
+  } else if (eyes === 'dazed') {
+    ell(ctx, e[0], e[1], 9, 10, '#fbf6ea');
+    line(ctx, e[0] - 5, e[1] - 5, e[0] + 5, e[1] + 5, 2.2, ink); line(ctx, e[0] - 5, e[1] + 5, e[0] + 5, e[1] - 5, 2.2, ink);
+  }
+  if (p.mouth === 'o') { ell(ctx, m[0], m[1] + 2, 7, 9, ink); ell(ctx, m[0], m[1] + 3, 5, 6.5, '#5a1d14'); ell(ctx, m[0], m[1] + 6.5, 3.4, 2.4, '#b2463a'); }
+}
+
+/* ------------------------------------------------------------ headwear */
+// Swapped per episode: plain hair (most often), a red headband, half a coconut, a white sun hat,
+// or a navy captain's hat. All drawn in head-sprite pixels around the 'top' anchor (where the art's
+// own hat was cut off), with x growing towards the back of his head.
+const HATS = ['hair', 'headband', 'coconut', 'sunhat', 'captain'];
+const HAT_ODDS = [0.4, 0.18, 0.16, 0.14, 0.12];
+function pickHat() {
+  const forced = params.get('hat'); if (HATS.includes(forced)) return forced;
+  let x = rnd(); for (let i = 0; i < HATS.length; i++) { x -= HAT_ODDS[i]; if (x < 0) return HATS[i]; }
+  return 'hair';
+}
+// The scalp: the art is cut straight across the forehead (where its own hat was), so every look
+// starts with a mop of black hair on top: a dome, then locks swept back over it.
+const HAIR_LOCKS = Array.from({ length: 22 }, (_, i) => {
+  const w = Math.abs(Math.sin(i * 91.7) * 43758.5453 % 1);
+  return { u: 0.06 + (i / 21) * 0.9, len: 14 + w * 16, curl: 0.6 + w * 0.9, shade: i % 3 };
+});
+function scalp(ctx, t, wind) {
+  const T = CHAR.head.top, cx = T[0] + 4, cy = T[1] - 1, rx = 67, ry = 38;
+  // u = 0 at the forehead, 1 at the back of the head
+  const dome = u => { const a = Math.PI + u * Math.PI; return { x: cx + Math.cos(a) * rx, y: cy + Math.sin(a) * ry * (u < 0.15 ? 0.8 + u / 0.75 : 1) }; };
+  const dark = '#0b0705', cols = ['#1d1511', '#271c15', '#151009'];
+  ctx.lineJoin = 'round';
+  // long locks hanging at the back, blending into the art's own back hair
+  for (let i = 0; i < 5; i++) {
+    const q = dome(0.8 + i * 0.05), sw = Math.sin(t * 1.8 + i) * 1.5 * (1 + wind);
+    ctx.beginPath(); ctx.moveTo(q.x - 8, q.y + 4);
+    ctx.quadraticCurveTo(q.x + 14 + sw, q.y + 16, q.x + 8 + i * 3 + sw, q.y + 34 + i * 4);
+    ctx.quadraticCurveTo(q.x + 6, q.y + 14, q.x - 2, q.y + 10); ctx.closePath();
+    ctx.fillStyle = cols[i % 3]; ctx.fill(); ctx.strokeStyle = dark; ctx.lineWidth = 1.2; ctx.stroke();
+  }
+  // the mop's outline is shaggy: spikes swept towards the back
+  ctx.beginPath(); ctx.moveTo(dome(0).x, cy + 4);
+  for (let i = 0; i <= 40; i++) {
+    const u = i / 40, q = dome(u);
+    if (i % 2 === 0 || u < 0.08) { ctx.lineTo(q.x, q.y); continue; }
+    const w = Math.abs(Math.sin(i * 37.1) * 9871.3 % 1), a = Math.PI + u * Math.PI + 0.12;
+    const len = 6 + w * 9 + Math.sin(t * 2 + i) * (0.6 + wind);
+    ctx.lineTo(q.x + Math.cos(a) * len + 3, q.y + Math.sin(a) * len * 0.9);
+  }
+  ctx.lineTo(cx + rx, cy + 14);
+  // ragged bangs along the hairline instead of a straight edge
+  for (let k = 1; k <= 14; k++) {
+    const x = lerp(cx + rx, dome(0).x, k / 14), w = Math.abs(Math.sin(k * 53.7) * 4375.5 % 1);
+    ctx.lineTo(x + 3, cy + (k % 2 ? 9 + w * 6 : 2) - (k > 10 ? 3 : 0));
+  }
+  ctx.closePath();
+  ctx.fillStyle = cols[0]; ctx.fill(); ctx.strokeStyle = dark; ctx.lineWidth = 1.6; ctx.stroke();
+  // locks swept back over the dome, their tips sticking out
+  HAIR_LOCKS.forEach((f, i) => {
+    const q = dome(f.u), q2 = dome(Math.min(1.02, f.u + 0.1 + f.len / 260));
+    const nx = q2.x - q.x, ny = q2.y - q.y, nl = Math.hypot(nx, ny) || 1;
+    const out = { x: -(ny / nl), y: nx / nl };   // away from the scalp
+    const sw = Math.sin(t * 2.2 + i * 1.7) * 1.2 * (1 + wind);
+    const tip = { x: q.x + nx / nl * f.len + out.x * f.curl * 9 + sw, y: q.y + ny / nl * f.len + out.y * f.curl * 9 };
+    ctx.beginPath(); ctx.moveTo(q.x - out.x * 3 - nx / nl * 3, q.y - out.y * 3 - ny / nl * 3);
+    ctx.quadraticCurveTo(q.x + out.x * 5 + nx / nl * f.len * 0.5, q.y + out.y * 5 + ny / nl * f.len * 0.5, tip.x, tip.y);
+    ctx.quadraticCurveTo(q.x + nx / nl * f.len * 0.5 - out.x * 2, q.y + ny / nl * f.len * 0.5 - out.y * 2, q.x - out.x * 4 + nx / nl * 4, q.y - out.y * 4 + ny / nl * 4);
+    ctx.closePath(); ctx.fillStyle = cols[f.shade]; ctx.fill(); ctx.strokeStyle = dark; ctx.lineWidth = 1.1; ctx.stroke();
+  });
+  // a fringe falling over the forehead
+  for (let i = 0; i < 3; i++) {
+    const q = dome(0.03 + i * 0.05);
+    ctx.beginPath(); ctx.moveTo(q.x + 2, q.y - 2); ctx.quadraticCurveTo(q.x - 6, q.y + 6, q.x - 3 + i * 2, q.y + 13 - i * 2);
+    ctx.quadraticCurveTo(q.x + 3, q.y + 6, q.x + 9, q.y); ctx.closePath();
+    ctx.fillStyle = cols[i % 2]; ctx.fill(); ctx.strokeStyle = dark; ctx.lineWidth = 1; ctx.stroke();
+  }
+  ctx.strokeStyle = 'rgba(140,115,95,0.5)'; ctx.lineWidth = 1.3;
+  for (let i = 0; i < 5; i++) { const q = dome(0.25 + i * 0.12); ctx.beginPath(); ctx.moveTo(q.x - 5, q.y + 8); ctx.quadraticCurveTo(q.x + 2, q.y + 3, q.x + 9, q.y + 7); ctx.stroke(); }
+  return { dome, cx, cy, rx, ry };
+}
+function headwear(ctx, kind, t) {
+  if (kind === 'captain') return;   // a cut-out sprite, drawn with the head
+  const s = scalp(ctx, t, kind === 'headband' ? 0 : 0.3), h = CHAR.head;
+  const outline = (fill, w = 2) => { ctx.fillStyle = fill; ctx.fill(); ctx.strokeStyle = '#140c08'; ctx.lineWidth = w; ctx.stroke(); };
+  if (kind === 'headband') {
+    // Rambo: a red band round the forehead, knotted at the back, tails flapping.
+    const f = { x: s.cx - s.rx - 1, y: s.cy - 2 }, bk = { x: s.cx + s.rx + 1, y: s.cy - 6 };
+    ctx.beginPath(); ctx.moveTo(f.x, f.y - 6); ctx.quadraticCurveTo(s.cx, s.cy - 22, bk.x, bk.y - 6);
+    ctx.lineTo(bk.x, bk.y + 5); ctx.quadraticCurveTo(s.cx, s.cy - 10, f.x, f.y + 5); ctx.closePath(); outline('#cf2a22');
+    ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(f.x + 4, f.y - 3); ctx.quadraticCurveTo(s.cx, s.cy - 18, bk.x - 6, bk.y - 3); ctx.stroke();
+    for (let j = 0; j < 2; j++) {
+      const fl = Math.sin(t * 7 + j * 1.3) * 4;
+      ctx.beginPath(); ctx.moveTo(bk.x - 2, bk.y - 2);
+      ctx.quadraticCurveTo(bk.x + 14, bk.y + 2 + j * 6 + fl, bk.x + 28, bk.y + 8 + j * 10 + fl * 1.5);
+      ctx.lineTo(bk.x + 24, bk.y + 15 + j * 10 + fl * 1.5); ctx.quadraticCurveTo(bk.x + 10, bk.y + 9 + j * 6 + fl, bk.x - 2, bk.y + 6); ctx.closePath();
+      outline(j ? '#a81e18' : '#cf2a22', 1.6);
     }
-  };
-  eye(h.eyeL, 9); eye(h.eyeR, 8);
-  if (p.mouth === 'o') {
-    const m = h.mouth;
-    ell(ctx, m[0] - 9, m[1] + 1, 25, 9, charColour('beard', m[0] - 4, m[1] + 20, 1));
-    ell(ctx, m[0] - 2, m[1] + 3, 10, 12, ink);
-    ell(ctx, m[0] - 2, m[1] + 5, 7.5, 9, '#5a1d14');
-    ell(ctx, m[0] - 2, m[1] + 10, 5, 3.5, '#b2463a');
+    ell(ctx, bk.x, bk.y, 5.5, 5.5, '#b52219');
+  } else if (kind === 'coconut') {
+    // Half a coconut shell, a little too small, worn like a helmet.
+    const cx = s.cx - 2, cy = s.cy - 6;
+    ctx.beginPath(); ctx.ellipse(cx, cy, 70, 46, -0.1, Math.PI, TAU); ctx.closePath(); outline('#7a4320');
+    ctx.save(); ctx.clip();
+    ctx.strokeStyle = 'rgba(40,20,8,0.55)'; ctx.lineWidth = 1.2;
+    for (let i = 0; i < 30; i++) { const a = Math.PI + (i / 30) * Math.PI, rr = 40 + (i * 13 % 22); ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr * 0.77); ctx.lineTo(cx + Math.cos(a + 0.12) * (rr + 9), cy + Math.sin(a + 0.12) * (rr + 9) * 0.77); ctx.stroke(); }
+    ell(ctx, cx - 18, cy - 30, 20, 8, 'rgba(255,220,170,0.25)', -0.2);
+    ctx.restore();
+    ctx.beginPath(); ctx.ellipse(cx, cy, 70, 8, -0.1, 0, TAU); outline('#efe3c8', 1.8);    // the white rim
+    for (const [dx, dy] of [[-12, -34], [8, -38], [-2, -25]]) ell(ctx, cx + dx, cy + dy, 3.2, 3.6, '#3a1c0a');  // the three eyes of the shell
+  } else if (kind === 'sunhat') {
+    // A floppy white sun hat.
+    const cx = s.cx + 2, cy = s.cy - 4;
+    ctx.beginPath(); ctx.ellipse(cx, cy + 2, 104, 17, -0.06, 0, TAU); outline('#f3efe4');
+    ctx.beginPath(); ctx.moveTo(cx - 66, cy + 2); ctx.bezierCurveTo(cx - 68, cy - 58, cx + 70, cy - 62, cx + 68, cy + 2); ctx.closePath(); outline('#fbf8f0');
+    ctx.beginPath(); ctx.moveTo(cx - 67, cy - 8); ctx.bezierCurveTo(cx - 20, cy - 3, cx + 20, cy - 3, cx + 68, cy - 9); ctx.lineTo(cx + 68, cy + 2); ctx.bezierCurveTo(cx + 20, cy + 7, cx - 20, cy + 7, cx - 66, cy + 2); ctx.closePath(); outline('#d9c9a4', 1.4);
+    ell(ctx, cx - 22, cy - 38, 24, 8, 'rgba(255,255,255,0.7)', -0.15);
+    ctx.strokeStyle = 'rgba(120,110,90,0.35)'; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.ellipse(cx, cy + 4, 86, 11, -0.06, 0.2, Math.PI - 0.2); ctx.stroke();
   }
 }
 
 function drawWilson(ctx, C) {
-  if (!sheetWilson()) return;  // the sheet's images are still loading
-  const g = W.wilson, r = g.rig, p = g.pose, t = W.t, d = r.d;
+  if (!sheetWilson() || !W.wilson.rig.parts) return;  // the art is still loading
+  const g = W.wilson, r = g.rig, p = g.pose, t = W.t, P = r.parts;
   const night = W.time === 'night', base = night ? `brightness(${CHAR_NIGHT}) saturate(0.8)` : 'none';
-  const far = night ? `brightness(${(CHAR_NIGHT * 0.8).toFixed(2)}) saturate(0.8)` : 'brightness(0.8)';
+  const far = night ? `brightness(${(CHAR_NIGHT * 0.78).toFixed(2)}) saturate(0.8)` : 'brightness(0.78)';
   ctx.save(); ctx.filter = base;
   const shade = (dark, fn) => { ctx.filter = dark ? far : base; fn(); ctx.filter = base; };
-  const leg = (l, sprite, mirror, dark) => shade(dark, () => sheetPart(ctx, sprite, 'hip', 'foot', l.o, l.e, mirror));
-  const arm = (a, mirror, dark) => shade(dark, () => {
-    // The sheet has no clean upper arm (it hides behind his hip), so it is painted to match the forearm.
-    const skin = charColour('arm', CHAR.forearm.elbow[0] + 4, CHAR.forearm.elbow[1] - 40, 1, 'forearm');
-    const ink = [INK_W, INK_COL]; INK_W = Math.min(INK_W, 0.25); INK_COL = '#2a1608';
-    inked(ctx, () => {
-      line(ctx, a.o.x, a.o.y, a.elbow.x, a.elbow.y, 2.0, skin);
-      if (INK) return;
-      const dx = a.elbow.x - a.o.x, dy = a.elbow.y - a.o.y, l = Math.hypot(dx, dy) || 1, nx = -dy / l * 0.45, ny = dx / l * 0.45;
-      ctx.globalAlpha = 0.35; line(ctx, a.o.x + nx, a.o.y + ny, a.elbow.x + nx, a.elbow.y + ny, 0.9, '#8a3a12');
-      ctx.globalAlpha = 0.3; line(ctx, a.o.x - nx, a.o.y - ny, a.elbow.x - nx, a.elbow.y - ny, 0.6, '#ffd0a0'); ctx.globalAlpha = 1;
-    });
-    [INK_W, INK_COL] = ink;
-    sheetPart(ctx, CHAR.forearm, 'elbow', 'hand', a.elbow, a.e, mirror);
-  });
-  const torso = () => sheetPart(ctx, CHAR.torso, 'hip', 'neck', r.hip, r.neck, false, r.front ? 1 : 0.74);
-  const head = () => {
-    const x = headXf(r, p);
-    ctx.save(); ctx.translate(x.o.x, x.o.y); ctx.scale(x.mx, 1); ctx.rotate(x.rot); ctx.scale(CHAR.u, CHAR.u);
-    ctx.translate(-CHAR.head.neck[0], -CHAR.head.neck[1]);
-    ctx.drawImage(CHAR.head.img, 0, 0);
-    sheetFace(ctx, p, t);
-    ctx.restore();
-  };
-  if (r.front) {
-    leg(r.legL, CHAR.legL, false); leg(r.legR, CHAR.leg, false);
-    torso(); arm(r.armL, true); arm(r.armR, false); head();
-  } else {
-    const m = d < 0;
-    arm(r.armL, m, true); leg(r.legL, CHAR.leg, m, true); leg(r.legR, CHAR.leg, m);
-    torso(); head(); arm(r.armR, m);
+  const leg = (l, dark) => shade(dark, () => { drawXf(ctx, l.leg); drawXf(ctx, l.foot); });
+  const hat = W.hat || 'hair';
+
+  shade(true, () => { drawXf(ctx, P.armFar.upper); drawXf(ctx, P.armFar.fore); });
+  leg(P.legFar, true);
+  leg(P.legNear);
+  drawXf(ctx, P.armNear.upper);
+  drawXf(ctx, P.body);
+  drawTie(ctx, r, t);
+  drawXf(ctx, P.head, () => { headwear(ctx, hat, t); sheetFace(ctx, p, t); });
+  if (hat === 'captain') {
+    const hx = partXf(CHAR.captainHat, 'neck', P.head.P, P.head.mx < 0, null, null, P.head.ang);
+    drawXf(ctx, hx);
   }
+  drawXf(ctx, P.armNear.fore);
   ctx.restore();
   if (p.eyes === 'dazed') for (let i = 0; i < 3; i++) {
     const ang = t * 4 + i * TAU / 3, S = r.S;
-    inked(ctx, () => star(ctx, r.head.x + Math.cos(ang) * 6.5 * S, r.head.y - 7 * S + Math.sin(ang) * 1.8 * S, 1.6 * S, C.star));
+    inked(ctx, () => star(ctx, r.head.x + Math.cos(ang) * 7 * S, r.head.y - 7 * S + Math.sin(ang) * 1.8 * S, 1.6 * S, C.star));
   }
+}
+
+// The loose red tie he still wears from the office: knot at the collar, swinging a little.
+function drawTie(ctx, r, t) {
+  const k = r.parts.tie, S = r.S, swing = Math.sin(t * 2.6) * 0.5 * S + r.d * 0.6 * S;
+  const tip = { x: k.x + swing - r.up.x * 5.5 * S, y: k.y - r.up.y * 5.5 * S };
+  const mid = { x: (k.x + tip.x) / 2 + r.d * 0.5 * S, y: (k.y + tip.y) / 2 };
+  const w = 0.6 * S;
+  const ink = [INK_W, INK_COL]; INK_W = Math.min(INK_W, 0.22); INK_COL = '#1a0e08';
+  inked(ctx, () => {
+    shape(ctx, '#c8302a', c => {
+      c.moveTo(k.x - w * 0.5, k.y); c.quadraticCurveTo(mid.x - w * 0.8, mid.y, tip.x - w, tip.y - w * 0.6);
+      c.lineTo(tip.x, tip.y + w * 0.6); c.lineTo(tip.x + w, tip.y - w * 0.6);
+      c.quadraticCurveTo(mid.x + w * 0.8, mid.y, k.x + w * 0.5, k.y); c.closePath();
+    });
+    ell(ctx, k.x, k.y, w * 0.8, w * 0.7, '#a82420');
+    if (!INK) { ctx.globalAlpha = 0.35; line(ctx, k.x + w * 0.2, k.y + w, mid.x + w * 0.3, mid.y, 0.25 * S, '#ffffff'); ctx.globalAlpha = 1; }
+  });
+  [INK_W, INK_COL] = ink;
 }
