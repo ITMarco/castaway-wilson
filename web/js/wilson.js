@@ -54,6 +54,14 @@ const ANIMS = {
   waddle: (t, g) => { const s = Math.sin(g.walkPhase); return { legL: s * 0.35, legR: -s * 0.35, armL: 0.55 - s * 0.15, armR: 0.5 + s * 0.15, lift: Math.abs(Math.cos(g.walkPhase)) * 0.4, lean: -0.12 + s * 0.1, dx: s * 0.9 }; },
   wiggle: t => Object.assign({}, SIT, { dx: Math.sin(t * 9) * 0.9, lean: 0.12 * Math.sin(t * 9), armL: 0.7, armR: 0.7, mouth: 'flat' }),
   triumph: t => Object.assign({}, SIT, { armR: 2.95 + 0.06 * Math.sin(t * 4), armL: 0.5, lean: -0.1, head: 0.25, mouth: 'smile' }),
+  // blowing up the dinghy through its tube: cheeks puffed out, then a gasp for breath
+  blow: t => { const s = Math.sin(t * 2.6); return { armL: 1.5, armR: 1.85 + 0.05 * s, lean: 0.12 - 0.05 * s, head: 0.05, lift: Math.max(0, s) * 0.3, mouth: s > -0.4 ? 'puff' : 'o', eyes: s > -0.4 ? 'closed' : 'wide' }; },
+  // dragging something behind him on a rope: bent forward, one arm straining back
+  tow: (t, g) => { const s = Math.sin(g.walkPhase); return { legL: s * 0.5, legR: -s * 0.5, armL: 0.5 - s * 0.3, armR: -1.05 + s * 0.08, lift: Math.abs(Math.cos(g.walkPhase)) * 0.5, lean: 0.38, head: 0.1, mouth: 'flat' }; },
+  pant: t => ({ lean: 0.75, hip: 8.5, legL: 0.3, legR: -0.2, armL: 0.95, armR: 1.05, head: 0.35 + 0.08 * Math.sin(t * 9), lift: 0.3 * Math.abs(Math.sin(t * 9)), mouth: 'o', eyes: (t % 1.4) < 0.7 ? 'closed' : 'open' }),
+  flop: t => Object.assign({}, SIT, { lean: -0.6, armL: 0.05, armR: 0.15, head: -0.25 + 0.08 * Math.sin(t * 7), eyes: 'dazed', mouth: 'o' }),
+  paddle: t => { const s = Math.sin(t * 5); return Object.assign({}, SIT, { lean: 0.25, armL: 1.4 + 0.7 * s, armR: 1.4 - 0.7 * s, head: 0.1, mouth: 'smile' }); },
+  eek: t => Object.assign({}, SIT, { armL: 2.6 + 0.2 * Math.sin(t * 25), armR: 2.7 - 0.2 * Math.sin(t * 25), lean: -0.2, head: 0.3, dx: 0.4 * Math.sin(t * 30), eyes: 'wide', mouth: 'o' }),
   swim: t => { const s = Math.sin(t * 5); return { armL: 1.6 + 1.4 * s, armR: 1.6 - 1.4 * s, lean: 0.3, head: 0.2, legL: 0.4 * s, legR: -0.4 * s, mouth: Math.sin(t * 2.5) > 0 ? 'o' : 'flat' }; }
 };
 
@@ -125,10 +133,10 @@ function xfPoint(xf, name) {
   const lx = (v[0] - xf.A[0]) * u * xf.mx, ly = (v[1] - xf.A[1]) * u, c = Math.cos(xf.ang), s = Math.sin(xf.ang);
   return { x: xf.P.x + lx * c - ly * s, y: xf.P.y + lx * s + ly * c };
 }
-function drawXf(ctx, xf, extra) {
+function drawXf(ctx, xf, extra, img) {
   ctx.save(); ctx.translate(xf.P.x, xf.P.y); ctx.rotate(xf.ang); ctx.scale(CHAR.u * xf.mx, CHAR.u);
   ctx.translate(-xf.A[0], -xf.A[1]);
-  ctx.drawImage(xf.part.img, 0, 0);
+  ctx.drawImage(img || xf.part.img, 0, 0);
   if (extra) extra();
   ctx.restore();
 }
@@ -146,6 +154,7 @@ function sheetRig(r, p, fat = 0) {
   r.neck = neck; r.sh = sh;
   r.head = xfPoint(head, [C.head.w * 0.5, C.head.h * 0.42]);
   r.nose = xfPoint(head, 'nose');
+  r.mouth = xfPoint(head, 'mouth');
   // Legs: thigh and shin to the ankle, then a foot that stays flat until the leg swings far.
   const Lha = dist(C.leg.hip, C.leg.ankle) * u;
   const leg = l => {
@@ -188,6 +197,13 @@ function sheetFace(ctx, p, t) {
   } else if (eyes === 'dazed') {
     ell(ctx, e[0], e[1], 9, 10, '#fbf6ea');
     line(ctx, e[0] - 5, e[1] - 5, e[0] + 5, e[1] + 5, 2.2, ink); line(ctx, e[0] - 5, e[1] + 5, e[0] + 5, e[1] - 5, 2.2, ink);
+  }
+  if (p.mouth === 'puff') {
+    // cheeks blown out round, lips pursed
+    const sk = mixHex('#f2a670', '#e0402c', (W.wilson.flush || 0) * 0.6);
+    ell(ctx, m[0] + 9, m[1] - 8, 19, 16, ink); ell(ctx, m[0] + 9, m[1] - 8, 17.4, 14.4, sk);
+    ell(ctx, m[0] + 3, m[1] - 14, 6, 4, 'rgba(255,255,255,0.35)', -0.4);
+    ell(ctx, m[0] - 4, m[1] + 1, 4.5, 4.5, ink); ell(ctx, m[0] - 4, m[1] + 1, 3.2, 3.2, '#b2463a');
   }
   if (p.mouth === 'o') { ell(ctx, m[0], m[1] + 2, 7, 9, ink); ell(ctx, m[0], m[1] + 3, 5, 6.5, '#5a1d14'); ell(ctx, m[0], m[1] + 6.5, 3.4, 2.4, '#b2463a'); }
 }
@@ -305,6 +321,18 @@ function headwear(ctx, kind, t) {
   }
 }
 
+// His head gone red with effort (flush 0..1): the head art multiplied with red, kept to its own shape.
+const FLUSHED = {};
+function flushedHead(f) {
+  const q = Math.round(clamp(f, 0, 1) * 8) / 8, h = CHAR.head;
+  if (FLUSHED[q]) return FLUSHED[q];
+  const c = document.createElement('canvas'); c.width = h.w; c.height = h.h;
+  const x = c.getContext('2d');
+  x.drawImage(h.img, 0, 0);
+  x.globalCompositeOperation = 'multiply'; x.fillStyle = mixHex('#ffffff', '#ff3a2a', q * 0.8); x.fillRect(0, 0, h.w, h.h);
+  x.globalCompositeOperation = 'destination-in'; x.drawImage(h.img, 0, 0);
+  return (FLUSHED[q] = c);
+}
 function drawWilson(ctx, C) {
   if (!sheetWilson() || !W.wilson.rig.parts) return;  // the art is still loading
   const g = W.wilson, r = g.rig, p = g.pose, t = W.t, P = r.parts;
@@ -322,7 +350,7 @@ function drawWilson(ctx, C) {
   drawXf(ctx, P.body);
   if ((g.fat || 0) > 0.03) drawBelly(ctx, r, g.fat, g.popped);
   drawTie(ctx, r, t);
-  drawXf(ctx, P.head, () => { headwear(ctx, hat, t); sheetFace(ctx, p, t); });
+  drawXf(ctx, P.head, () => { headwear(ctx, hat, t); sheetFace(ctx, p, t); }, (g.flush || 0) > 0.03 ? flushedHead(g.flush) : null);
   if (hat === 'captain') {
     const hx = partXf(CHAR.captainHat, 'neck', P.head.P, P.head.mx < 0, null, null, P.head.ang);
     drawXf(ctx, hx);

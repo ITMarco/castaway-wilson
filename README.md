@@ -91,9 +91,9 @@ castawayEpisode({
 | `say`, `think` | `who`, `kind` (`zzz`, `grawlix`, `speech`), `icon`, `text`, `for` | `who: "forest"` lets the volleyball speak |
 
 | `dig` | `with` (`hands`), `for` | Creates and grows a hole in front of Wilson |
-| `pickup`, `put` | `what`, `on` | Props: `coconut` (the one from the painted palm), `shell`, `forest`, `stick`, `sprout`, `fish`, `boot`, `book`, `fire` |
+| `pickup`, `put` | `what`, `on` | Props: `coconut` (the one from the painted palm), `shell`, `forest`, `stick`, `sprout`, `fish`, `boot`, `book`, `fire`, and for the stories `cutlery`, `bird`, `spit`, `button`, `lifeboat`, `hat`, `crate`, `tin`, `dinghy` |
 | `drop` | `what`, `from` (anchor, point or `sky`), `onto` (anchor or point), `time`, `bounce`, `exit` | Ballistic arc that always hits its target. `exit` for a kick or throw off screen |
-| `move` | `who` (`gull`, `crab`, `dolphin`, or a prop), `path`, `time`, `grab`, `grabAt`, `exit`, `water`, `float` | Animals enter, act and leave along a smooth path. A swimmer with `water` (the sea's surface y) shows only above it and splashes as it breaks through. A prop rolls along the path; `"float": true` leaves it bobbing in the sea |
+| `move` | `who` (`gull`, `crab`, `dolphin`, `hog`, `plane`, `shark`, or a prop), `path`, `time`, `grab`, `grabAt`, `exit`, `water`, `float` | Animals enter, act and leave along a smooth path. A swimmer with `water` (the sea's surface y) shows only above it and splashes as it breaks through. A prop rolls along the path; `"float": true` leaves it bobbing in the sea |
 | `attach`, `detach` | `who` | Crab on Wilson's nose |
 | `shake` | `who: "palm"`, `strength`, `for` | |
 | `fx` | `kind` (`bonk`, `dust`, `feathers`, `rain`, `splash`, `pop`, `sparkle`), `at` | |
@@ -107,16 +107,19 @@ castawayEpisode({
 | `rise` | | Gets Wilson on his feet if the activity before left him sitting or asleep; does nothing otherwise |
 | `rod` | `cast` (a point in the sea, or `null` to reel in), or `bite` (0..1) with `for` | The fishing rod in his hand, its line and float |
 | `ship` | `x`, `near` | Puts the ship on the horizon somewhere (`"L+12"`: just in from the left); `"near": true` sends it past much closer, big enough to wave at |
+| `tweak` | `what` (a prop, an animal or `wilson`), any values, `for` | Numbers ease over `for`, anything else is set at once: `{ "what": "wilson", "fat": 1, "for": 3 }`, `{ "what": "dinghy", "inflate": 1, "for": 4 }`, `{ "what": "wilson", "flush": 1 }` (his head goes red), `{ "what": "shark", "bite": 1 }` |
+| `board` | `what` (a boat prop, or `null` to get out) | Wilson sits in the boat and goes where it goes |
+| `hat`, `fade` | `kind` / `to` (0..1) | Swap his headwear mid-story; fade the screen to black and back |
 | `set` | `values` | Change the island's state: `{ "do": "set", "values": { "crabs": "hostile", "bonks": { "add": 1 } } }` |
 | `if` | a condition, `then`, `else` | `{ "if": { "pinches": ">0" }, "then": [...], "else": [...] }` |
 
 A `think` bubble is a comic cloud with a trail of shrinking puffs. It is built to act in a scene later: the bubble object exposes `box` (where the cloud is), `free = { x, y }` lets it drift loose from Wilson's head to that spot, and `rain` (a chance per frame, such as 0.5) makes it rain on whatever is under it.
 
-Anchors usable in `at`, `onto`, `from` and paths: `wilson`, `wilson.head`, `wilson.nose`, `palm`, `palm.top`, `cloud`, `anvil`, `hole`, any prop or animal name.
+Anchors usable in `at`, `onto`, `from` and paths: `wilson`, `wilson.head`, `wilson.nose`, `wilson.mouth`, `wilson.belly`, `palm`, `palm.top`, `cloud`, `anvil`, `hole`, any prop or animal name.
 
 Any `for` can be a range, `"for": [3, 6]`, and any x a stretch, `"to": { "random": [100, 190] }`: picked each time the block starts, so everyday activities never look quite the same. `drop` with `"catch": true` lands the prop in Wilson's hand. Extra anchors: `wilson.hand`, `bob` (the fishing float).
 
-`think` icons: `coconut`, `x`, `rain`, `heart`, or any short text.
+`think` icons: `coconut`, `x`, `rain`, `heart`, `brokenheart`, `drumstick`, `boat`, or any short text.
 
 When the island is damaged (`island_damage` > 0), x positions in scripts between the old left edge and the palm are squeezed onto the sand that is left, so every episode still fits on a smaller island.
 

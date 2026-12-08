@@ -176,6 +176,17 @@ function drawBubbles(ctx, C, t, skin) {
         line(ctx, 1.2, -0.4, 3.4, 1.6, 0.9, '#f3ead6'); ell(ctx, 3.6, 1.4, 0.7, 0.55, '#f3ead6'); ell(ctx, 3.3, 2.1, 0.6, 0.5, '#f3ead6');
         for (let i = 0; i < 3; i++) { const f = (t * 0.8 + i / 3) % 1; ctx.globalAlpha = 0.6 * (1 - f); curve(ctx, 0.3, '#ffffff', c => { c.moveTo(-2 + i * 1.4, -3 - f * 2); c.quadraticCurveTo(-1.4 + i * 1.4, -3.6 - f * 2, -2 + i * 1.4, -4.2 - f * 2); }); ctx.globalAlpha = 1; }
       }
+      else if (b.icon === 'boat') {
+        // a little yellow dinghy riding the waves, off towards home
+        const r = Math.sin(t * 2) * 0.12;
+        ctx.save(); ctx.rotate(r);
+        shape(ctx, '#f2c62a', c => blob(c, [[-4, 0.6], [-4.4, -1.4], [0, -1.2], [4.4, -1.6], [4, 0.6]]));
+        ctx.fillStyle = '#e2582a'; ctx.fillRect(-4, -0.6, 8, 0.5);
+        line(ctx, 0.6, -1.2, 0.6, -5.6, 0.35, '#6b4a2a');
+        shape(ctx, '#fbf6ea', c => { c.moveTo(0.9, -5.4); c.lineTo(3.6, -1.8); c.lineTo(0.9, -1.8); c.closePath(); });
+        ctx.restore();
+        curve(ctx, 0.5, '#3f8fd8', c => { for (let i = 0; i < 3; i++) { c.moveTo(-5 + i * 3.4, 1.6); c.quadraticCurveTo(-3.3 + i * 3.4, 0.6, -1.6 + i * 3.4, 1.6); } });
+      }
       else if (b.icon === 'x') { line(ctx, -2.5, -2.5, 2.5, 2.5, 1.4, C.grawlix); line(ctx, -2.5, 2.5, 2.5, -2.5, 1.4, C.grawlix); }
       else text(ctx, b.icon || '?', 0, 0.5, 8, C.ink, skin.font);
     } else {
