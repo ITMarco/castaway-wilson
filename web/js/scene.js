@@ -169,6 +169,13 @@ function drawBubbles(ctx, C, t, skin) {
           ctx.restore();
         }
       }
+      else if (b.icon === 'drumstick') {
+        // a roast leg on the bone, steaming
+        shape(ctx, '#b8662a', c => blob(c, [[-3.4, -0.6], [-2.4, -2.8], [0.4, -2.6], [1.6, -0.6], [0.2, 1.4], [-2.6, 1.2]]));
+        ell(ctx, -1.8, -1.6, 1.2, 0.45, 'rgba(255,230,170,0.6)', -0.4);
+        line(ctx, 1.2, -0.4, 3.4, 1.6, 0.9, '#f3ead6'); ell(ctx, 3.6, 1.4, 0.7, 0.55, '#f3ead6'); ell(ctx, 3.3, 2.1, 0.6, 0.5, '#f3ead6');
+        for (let i = 0; i < 3; i++) { const f = (t * 0.8 + i / 3) % 1; ctx.globalAlpha = 0.6 * (1 - f); curve(ctx, 0.3, '#ffffff', c => { c.moveTo(-2 + i * 1.4, -3 - f * 2); c.quadraticCurveTo(-1.4 + i * 1.4, -3.6 - f * 2, -2 + i * 1.4, -4.2 - f * 2); }); ctx.globalAlpha = 1; }
+      }
       else if (b.icon === 'x') { line(ctx, -2.5, -2.5, 2.5, 2.5, 1.4, C.grawlix); line(ctx, -2.5, 2.5, 2.5, -2.5, 1.4, C.grawlix); }
       else text(ctx, b.icon || '?', 0, 0.5, 8, C.ink, skin.font);
     } else {

@@ -42,7 +42,19 @@ const ANIMS = {
   eat: t => Object.assign({}, SIT, { lean: 0.05, armL: 0.5, armR: 2.0 + 0.25 * Math.sin(t * 11), head: 0.1, mouth: Math.sin(t * 11) > 0 ? 'o' : 'smile' }),
   sitIdle: t => Object.assign({}, SIT, { lean: -0.1, armL: 0.35, armR: 0.45, head: 0.05 * Math.sin(t * 0.7) }),
   stretch: t => { const k = Math.sin(clamp(t / 1.6, 0, 1) * Math.PI); return { armL: 0.2 + 2.7 * k, armR: 0.2 + 2.8 * k, lean: -0.2 * k, lift: 0.8 * k, eyes: k > 0.5 ? 'closed' : 'open', mouth: 'o' }; },
-  jumpingJack: t => { const k = Math.abs(Math.sin(t * 6)); return { armL: 0.2 + 2.6 * k, armR: 0.2 + 2.6 * k, legL: -0.35 * k, legR: 0.35 * k, lift: 2.2 * k, mouth: 'o' }; }
+  jumpingJack: t => { const k = Math.abs(Math.sin(t * 6)); return { armL: 0.2 + 2.6 * k, armR: 0.2 + 2.6 * k, legL: -0.35 * k, legR: 0.35 * k, lift: 2.2 * k, mouth: 'o' }; },
+  // the feast
+  growl: t => ({ armL: 1.05, armR: 1.15, lean: 0.25, hip: 9.5, head: -0.2, eyes: 'closed', mouth: 'o', dx: 0.25 * Math.sin(t * 40) }),
+  growlSit: t => Object.assign({}, SIT, { armL: 1.05, armR: 1.15, lean: 0.2, head: -0.3, eyes: 'closed', mouth: 'o', dx: 0.25 * Math.sin(t * 40) }),
+  sneak: (t, g) => { const s = Math.sin(g.walkPhase); return { legL: s * 0.5, legR: -s * 0.5, hip: 8, lean: 0.55, armL: 1.25, armR: 1.4 + 0.1 * s, head: -0.15, mouth: 'flat' }; },
+  pounce: t => { const k = Math.sin(clamp(t / 0.6, 0, 1) * Math.PI); return { lift: 4 * k, lean: 0.9 * k, armL: 1.5 + 0.7 * k, armR: 1.6 + 0.7 * k, legL: -0.6 * k, legR: 0.8 * k, eyes: 'wide', mouth: 'o' }; },
+  cutlery: t => { const k = ease(clamp(t / 0.6, 0, 1)); return { armL: lerp(0.2, 1.75, k), armR: lerp(0.2, 1.5, k) + 0.04 * Math.sin(t * 3), lean: 0.05, head: 0.1, mouth: 'smile' }; },
+  cutlerySit: t => { const k = ease(clamp(t / 2.5, 0, 1)); return Object.assign({}, SIT, { lean: -0.2, armL: lerp(0.35, 1.75, k), armR: lerp(0.45, 1.5, k), head: 0.1 * k, eyes: 'open', mouth: k > 0.9 ? 'smile' : 'flat' }); },
+  lounge: t => Object.assign({}, SIT, { lean: -0.35, armL: 0.25, armR: 0.5, head: -0.05 + 0.04 * Math.sin(t * 0.8), mouth: 'smile', eyes: (t % 5 > 4.8) ? 'closed' : 'open' }),
+  waddle: (t, g) => { const s = Math.sin(g.walkPhase); return { legL: s * 0.35, legR: -s * 0.35, armL: 0.55 - s * 0.15, armR: 0.5 + s * 0.15, lift: Math.abs(Math.cos(g.walkPhase)) * 0.4, lean: -0.12 + s * 0.1, dx: s * 0.9 }; },
+  wiggle: t => Object.assign({}, SIT, { dx: Math.sin(t * 9) * 0.9, lean: 0.12 * Math.sin(t * 9), armL: 0.7, armR: 0.7, mouth: 'flat' }),
+  triumph: t => Object.assign({}, SIT, { armR: 2.95 + 0.06 * Math.sin(t * 4), armL: 0.5, lean: -0.1, head: 0.25, mouth: 'smile' }),
+  swim: t => { const s = Math.sin(t * 5); return { armL: 1.6 + 1.4 * s, armR: 1.6 - 1.4 * s, lean: 0.3, head: 0.2, legL: 0.4 * s, legR: -0.4 * s, mouth: Math.sin(t * 2.5) > 0 ? 'o' : 'flat' }; }
 };
 
 function setAnim(g, name, hard) {
@@ -67,7 +79,8 @@ function updateWilson(dt) {
 function rig(g) {
   if (g.dir) g.face = g.dir;
   const p = g.pose, d = g.dir || g.face || -1, front = false, S = WILSON_SCALE;
-  const fx = g.x + p.dx * S, fy = g.y - p.lift * S;
+  // in the sea he is lower by however far he has waded in, or right under
+  const fx = g.x + p.dx * S, fy = g.y - p.lift * S + (g.depth || 0) + (g.under || 0) * 34;
   const hip = { x: fx, y: fy - p.hip * S };
   const lean = front ? 0 : p.lean;
   const up = front ? { x: 0, y: -1 } : { x: d * Math.sin(lean), y: -Math.cos(lean) };
@@ -85,7 +98,10 @@ function rig(g) {
     armR: limb(armO(1), p.armR, 8, 1),
     nose: front ? { x: head.x, y: head.y + 1 * S } : { x: head.x + d * 4.6 * S, y: head.y + 0.8 * S }
   };
-  if (sheetWilson()) sheetRig(r, p);
+  if (sheetWilson()) sheetRig(r, p, g.fat || 0);
+  // his stomach: further forward the more he has eaten
+  const fat = g.fat || 0, bh = 4.6 + fat * 0.6;
+  r.belly = { x: r.hip.x + up.x * bh * S + fwd.x * (1.4 + fat * 3.6) * S, y: r.hip.y + up.y * bh * S + fwd.y * (1.4 + fat * 3.6) * S };
   return r;
 }
 
@@ -98,8 +114,8 @@ function sheetWilson() { return CHAR && CHAR.head.img && CHAR.head.img.complete 
 const dist = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
 
 // A part placed so that its anchor a lands on P and anchor b points at Q (or turned by rot).
-function partXf(part, a, P, mirror, b, Q, rot) {
-  const mx = mirror ? -1 : 1, A = part[a];
+function partXf(part, a, P, mirror, b, Q, rot, sx = 1) {
+  const mx = mirror ? -sx : sx, A = part[a];
   let ang = rot || 0;
   if (b) { const B = part[b]; ang = Math.atan2(Q.y - P.y, Q.x - P.x) - Math.atan2(B[1] - A[1], (B[0] - A[0]) * mx); }
   return { part, A, P, ang, mx };
@@ -118,9 +134,10 @@ function drawXf(ctx, xf, extra) {
 }
 
 // Skeleton -> part placements. Also moves the rig's neck, head and nose to where the art puts them.
-function sheetRig(r, p) {
+function sheetRig(r, p, fat = 0) {
   const C = CHAR, u = C.u, mirror = r.d > 0;
-  const body = partXf(C.body, 'hip', r.hip, mirror, 'neck', r.neck);
+  // a fat Wilson is a wider one
+  const body = partXf(C.body, 'hip', r.hip, mirror, 'neck', r.neck, null, 1 + fat * 0.5);
   // The art's body is longer than the old rig's: the neck is wherever the art's collar is.
   body.ang = Math.atan2(r.up.y, r.up.x) - Math.atan2(C.body.neck[1] - C.body.hip[1], (C.body.neck[0] - C.body.hip[0]) * body.mx);
   const neck = xfPoint(body, 'neck'), sh = xfPoint(body, 'shoulder');
@@ -303,6 +320,7 @@ function drawWilson(ctx, C) {
   leg(P.legNear);
   drawXf(ctx, P.armNear.upper);
   drawXf(ctx, P.body);
+  if ((g.fat || 0) > 0.03) drawBelly(ctx, r, g.fat, g.popped);
   drawTie(ctx, r, t);
   drawXf(ctx, P.head, () => { headwear(ctx, hat, t); sheetFace(ctx, p, t); });
   if (hat === 'captain') {
@@ -315,6 +333,31 @@ function drawWilson(ctx, C) {
     const ang = t * 4 + i * TAU / 3, S = r.S;
     inked(ctx, () => star(ctx, r.head.x + Math.cos(ang) * 7 * S, r.head.y - 7 * S + Math.sin(ang) * 1.8 * S, 1.6 * S, C.star));
   }
+}
+
+// A full stomach: a round belly pushing out between the flaps of his shirt, the shirt straining
+// over it (and a button about to give, until "popped").
+function drawBelly(ctx, r, fat, popped) {
+  const S = r.S, b = r.belly, rx = (1.3 + fat * 3.8) * S, ry = (2.3 + fat * 2.8) * S;
+  const ang = Math.atan2(r.up.y, r.up.x) + Math.PI / 2, d = r.d;
+  const skin = '#d9a07a', shirt = '#b7c6d2';
+  ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(ang); ctx.scale(d, 1);
+  const outline = '#1a0e08';
+  // the shirt, stretched round the back of the belly
+  ctx.beginPath(); ctx.ellipse(-rx * 0.35, 0, rx * 0.95, ry * 1.04, 0, 0, TAU); ctx.fillStyle = shirt; ctx.fill(); ctx.strokeStyle = outline; ctx.lineWidth = 0.35; ctx.stroke();
+  // bare skin where the shirt no longer closes
+  ctx.beginPath(); ctx.ellipse(rx * 0.12, ry * 0.12, rx * 0.88, ry * 0.86, 0, 0, TAU);
+  ctx.fillStyle = rad(ctx, -rx * 0.2, -ry * 0.35, 0.2, rx * 0.1, ry * 0.1, Math.max(rx, ry) * 1.1, [[0, lit(skin, 0.25)], [0.6, skin], [1, dim(skin, 0.35)]]);
+  ctx.fill(); ctx.strokeStyle = outline; ctx.lineWidth = 0.3; ctx.stroke();
+  ell(ctx, rx * 0.45, ry * 0.35, 0.35 * S * 0.6, 0.25 * S * 0.6, '#8a5a3a');                       // navel
+  ctx.strokeStyle = 'rgba(60,30,15,0.5)'; ctx.lineWidth = 0.18;
+  for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.moveTo(-rx * 0.1 + i * rx * 0.25, -ry * 0.3); ctx.lineTo(rx * 0.05 + i * rx * 0.25, -ry * 0.15); ctx.stroke(); }  // a few hairs
+  // the shirt's edge across the top, with strain lines when it is tight
+  ctx.beginPath(); ctx.moveTo(-rx * 0.8, -ry * 0.95); ctx.quadraticCurveTo(rx * 0.4, -ry * 1.05, rx * 0.95, -ry * 0.45); ctx.lineTo(rx * 0.7, -ry * 0.25); ctx.quadraticCurveTo(rx * 0.2, -ry * 0.75, -rx * 0.6, -ry * 0.62); ctx.closePath();
+  ctx.fillStyle = shirt; ctx.fill(); ctx.strokeStyle = outline; ctx.lineWidth = 0.3; ctx.stroke();
+  if (fat > 0.55) { ctx.strokeStyle = 'rgba(40,25,15,0.45)'; ctx.lineWidth = 0.2; for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.moveTo(-rx * 0.5 + i * rx * 0.3, -ry * 0.72 + i * 0.1); ctx.lineTo(-rx * 0.3 + i * rx * 0.3, -ry * 0.92 + i * 0.12); ctx.stroke(); } }
+  if (fat > 0.45 && !popped) { ell(ctx, rx * 0.68, -ry * 0.42, 0.55, 0.55, outline); ell(ctx, rx * 0.68, -ry * 0.42, 0.42, 0.42, '#e9dcc0'); }
+  ctx.restore();
 }
 
 // The loose red tie he still wears from the office: knot at the collar, swinging a little.

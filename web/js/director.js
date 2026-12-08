@@ -8,6 +8,7 @@ function anchor(name) {
     case 'wilson.head': return { x: r.head.x, y: r.head.y - 3.5 * WILSON_SCALE };
     case 'wilson.nose': return { x: r.nose.x, y: r.nose.y };
     case 'wilson.hand': return { x: r.armR.e.x, y: r.armR.e.y };
+    case 'wilson.belly': return r.belly ? { x: r.belly.x, y: r.belly.y } : { x: r.hip.x, y: r.hip.y - 5 };
     case 'bob': { const c = W.props.rod.cast; return c ? { x: c.x, y: c.y } : anchor('wilson.hand'); }
     case 'wilson': return { x: W.wilson.x, y: GROUND };
     case 'anvil': return { x: W.anvil.x, y: W.anvil.y - 3.2 * 1.1 };
@@ -37,7 +38,7 @@ const DIRS = { left: -1, right: 1, camera: 0 };
 function cr(p0, p1, p2, p3, t) { const t2 = t * t, t3 = t2 * t; return 0.5 * (2 * p1 + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 + (-p0 + 3 * p1 - 3 * p2 + p3) * t3); }
 
 /* ---------------------------------------------- director: action blocks */
-const SITTING = ['sleep', 'wake', 'sitDown', 'read', 'eat', 'sitIdle'];
+const SITTING = ['sleep', 'wake', 'sitDown', 'read', 'eat', 'sitIdle', 'cry', 'happy', 'lounge', 'growlSit', 'wiggle', 'triumph', 'cutlerySit'];
 function build(s) {
   // "for": [3, 6] lasts a random time in that range, picked when the block starts.
   if (Array.isArray(s.for)) s = Object.assign({}, s, { for: lerp(s.for[0], s.for[1], Math.random()) });
@@ -47,6 +48,7 @@ function build(s) {
     if (!SITTING.includes(a)) return sequence([]);
     return sequence([...(a === 'sleep' ? [{ do: 'anim', anim: 'wake', for: 0.7 }] : []), { do: 'anim', anim: 'standUp', for: 0.6 }, { do: 'anim', anim: 'idle', for: 0.2 }]);
   }
+  if (s.comment && !s.do) return sequence([]);   // { "comment": "..." } just labels a part of the script
   if (s.together) return together(s.together);
   if (s.if) return branch(s);
   if (s.then) return sequence(s.then);
@@ -224,6 +226,21 @@ function build(s) {
         }
       };
     }
+    // Ease numbers on a prop, an animal or Wilson ("what": "wilson") over "for"; anything else is set
+    // at the start: { "do": "tweak", "what": "lifeboat", "sink": 1, "for": 2 }, { "what": "hog", "pose": "beg" }.
+    case 'tweak': {
+      const o = s.what === 'wilson' ? g : W.props[s.what] || W.animals[s.what];
+      const keys = Object.keys(s).filter(k => !['do', 'what', 'for'].includes(k));
+      const nums = keys.filter(k => typeof s[k] === 'number');
+      for (const k of keys) if (!nums.includes(k)) o[k] = s[k];
+      return tween(o, s, nums);
+    }
+    // What Wilson wears on his head: "captain", "sunhat", "hair"...
+    case 'hat': return once(() => { W.hat = s.kind; });
+    // Wilson sits in a boat (a prop) and goes where it goes; "what": null gets him out again.
+    case 'board': return once(() => { g.ride = s.what || null; if (!s.what) { g.y = GROUND; } else { setAnim(g, 'sitIdle'); fx('splash', { x: g.x, y: SEA_Y }); } });
+    // Fade the screen to black ("to": 1) and back ("to": 0).
+    case 'fade': return once(() => { fadeTarget = s.to ?? 1; });
     case 'attach': return once(() => { const a = W.animals[s.who]; a.state = 'nose'; a.snap = 1; fx('bonk', anchor('wilson.nose')); });
     case 'detach': return once(() => { const a = W.animals[s.who]; a.state = 'fall'; a.vy = -30; a.snap = 0; });
     default: console.warn('Unknown block', s); return once(() => {});

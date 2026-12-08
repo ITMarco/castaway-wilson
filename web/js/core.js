@@ -146,7 +146,8 @@ const W = {
   tide: 'high',         // 'high' or 'low' (low shows a wide band of wet sand around the island)
   fade: 0,              // 0..1: black over the scene, for scene changes
   visitors: [],         // passers-by that come and go on their own (see island.js)
-  wilson: { x: 157, y: GROUND, dir: -1, anim: 'sleep', at: 0, pose: null, from: null, blend: 1, walkPhase: 0, rig: null },
+  // fat 0..1 (the feast), depth: how far he has waded in, under 0..1 (right under), ride: the boat he sits in
+  wilson: { x: 157, y: GROUND, dir: -1, anim: 'sleep', at: 0, pose: null, from: null, blend: 1, walkPhase: 0, rig: null, fat: 0, depth: 0, under: 0, ride: null },
   palm: { shake: 0, amt: 0, sway: 0, dry: 0 },   // dry: 0 green .. 1 parched (drought)
   island: { damage: 0 },                          // how much of the island the sea has taken, 0..100 (as drawn)
   weather: { rain: 0, dark: 0, flash: 0, glare: 0 },        // a downpour over the whole scene, and how dark the sky is
@@ -162,14 +163,23 @@ const W = {
     fish: { kind: 'fish', state: 'hidden', x: 0, y: 0, vx: 0, vy: 0, rot: 0 },
     boot: { kind: 'boot', state: 'hidden', x: 0, y: 0, vx: 0, vy: 0, rot: 0 },
     book: { kind: 'book', state: 'hidden', x: 0, y: 0, vx: 0, vy: 0, rot: 0 },
-    fire: { kind: 'fire', state: 'hidden', x: 0, y: GROUND, size: 0 }
+    fire: { kind: 'fire', state: 'hidden', x: 0, y: GROUND, size: 0 },
+    // the feast
+    cutlery: { kind: 'cutlery', state: 'hidden', x: 0, y: 0 },
+    bird: { kind: 'bird', state: 'hidden', x: 0, y: 0, vx: 0, vy: 0, rot: 0, cooked: 0 },
+    spit: { kind: 'spit', state: 'hidden', x: 0, y: GROUND, cooked: 0, eaten: 0 },
+    button: { kind: 'button', state: 'hidden', x: 0, y: 0, vx: 0, vy: 0, rot: 0 },
+    lifeboat: { kind: 'lifeboat', state: 'hidden', x: 0, y: GROUND + 1, sink: 0, far: 0, dir: 1, seat: 0 },
+    hat: { kind: 'hat', state: 'hidden', x: 0, y: 0 }
   },
   anvil: { x: 132, y: 131 },
   animals: {
     gull: { kind: 'gull', visible: false, x: 0, y: 0, dir: 1, phase: 0, state: 'free' },
     crab: { kind: 'crab', visible: false, x: 0, y: 0, dir: 1, phase: 0, state: 'free', vy: 0, snap: 0 },
     // water: the sea's surface where it swims (set by the move block); it is drawn only above it
-    dolphin: { kind: 'dolphin', visible: false, x: 0, y: 0, dir: 1, phase: 0, state: 'free', water: null, ang: 0 }
+    dolphin: { kind: 'dolphin', visible: false, x: 0, y: 0, dir: 1, phase: 0, state: 'free', water: null, ang: 0 },
+    // pose 'stand' or 'beg' (sat up, with its own knife and fork if cutlery), eyes 'open' or 'wide'
+    hog: { kind: 'hog', visible: false, x: 0, y: GROUND, dir: -1, phase: 0, state: 'free', pose: 'stand', cutlery: false, eyes: 'open' }
   },
   bubbles: {},
   parts: [],

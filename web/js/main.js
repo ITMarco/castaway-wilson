@@ -112,9 +112,19 @@ function render() {
       drawForest(ctx, C);
     }
   }
-  const g = W.wilson;
-  shadow(ctx, C, sk, g.x + g.pose.dx * WILSON_SCALE, GROUND + 0.5, 11 - Math.min(4, g.pose.lift * 1.5));
+  drawSpit(ctx, C);
+  const hog = W.animals.hog; if (hog.visible) drawHog(ctx, C, hog);
+  const g = W.wilson, wet = wilsonWet();
+  if (!wet) shadow(ctx, C, sk, g.x + g.pose.dx * WILSON_SCALE, GROUND + 0.5, 11 - Math.min(4, g.pose.lift * 1.5));
+  // in the sea only the part of him above the water shows, in a ring of foam
+  if (wet) { ctx.save(); ctx.beginPath(); ctx.rect(v.left, v.top, v.vw, SEA_Y - v.top); ctx.clip(); }
   drawWilson(ctx, C);
+  drawCutlery(ctx, C);
+  if (wet) { ctx.restore(); if (!g.ride && g.under < 0.9) { ctx.globalAlpha = 0.75; ell(ctx, g.x, SEA_Y, 8, 1.2, C.foam); ctx.globalAlpha = 1; } }
+  drawLifeboat(ctx, C);
+  drawFloatingHat(ctx, C);
+  drawBird(ctx, C);
+  drawButton(ctx, C);
   drawStick(ctx, C);
   drawRod(ctx, C);
   drawSmallProps(ctx, C);

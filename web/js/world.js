@@ -1,7 +1,7 @@
 'use strict';
 /* Castaway Wilson - world: reset, episode scheduling, simulation */
 // How high a prop's centre sits above the sand when it lies there.
-const REST_HEIGHT = { shell: 1, ball: 3.4 * PROP_SCALE, stick: 0.6, fish: 1.2, boot: 2.2, book: 0.6, fire: 0, rod: 0, sprout: 0 };
+const REST_HEIGHT = { shell: 1, ball: 3.4 * PROP_SCALE, stick: 0.6, fish: 1.2, boot: 2.2, book: 0.6, fire: 0, rod: 0, sprout: 0, bird: 2, button: 1, cutlery: 0, hat: 0 };
 function restHeight(p) { return REST_HEIGHT[p.kind] ?? coconutHalfHeight(); }
 function resetWorld() {
   const P = W.props;
@@ -9,6 +9,9 @@ function resetWorld() {
   Object.assign(P.shell, { state: 'hidden' });
   Object.assign(P.hole, { state: 'hidden', size: 0 });
   W.animals.gull.visible = false; W.animals.crab.visible = false; W.animals.crab.snap = 0; W.animals.dolphin.visible = false;
+  Object.assign(W.animals.hog, { visible: false, pose: 'stand', cutlery: false, eyes: 'open' });
+  for (const k of ['cutlery', 'bird', 'spit', 'button', 'lifeboat', 'hat']) Object.assign(P[k], { state: 'hidden', cooked: 0, eaten: 0, sink: 0, far: 0 });
+  Object.assign(W.wilson, { fat: 0, under: 0, ride: null, y: GROUND, popped: false }); P.fish.cooked = 0;
   P.forest.rot = 0; P.forest.water = null;
   W.bubbles = {}; W.palm.shake = 0; W.palm.dry = 0;
   Object.assign(P.stick, { state: 'hidden' });
@@ -26,6 +29,7 @@ function applyScene(scene) {
   const props = (scene && scene.props) || {};
   if (props.forest) { W.props.forest.x = islandX(props.forest.x); W.props.forest.state = props.forest.hidden ? 'hidden' : 'rest'; }
   if (props.anvil) { W.anvil.x = islandX(props.anvil.x); W.anvil.sunk = 0; }
+  if (scene && scene.hat) W.hat = scene.hat;
 }
 // What the clock says the scene should show (see isNight and currentTide).
 function desiredTime() { return isNight() && ART.night ? 'night' : 'day'; }
@@ -86,7 +90,7 @@ function playEpisode(ep, opts = {}) {
   const steps = [];
   if (fade) steps.push(call(() => { fadeTarget = 1; }), until(() => W.fade >= 1));
   steps.push(call(start));
-  if (fade) steps.push(call(() => { fadeTarget = 0; }));
+  steps.push(call(() => { fadeTarget = 0; }));   // (also lifts a fade-out the last episode ended on)
   steps.push(sequence(ep.script));
   steps.push(everyday ? build({ do: 'wait', for: 0.4 }) : build({ do: 'wait', for: 2 }));
   if (everyday) steps.push(call(tidyWorld));
@@ -137,6 +141,7 @@ function updateWorld(dt) {
   }
   updateWeather(dt);
   updateShore(dt);
+  updateFeast(dt);
   updateVisitors(dt);
   W.fade = fadeTarget > W.fade ? Math.min(fadeTarget, W.fade + dt / FADE_TIME) : Math.max(fadeTarget, W.fade - dt / FADE_TIME);
   // background life

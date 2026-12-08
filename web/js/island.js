@@ -227,8 +227,9 @@ function drawSmallProps(ctx, C) {
     const a = at(f), wig = Math.sin(W.t * 18) * (f.state === 'held' ? 0.35 : 0.08);
     inked(ctx, () => scaled(ctx, a.x, a.y, () => {
       ctx.rotate((f.state === 'held' ? Math.PI / 2 : 0) + wig);
-      shape(ctx, night ? '#5f7896' : '#8fb4d6', c => { c.moveTo(2.6, 0); c.lineTo(4.2, -1.4); c.lineTo(4.2, 1.4); c.closePath(); });
-      ell(ctx, 0, 0, 2.8, 1.25, night ? '#7d95b0' : '#b8d2ea');
+      const ck = f.cooked || 0;
+      shape(ctx, mixHex(night ? '#5f7896' : '#8fb4d6', '#8a4a1c', ck), c => { c.moveTo(2.6, 0); c.lineTo(4.2, -1.4); c.lineTo(4.2, 1.4); c.closePath(); });
+      ell(ctx, 0, 0, 2.8, 1.25, mixHex(night ? '#7d95b0' : '#b8d2ea', '#c8792e', ck));
       if (INK) return;
       ell(ctx, -1.6, -0.3, 0.32, 0.32, C.ink); line(ctx, 0.2, -1.1, 1.2, -1.6, 0.4, '#f08a3a');
     }));
