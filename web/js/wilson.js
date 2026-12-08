@@ -75,82 +75,10 @@ function rig(g) {
 }
 
 /* -------------------------------------------------------- draw: Wilson */
-// Two looks share the rig. Each body part is its own outlined group, drawn back to front.
-function drawWilson(ctx, C) {
-  if (sheetWilson()) return drawSheetWilson(ctx, C);
-  const g = W.wilson, r = g.rig, p = g.pose, t = W.t, S = r.S;
-  const goofy = W.look === 'goofy';
-  const at = (a, b, k) => ({ x: lerp(a.x, b.x, k), y: lerp(a.y, b.y, k) });
-  const leg = (l, far) => inked(ctx, () => {
-    const foot = { x: l.e.x + (r.front ? 0 : r.d * 1.3 * S), y: l.e.y - 0.3 * S };
-    if (goofy) {
-      line(ctx, l.o.x, l.o.y, l.e.x, l.e.y, 2.1 * S, far ? C.gSkinDark : C.gSkin);
-      ell(ctx, foot.x, foot.y, 2.4 * S, 1.1 * S, far ? C.gSkinDark : C.gSkin);
-      const k = at(l.o, l.e, 0.48);
-      line(ctx, l.o.x, l.o.y, k.x, k.y, 3.6 * S, far ? C.denimDark : C.denim);
-      // frayed hem
-      for (let i = -1; i <= 1; i++) ell(ctx, k.x + i * 0.9 * S, k.y + 0.4 * S + Math.abs(i) * -0.3 * S, 0.7 * S, 0.9 * S, far ? C.denimDark : C.denim);
-    } else {
-      line(ctx, l.o.x, l.o.y, l.e.x, l.e.y, 3 * S, far ? C.pantsDark : C.pants);
-      ell(ctx, foot.x, foot.y, 1.9 * S, 1 * S, C.skin);
-    }
-  });
-  const arm = (a, far) => inked(ctx, () => {
-    const sk = goofy ? (far ? C.gSkinDark : C.gSkin) : C.skin;
-    line(ctx, a.o.x, a.o.y, a.e.x, a.e.y, 1.8 * S, sk);
-    if (!goofy) { const k = at(a.o, a.e, 0.4); line(ctx, a.o.x, a.o.y, k.x, k.y, 2.8 * S, far ? C.shirtShade : C.shirt); }
-    ell(ctx, a.e.x, a.e.y, 1.25 * S, 1.25 * S, sk);
-  });
-  const torso = () => inked(ctx, () => {
-    const a = { x: r.hip.x + r.up.x * 1.5 * S, y: r.hip.y + r.up.y * 1.5 * S }, b = { x: r.neck.x - r.up.x * S, y: r.neck.y - r.up.y * S };
-    if (goofy) {
-      line(ctx, a.x, a.y, b.x, b.y, 5.6 * S, C.gSkin);
-      ell(ctx, r.hip.x, r.hip.y, 3.3 * S, 2.4 * S, C.denim);
-      if (r.front) {
-        for (const s of [-1, 1]) line(ctx, b.x + s * 2.3 * S, b.y + 0.3 * S, a.x + s * 2.5 * S, a.y - 1.2 * S, 1.7 * S, C.vest);
-      } else {
-        const off = (pt, k) => ({ x: pt.x - r.fwd.x * k * S, y: pt.y - r.fwd.y * k * S });
-        const v1 = off(b, 1.4), v2 = off(a, 1.5);
-        line(ctx, v1.x, v1.y + 0.2 * S, v2.x, v2.y - 1.2 * S, 3.2 * S, C.vest);
-        const f1 = off(b, -2.3), f2 = off(a, -2.3);
-        line(ctx, f1.x, f1.y + 0.5 * S, f2.x, f2.y - 1.6 * S, 1.1 * S, C.vestDark);
-        // ragged hem of the vest
-        for (let i = 0; i < 3; i++) { const q = off(a, 2.4 - i * 1.5); ell(ctx, q.x, q.y - 0.7 * S, 0.7 * S, 1 * S, C.vest); }
-      }
-      if (!INK) line(ctx, r.hip.x - 3 * S, r.hip.y - 1.2 * S, r.hip.x + 3 * S, r.hip.y - 1.2 * S, 0.7 * S, C.rope);
-    } else {
-      line(ctx, a.x, a.y, b.x, b.y, 6 * S, C.shirt);
-      ell(ctx, r.hip.x, r.hip.y, 3.2 * S, 2.3 * S, C.pants);
-      if (r.front) line(ctx, r.neck.x, r.neck.y + 0.5 * S, r.neck.x + 0.3 * S, r.neck.y + 6 * S, 1.5 * S, C.tie);
-      else {
-        const s = { x: r.neck.x + r.fwd.x * 2.1 * S - r.up.x * 0.5 * S, y: r.neck.y + r.fwd.y * 2.1 * S - r.up.y * 0.5 * S };
-        const swing = (Math.sin(t * 3) * 0.4 + (g.anim === 'run' || g.anim === 'panic' ? -r.d * 1.5 : 0)) * S;
-        line(ctx, s.x, s.y, s.x - r.up.x * 5 * S + r.fwd.x * 0.4 * S + swing, s.y - r.up.y * 5 * S, 1.4 * S, C.tie);
-      }
-    }
-  });
-  const head = () => inked(ctx, () => {
-    ctx.save(); ctx.translate(r.head.x, r.head.y); ctx.scale(S, S);
-    if (INK) INK.w /= S; // outlines keep their world width inside the scaled head
-    if (!r.front) { ctx.scale(r.d, 1); ctx.rotate(p.lean * 0.5 - p.head); (goofy ? goofyHeadSide : headSide)(ctx, p, C, t); }
-    else (goofy ? goofyHeadFront : headFront)(ctx, p, C, t);
-    if (INK) INK.w *= S;
-    ctx.restore();
-  });
-
-  if (r.front) { leg(r.legL); leg(r.legR); torso(); arm(r.armL); arm(r.armR); head(); }
-  else { leg(r.legL, true); arm(r.armL, true); torso(); leg(r.legR); head(); arm(r.armR); }
-  if (p.eyes === 'dazed') for (let i = 0; i < 3; i++) {
-    const ang = t * 4 + i * TAU / 3;
-    inked(ctx, () => star(ctx, r.head.x + Math.cos(ang) * 6.5 * S, r.head.y - 6 * S + Math.sin(ang) * 1.8 * S, 1.6 * S, C.star));
-  }
-}
-
-/* ------------------------------------------- Wilson from the character sheet */
-// The goofy look is a cut-out puppet: head, torso, legs and arms cut from Marco's character sheet
-// (tools/ArtTool, art/art.json) and pinned to the same skeleton by their anchor points.
+// Wilson is a cut-out puppet: head, torso, legs and arms cut from Marco's character sheet
+// (tools/ArtTool, art/art.json) and pinned to the skeleton by their anchor points.
 const CHAR_NIGHT = 0.66;   // how much darker the sheet art is drawn at night
-function sheetWilson() { return W.look === 'goofy' && CHAR && CHAR.head.img && CHAR.head.img.complete && CHAR.head.img.naturalWidth > 0; }
+function sheetWilson() { return CHAR && CHAR.head.img && CHAR.head.img.complete && CHAR.head.img.naturalWidth > 0; }
 
 // Head placement: the neck anchor sits on the rig's neck; side views mirror and tilt it.
 function headXf(r, p) {
@@ -225,7 +153,8 @@ function sheetFace(ctx, p, t) {
   }
 }
 
-function drawSheetWilson(ctx, C) {
+function drawWilson(ctx, C) {
+  if (!sheetWilson()) return;  // the sheet's images are still loading
   const g = W.wilson, r = g.rig, p = g.pose, t = W.t, d = r.d;
   const night = W.time === 'night', base = night ? `brightness(${CHAR_NIGHT}) saturate(0.8)` : 'none';
   const far = night ? `brightness(${(CHAR_NIGHT * 0.8).toFixed(2)}) saturate(0.8)` : 'brightness(0.8)';
@@ -268,113 +197,4 @@ function drawSheetWilson(ctx, C) {
     const ang = t * 4 + i * TAU / 3, S = r.S;
     inked(ctx, () => star(ctx, r.head.x + Math.cos(ang) * 6.5 * S, r.head.y - 7 * S + Math.sin(ang) * 1.8 * S, 1.6 * S, C.star));
   }
-}
-
-/* ------------------------------------------------------ heads (local units) */
-function eye(ctx, x, y, kind, C) {
-  if (kind === 'closed') line(ctx, x - 0.9, y + 0.2, x + 0.9, y + 0.2, 0.6, C.ink);
-  else if (kind === 'dazed') { line(ctx, x - 0.8, y - 0.8, x + 0.8, y + 0.8, 0.5, C.ink); line(ctx, x - 0.8, y + 0.8, x + 0.8, y - 0.8, 0.5, C.ink); }
-  else if (kind === 'wide') ell(ctx, x, y, 0.9, 1.0, C.ink);
-  else ell(ctx, x + 0.25, y, 0.55, 0.75, C.ink);
-}
-function mouth(ctx, x, y, kind, C) {
-  if (kind === 'o') ell(ctx, x, y, 0.7, 0.8, C.ink);
-  else if (kind === 'smile') curve(ctx, 0.5, C.ink, c => c.arc(x, y - 0.6, 1.1, 0.2, Math.PI - 0.2));
-}
-function headSide(ctx, p, C) {
-  ell(ctx, 0, 0, 4.2, 4.4, C.skin);
-  ell(ctx, -2.3, -3.0, 2.5, 1.5, C.hair);
-  ell(ctx, -3.4, -0.4, 1.3, 2.3, C.hair);
-  ell(ctx, -0.6, 0.4, 0.9, 1.3, C.skinDark);
-  ell(ctx, 4.1, 0.7, 1.4, 1.1, C.skinDark);
-  ell(ctx, 2.9, 2.0, 2.1, 0.95, C.hair);
-  if (INK) return;
-  ell(ctx, 2.2, -0.6, 1.6, 1.6, C.lens);
-  curve(ctx, 0.55, C.ink, c => c.arc(2.2, -0.6, 1.6, 0, TAU));
-  line(ctx, 0.6, -0.6, -0.5, -0.1, 0.5, C.ink);
-  eye(ctx, 2.2, -0.6, p.eyes, C);
-  mouth(ctx, 2.5, 3.4, p.mouth, C);
-  ell(ctx, 1.2, -2.6, 1.2, 0.5, 'rgba(255,255,255,0.35)');
-}
-function headFront(ctx, p, C) {
-  ell(ctx, -4.3, 0.4, 0.9, 1.3, C.skinDark); ell(ctx, 4.3, 0.4, 0.9, 1.3, C.skinDark);
-  ell(ctx, 0, 0, 4.4, 4.5, C.skin);
-  ell(ctx, 0, -3.8, 2.6, 1.2, C.hair);
-  if (INK) return;
-  for (const sx of [-1.9, 1.9]) {
-    ell(ctx, sx, -0.6, 1.45, 1.45, C.lens);
-    curve(ctx, 0.55, C.ink, c => c.arc(sx, -0.6, 1.45, 0, TAU));
-    eye(ctx, sx - 0.25, -0.6, p.eyes, C);
-  }
-  ell(ctx, 0, 0.9, 0.8, 0.9, C.skinDark);
-  ell(ctx, -1.3, 2.2, 1.6, 0.85, C.hair); ell(ctx, 1.3, 2.2, 1.6, 0.85, C.hair);
-  mouth(ctx, 0, 3.5, p.mouth, C);
-}
-
-// Goofy Wilson: a haystack of sun-bleached hair, a scruffy beard, big eyes and a gap-toothed grin.
-// Strands of hair: angle around the scalp (radians, 0 = forward), length, droop. Fixed so it never flickers.
-const HAIR = Array.from({ length: 19 }, (_, i) => {
-  const u = i / 18, wob = Math.sin(i * 12.9898) * 43758.5453 % 1;
-  return [-3.55 + u * 3.3, 4.6 + Math.abs(wob) * 2.8 + Math.sin(u * Math.PI) * 1.4, 0.5 + Math.abs(wob) * 0.9];
-});
-function hairSpikes(ctx, C, t, cx, cy, list, mirror) {
-  list.forEach(([ang, len, droop], i) => {
-    const a = (mirror ? Math.PI - ang : ang) + Math.sin(t * 2.2 + i * 1.7) * 0.05;
-    const ca = Math.cos(a), sa = Math.sin(a), w = 0.95 - (i % 3) * 0.15, nx = -sa * w, ny = ca * w;
-    const r0 = 2.2; // strands start under the scalp
-    const o = { x: cx + ca * r0, y: cy + sa * r0 };
-    const tip = { x: cx + ca * (r0 + len), y: cy + sa * (r0 + len) + droop * 1.6 };
-    const mid = { x: cx + ca * (r0 + len * 0.55), y: cy + sa * (r0 + len * 0.55) + droop * 0.3 };
-    const col = i % 4 === 1 ? C.gHairDark : i % 5 === 3 ? '#f7cf78' : C.gHair;
-    shape(ctx, col, c => {
-      c.moveTo(o.x + nx, o.y + ny); c.quadraticCurveTo(mid.x + nx * 0.7, mid.y + ny * 0.7, tip.x, tip.y);
-      c.quadraticCurveTo(mid.x - nx * 0.7, mid.y - ny * 0.7, o.x - nx, o.y - ny); c.closePath();
-    });
-  });
-}
-function goofyEye(ctx, x, y, kind, C, r = 1.35) {
-  if (kind === 'closed') { if (!INK) curve(ctx, 0.5, C.ink, c => c.arc(x, y - 0.3, 1.1, 0.3, Math.PI - 0.3)); return; }
-  if (INK) return;
-  ell(ctx, x, y, r * 0.9 + 0.28, r + 0.28, C.ink);
-  ell(ctx, x, y, r * 0.9, r, C.eyeWhite);
-  if (kind === 'dazed') { line(ctx, x - 0.7, y - 0.7, x + 0.7, y + 0.7, 0.45, C.ink); line(ctx, x - 0.7, y + 0.7, x + 0.7, y - 0.7, 0.45, C.ink); }
-  else ell(ctx, x + 0.3, y + 0.1, kind === 'wide' ? 0.35 : 0.55, kind === 'wide' ? 0.35 : 0.6, C.ink);
-}
-function grin(ctx, x, y, kind, C) {
-  if (INK) return;
-  if (kind === 'o') { ell(ctx, x, y + 0.2, 0.9, 1.1, C.ink); return; }
-  // An open grin with a missing front tooth: always slightly too pleased with himself.
-  const w = kind === 'smile' ? 1.9 : 1.4, h = kind === 'smile' ? 1.4 : 0.8;
-  shape(ctx, '#5a1d14', c => { c.moveTo(x - w, y - 0.3); c.quadraticCurveTo(x, y + h * 1.6, x + w, y - 0.3); c.closePath(); });
-  rect(ctx, x - w * 0.75, y - 0.25, w * 0.55, 0.55, C.tooth);
-  rect(ctx, x + w * 0.05, y - 0.25, w * 0.6, 0.55, C.tooth);
-}
-function goofyHeadSide(ctx, p, C, t) {
-  hairSpikes(ctx, C, t, -0.8, -1.2, HAIR, false);
-  ell(ctx, -0.5, 1.2, 1.0, 1.4, C.gSkinDark);
-  ell(ctx, 0.3, 0, 4.1, 4.4, C.gSkin);
-  ell(ctx, 2.2, 3.1, 2.9, 2.0, C.gBeard);
-  for (let i = 0; i < 4; i++) ell(ctx, 0.9 + i * 1.0, 4.7 + (i % 2) * 0.5, 0.6, 1.1, C.gBeard);
-  ell(ctx, -0.2, -3.6, 3.2, 1.6, C.gHair); // fringe
-  ell(ctx, 4.5, 0.6, 1.6, 1.35, C.gSkinDark);
-  if (INK) return;
-  ell(ctx, -0.6, 0.9, 0.6, 0.9, C.gSkinDark);
-  goofyEye(ctx, 2.3, -0.9, p.eyes, C);
-  curve(ctx, 0.35, C.gHairDark, c => { c.moveTo(1.4, -2.6); c.quadraticCurveTo(2.4, -3.1, 3.3, -2.5); });
-  grin(ctx, 2.6, 2.6, p.mouth, C);
-  ell(ctx, 4.3, 0.1, 0.5, 0.35, 'rgba(255,255,255,0.4)');
-}
-function goofyHeadFront(ctx, p, C, t) {
-  const half = HAIR.slice(0, 11).map(([a, l, d]) => [(a + 3.55) * 0.5 - Math.PI, l, d]);
-  hairSpikes(ctx, C, t, 0, -1.2, half, false);
-  hairSpikes(ctx, C, t, 0, -1.2, half, true);
-  ell(ctx, -4.3, 0.6, 0.9, 1.3, C.gSkinDark); ell(ctx, 4.3, 0.6, 0.9, 1.3, C.gSkinDark);
-  ell(ctx, 0, 0, 4.3, 4.5, C.gSkin);
-  ell(ctx, 0, 3.0, 3.6, 2.2, C.gBeard);
-  for (let i = -2; i <= 2; i++) ell(ctx, i * 1.1, 4.8 + (i % 2 ? 0.4 : 0), 0.6, 1.1, C.gBeard);
-  ell(ctx, 0, -3.6, 3.6, 1.5, C.gHair);
-  if (INK) return;
-  for (const sx of [-1.7, 1.7]) goofyEye(ctx, sx, -0.8, p.eyes, C, 1.3);
-  ell(ctx, 0, 0.9, 1.0, 0.9, C.gSkinDark);
-  grin(ctx, 0, 2.6, p.mouth, C);
 }

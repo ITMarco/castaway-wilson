@@ -16,11 +16,7 @@ internal sealed class Settings
     /// <summary>"auto" (follows the clock: night from 19:00 to 7:00), "day" or "night".</summary>
     public string TimeOfDay { get; set; } = "auto";
 
-    /// <summary>Wilson's look: "classic", "goofy" or "mix" (picked per episode).</summary>
-    public string Look { get; set; } = "goofy";
-
     public static readonly string[] TimeOfDayOptions = ["auto", "day", "night"];
-    public static readonly string[] LookOptions = ["classic", "goofy", "mix"];
 
     /// <summary>
     /// WebView2 needs a writable data folder. A .scr can run from System32, where the default
@@ -43,7 +39,6 @@ internal sealed class Settings
         settings.Skin = key.GetValue(nameof(Skin)) as string == "fresh" ? "fresh" : "pixel";
         settings.PixelRows = key.GetValue(nameof(PixelRows)) is int rows && rows is 180 or 360 ? rows : 360;
         settings.TimeOfDay = key.GetValue(nameof(TimeOfDay)) is string time && TimeOfDayOptions.Contains(time) ? time : "auto";
-        settings.Look = key.GetValue(nameof(Look)) is string look && LookOptions.Contains(look) ? look : "goofy";
         return settings;
     }
 
@@ -53,6 +48,5 @@ internal sealed class Settings
         key.SetValue(nameof(Skin), Skin, RegistryValueKind.String);
         key.SetValue(nameof(PixelRows), PixelRows, RegistryValueKind.DWord);
         key.SetValue(nameof(TimeOfDay), TimeOfDay, RegistryValueKind.String);
-        key.SetValue(nameof(Look), Look, RegistryValueKind.String);
     }
 }

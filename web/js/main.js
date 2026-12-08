@@ -130,7 +130,7 @@ function frame(now) {
 /* --------------------------------------------------------------- UI */
 const ui = [...document.querySelectorAll('.ui')];
 const btnSkin = document.getElementById('btnSkin'), btnRes = document.getElementById('btnRes');
-const btnTime = document.getElementById('btnTime'), btnLook = document.getElementById('btnLook');
+const btnTime = document.getElementById('btnTime');
 const cap = s => s[0].toUpperCase() + s.slice(1);
 let uiTimer = 0, cardTimer = 0;
 function setSkin(id) {
@@ -146,11 +146,7 @@ function setRes(rows) {
 }
 function setTime(mode) {
   timeMode = mode; store.set('time', mode); btnTime.textContent = 'Time: ' + cap(mode);
-  applyTimeAndLook(); layoutView();
-}
-function setLook(mode) {
-  lookMode = mode; store.set('look', mode); btnLook.textContent = 'Wilson: ' + cap(mode);
-  applyTimeAndLook(); layoutView();
+  applyTime(); layoutView();
 }
 const next = (list, cur) => list[(list.indexOf(cur) + 1) % list.length];
 function showUI() {
@@ -167,7 +163,6 @@ function showCard(title) {
 btnRes.addEventListener('click', () => setRes(PIXEL_ROWS === 180 ? 360 : 180));
 btnSkin.addEventListener('click', () => setSkin(skinId === 'pixel' ? 'fresh' : 'pixel'));
 btnTime.addEventListener('click', () => setTime(next(TIME_OPTIONS, timeMode)));
-btnLook.addEventListener('click', () => setLook(next(LOOK_OPTIONS, lookMode)));
 document.getElementById('btnNext').addEventListener('click', () => startEpisode(epIndex + 1));
 
 if (SCR) {
@@ -186,7 +181,6 @@ if (SCR) {
     if (k === 'n') startEpisode(epIndex + 1);
     if (k === 'r' && SKINS[skinId].lowRes) setRes(PIXEL_ROWS === 180 ? 360 : 180);
     if (k === 'd') setTime(next(TIME_OPTIONS, timeMode));
-    if (k === 'l') setLook(next(LOOK_OPTIONS, lookMode));
     showUI();
   });
 }
@@ -195,7 +189,6 @@ addEventListener('resize', resize);
 setSkin(skinId);
 setRes(PIXEL_ROWS);
 setTime(timeMode);
-setLook(lookMode);
 startEpisode(clamp(Number(params.get('ep')) || 0, 0, EPISODES.length - 1));
 updateWilson(0);
 // Dev aid: ?skip=12 starts 12 seconds into the episode.
@@ -204,4 +197,4 @@ showUI();
 requestAnimationFrame(frame);
 
 // Exposed for tinkering from the dev console.
-window.castaway = { W, ART, EPISODES, SKINS, startEpisode, setSkin, setTime, setLook };
+window.castaway = { W, ART, EPISODES, SKINS, startEpisode, setSkin, setTime };

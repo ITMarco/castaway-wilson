@@ -44,9 +44,6 @@ const SPEED = clamp(Number(params.get('speed')) || 1, 0.25, 8); // dev aid: ?spe
 // Time of day: auto follows the clock (night from 19:00 to 7:00), or force day or night.
 const TIME_OPTIONS = ['auto', 'day', 'night'];
 let timeMode = pick('time', TIME_OPTIONS, 'auto');
-// Wilson's look: goofy (Marco's character sheet: wild hair, burlap vest, denim shorts), classic (glasses and tie) or mix.
-const LOOK_OPTIONS = ['classic', 'goofy', 'mix'];
-let lookMode = pick('look', LOOK_OPTIONS, 'goofy');
 
 /* ------------------------------------------------------------ primitives */
 // Cartoon outlines: drawing code runs twice through inked(). The first pass has INK set and every
@@ -145,7 +142,6 @@ let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 214748364
 const W = {
   t: 0,
   time: 'day',          // the scene being shown: 'day' or 'night'
-  look: 'classic',      // Wilson's look in this episode
   wilson: { x: 157, y: GROUND, dir: -1, anim: 'sleep', at: 0, pose: null, from: null, blend: 1, walkPhase: 0, rig: null },
   palm: { shake: 0, amt: 0, sway: 0 },
   props: {

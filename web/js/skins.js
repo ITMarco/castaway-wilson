@@ -7,12 +7,7 @@ const DAY_COLORS = {
   ink: '#1b1420',
   sand: '#f1cf86', sandDark: '#d9a85c', hole: '#7a5428', holeDeep: '#4f3518',
   coconut: '#8a4a1c', coconutDark: '#5a2c0c', flesh: '#fbf3e0',
-  // Classic Wilson: ex-office worker
-  skin: '#f6b98c', skinDark: '#d98d5e', shirt: '#fbfbf6', shirtShade: '#c8d2de',
-  tie: '#e0453a', pants: '#d0ad72', pantsDark: '#a5834a', hair: '#4e3020', lens: '#dff1ff',
-  // Goofy Wilson (from the goofy castaway sheet)
-  gSkin: '#f19057', gSkinDark: '#cc6a34', gHair: '#e8a23a', gHairDark: '#a8621c', gBeard: '#c98a3c',
-  vest: '#dcbc80', vestDark: '#a98a52', denim: '#6f86bc', denimDark: '#4a5d8e', rope: '#d9ac5c', eyeWhite: '#fbf8ef', tooth: '#fffdf4',
+  grawlix: '#e0453a',
   gull: '#ffffff', gullDark: '#9aa6b4', beak: '#f5a83a',
   crab: '#e2401f', crabDark: '#9c2a14',
   rock: '#bba483', rockDark: '#8a7458', ball: '#f4efe2', ballSeam: '#8f8a80', paint: '#c42a1e',

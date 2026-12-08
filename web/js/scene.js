@@ -180,7 +180,7 @@ function drawBubbles(ctx, C, t, skin) {
       ell(ctx, -d * 4, 5.5, 1.7, 1.6, C.ink); ell(ctx, -d * 4, 5.5, 1.2, 1.1, C.bubble);
       ell(ctx, 0, 0, 10.5, 7.2, C.ink); ell(ctx, 0, 0, 9.8, 6.5, C.bubble);
       if (b.icon === 'coconut') { ctx.save(); ctx.scale(1 / PROP_SCALE, 1 / PROP_SCALE); drawCoconut(ctx, C, 0, 0, 0.3, 'coconut'); ctx.restore(); }
-      else if (b.icon === 'x') { line(ctx, -2.5, -2.5, 2.5, 2.5, 1.4, C.tie); line(ctx, -2.5, 2.5, 2.5, -2.5, 1.4, C.tie); }
+      else if (b.icon === 'x') { line(ctx, -2.5, -2.5, 2.5, 2.5, 1.4, C.grawlix); line(ctx, -2.5, 2.5, 2.5, -2.5, 1.4, C.grawlix); }
       else text(ctx, b.icon || '?', 0, 0.5, 8, C.ink, skin.font);
     } else {
       // speech bubble: grawlix or text
@@ -189,7 +189,7 @@ function drawBubbles(ctx, C, t, skin) {
       shape(ctx, C.bubble, c => { c.moveTo(-d * 3.6, 3.2); c.lineTo(-d * 7, 7.6); c.lineTo(-d * 1.6, 3.2); });
       let txt = b.text || '...';
       if (b.kind === 'grawlix') { const n = Math.floor(b.t * 5); txt = ''; for (let i = 0; i < 4; i++) txt += GRAWLIX[(n * 3 + i * 5) % GRAWLIX.length]; }
-      text(ctx, txt, 0, 0.4, 6.5, b.kind === 'grawlix' ? C.tie : C.ink, skin.font);
+      text(ctx, txt, 0, 0.4, 6.5, b.kind === 'grawlix' ? C.grawlix : C.ink, skin.font);
     }
     ctx.restore();
   }

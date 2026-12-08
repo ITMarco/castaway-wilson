@@ -1,8 +1,8 @@
 # Castaway Wilson
 
-A desert-island comedy screensaver. Castaway Wilson (ex-office worker, round glasses, loosened red tie) is stranded on a tiny island with a palm tree, a volleyball called Forest, and a cast of animals that never make his day easier. By default he wears his goofy look from Marco's character sheet: wild straw hair, a scruffy beard, a burlap vest and frayed denim shorts. The original look (round glasses, red tie) is still there as "classic".
+A desert-island comedy screensaver. Castaway Wilson (wild straw hair, scruffy beard, burlap vest, frayed denim shorts, from Marco's character sheet) is stranded on a tiny island with a palm tree, a volleyball called Forest, and a cast of animals that never make his day easier.
 
-The island, sea, sky and palm are Marco's painted day and night scenes. Goofy Wilson is a cut-out puppet: his head, torso, legs and forearms are cut from Marco's character sheet and pinned to the engine's skeleton. Forest (a volleyball with a red painted face and a tuft of beach grass) and the animals are outlined cartoon sprites drawn by the engine.
+The island, sea, sky and palm are Marco's painted day and night scenes. Wilson is a cut-out puppet: his head, torso, legs and forearms are cut from Marco's character sheet and pinned to the engine's skeleton. Forest (a volleyball with a red painted face and a tuft of beach grass) and the animals are outlined cartoon sprites drawn by the engine.
 
 Inspired by the 1990s screensaver genre, with original characters, art and stories.
 
@@ -27,11 +27,10 @@ Open `web/index.html` directly (no build step, no web server needed).
 | --- | --- |
 | T | Toggle pixel / fresh look |
 | D | Time of day: auto (night from 19:00 to 7:00), day, night |
-| L | Wilson's look: goofy (default), classic, mix (picked per episode) |
 | R | Toggle pixel resolution (640x360 / 320x180) |
 | N | Next episode |
 
-URL options: `?skin=pixel|fresh`, `?res=360|180`, `?time=auto|day|night`, `?look=goofy|classic|mix`, `?zoom=0.66` (how close the island is, see `SCENE_SCALE`), `?scr=1` (screensaver mode: no UI, any input exits), and for writing episodes `?speed=4` (fast-forward), `?ep=1` (start with that episode) and `?skip=12` (start 12 seconds in).
+URL options: `?skin=pixel|fresh`, `?res=360|180`, `?time=auto|day|night`, `?zoom=0.66` (how close the island is, see `SCENE_SCALE`), `?scr=1` (screensaver mode: no UI, any input exits), and for writing episodes `?speed=4` (fast-forward), `?ep=1` (start with that episode) and `?skip=12` (start 12 seconds in).
 
 ## Change the scene art
 
@@ -54,7 +53,7 @@ Requirements: .NET 8 SDK, Windows 10 or 11 (the WebView2 Runtime ships with both
 ./build.ps1 -SelfContained  # larger, runs on any x64 Windows 10/11 PC
 ```
 
-Output goes to `dist/`. Right-click `CastawayWilson.scr` and choose **Install**, keeping the `web` folder next to it. Settings (look, pixel resolution, time of day, Wilson's look) are stored in `HKCU\Software\CastawayWilson`.
+Output goes to `dist/`. Right-click `CastawayWilson.scr` and choose **Install**, keeping the `web` folder next to it. Settings (look, pixel resolution, time of day) are stored in `HKCU\Software\CastawayWilson`.
 
 ## Write an episode
 

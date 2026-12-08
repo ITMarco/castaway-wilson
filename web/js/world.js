@@ -17,18 +17,17 @@ function applyScene(scene) {
   if (props.forest) { W.props.forest.x = props.forest.x; W.props.forest.state = props.forest.hidden ? 'hidden' : 'rest'; }
   if (props.anvil) W.anvil.x = props.anvil.x;
 }
-// Time of day and Wilson's look are settled at the start of each episode.
-function applyTimeAndLook() {
+// The time of day is settled at the start of each episode.
+function applyTime() {
   W.time = isNight() && ART.night ? 'night' : 'day';
   const a = art();
   HORIZON = a.horizonY; PALM_BASE.x = a.base.x;
-  W.look = lookMode === 'mix' ? (rnd() < 0.5 ? 'classic' : 'goofy') : lookMode;
 }
 function startEpisode(i) {
   epIndex = mod(i, EPISODES.length);
   const ep = EPISODES[epIndex];
   resetWorld();
-  applyTimeAndLook();
+  applyTime();
   applyScene(ep.scene);
   director = sequence([...ep.script, { do: 'wait', for: 2 }]);
   showCard(ep.title);
