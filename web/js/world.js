@@ -17,10 +17,18 @@ function applyScene(scene) {
   if (props.forest) { W.props.forest.x = props.forest.x; W.props.forest.state = props.forest.hidden ? 'hidden' : 'rest'; }
   if (props.anvil) W.anvil.x = props.anvil.x;
 }
+// Time of day and Wilson's look are settled at the start of each episode.
+function applyTimeAndLook() {
+  W.time = isNight() && ART.night ? 'night' : 'day';
+  const a = art();
+  HORIZON = a.horizonY; PALM_BASE.x = a.base.x;
+  W.look = lookMode === 'mix' ? (rnd() < 0.5 ? 'classic' : 'goofy') : lookMode;
+}
 function startEpisode(i) {
   epIndex = mod(i, EPISODES.length);
   const ep = EPISODES[epIndex];
   resetWorld();
+  applyTimeAndLook();
   applyScene(ep.scene);
   director = sequence([...ep.script, { do: 'wait', for: 2 }]);
   showCard(ep.title);
@@ -38,18 +46,19 @@ function updateWorld(dt) {
     const p = W.props[key];
     if (p.state === 'bounce') {
       p.vy += G * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vx * dt * 0.3;
-      if (p.y >= GROUND - 2.2) { p.y = GROUND - 2.2; if (Math.abs(p.vy) > 40) { p.vy *= -0.35; p.vx *= 0.6; } else p.state = 'rest'; }
+      const rest = GROUND - (p.kind === 'shell' ? 1 : coconutHalfHeight());
+      if (p.y >= rest) { p.y = rest; if (Math.abs(p.vy) > 40) { p.vy *= -0.35; p.vx *= 0.6; } else p.state = 'rest'; }
     } else if (p.state === 'held') {
-      const h = W.wilson.rig.armR.e; p.x = h.x; p.y = h.y - 1.5;
+      const h = W.wilson.rig.armR.e; p.x = h.x; p.y = h.y - coconutHalfHeight() + 0.8;
     } else if (W.animals[p.state]) {
-      const a = W.animals[p.state]; p.x = a.x; p.y = a.y + 3.5;
+      const a = W.animals[p.state]; p.x = a.x; p.y = a.y + 3.5 * PROP_SCALE;
     }
   }
   // animals
   const gl = W.animals.gull; gl.phase += dt * 13;
   const cb = W.animals.crab; cb.phase += dt * 18;
-  if (cb.state === 'nose') { const n = W.wilson.rig.nose; cb.x = n.x + (W.wilson.dir || 1) * 1.5; cb.y = n.y + 3.8 + Math.sin(W.t * 14) * 0.6; }
-  else if (cb.state === 'fall') { cb.vy += G * dt; cb.y += cb.vy * dt; if (cb.y >= GROUND - 1) { cb.y = GROUND - 1; cb.state = 'free'; } }
+  if (cb.state === 'nose') { const n = W.wilson.rig.nose; cb.x = n.x + (W.wilson.dir || 1) * 1.5 * PROP_SCALE; cb.y = n.y + 3.8 * PROP_SCALE + Math.sin(W.t * 14) * 0.6; }
+  else if (cb.state === 'fall') { cb.vy += G * dt; cb.y += cb.vy * dt; if (cb.y >= GROUND - 1.5) { cb.y = GROUND - 1.5; cb.state = 'free'; } }
   if (cb.snap > 0 && cb.state !== 'nose') cb.snap = Math.max(0, cb.snap - dt);
   // bubbles: Zzz emits drifting z's
   for (const who in W.bubbles) {
@@ -58,7 +67,6 @@ function updateWorld(dt) {
   }
   // background life
   W.ship.x += dt * 2.5; if (W.ship.x > view.right + 200) W.ship.x = view.left - 40;
-  if (SKINS[skinId].particleAlpha && rnd() < dt * 6) fx('sparkle', { x: view.left + rnd() * view.vw, y: HORIZON + 4 + rnd() * 70 });
   updateParts(dt);
 }
 

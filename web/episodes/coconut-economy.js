@@ -6,17 +6,17 @@ castawayEpisode({
   "scene": {
     "props": {
       "forest": {
-        "x": 116
+        "x": 102
       },
       "anvil": {
-        "x": 140
+        "x": 128
       }
     }
   },
   "script": [
     {
       "do": "place",
-      "x": 191,
+      "x": 157,
       "face": "left",
       "anim": "sleep"
     },
@@ -113,7 +113,7 @@ castawayEpisode({
     },
     {
       "do": "walk",
-      "to": 172
+      "to": 192
     },
     {
       "do": "anim",
@@ -140,7 +140,7 @@ castawayEpisode({
     {
       "do": "walk",
       "to": "coconut",
-      "offset": 8
+      "offset": 12
     },
     {
       "do": "anim",
@@ -158,7 +158,7 @@ castawayEpisode({
     },
     {
       "do": "walk",
-      "to": 149
+      "to": 144
     },
     {
       "do": "face",
@@ -270,7 +270,7 @@ castawayEpisode({
     },
     {
       "do": "walk",
-      "to": 191
+      "to": 157
     },
     {
       "do": "face",

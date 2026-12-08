@@ -1,0 +1,27 @@
+{
+  "_comment": "Input for tools/ArtTool. Coordinates are pixels in each scene's source image. Run ./make-art.ps1 after changing anything here.",
+  "output": "../web/art/art.js",
+  "paletteSize": 40,
+  "scenes": {
+    "day": {
+      "source": "source/day.jpg",
+      "_horizon": "first sea row",
+      "horizon": 443,
+      "_island": "cx, cy: the point that maps to world (160, 134.5), the middle of the walking line. rx: half the sand width at that row, which maps to 73 world units.",
+      "island": { "cx": 1018, "cy": 705, "rx": 440 },
+      "_palm": "box: the part of the palm that sways (bottom edge cuts the trunk just above the sand). seed: a point on the trunk inside the box.",
+      "palm": { "box": [780, 60, 1330, 598], "seed": [1078, 585] },
+      "_coconut": "the coconut that falls: one from the cluster, as an oval",
+      "coconut": { "cx": 1067, "cy": 313, "rx": 15, "ry": 21 }
+    },
+    "night": {
+      "source": "source/night.jpg",
+      "horizon": 453,
+      "_moonX": "x of the moon, so the engine's moon-path glints line up with it",
+      "moonX": 358,
+      "island": { "cx": 1028, "cy": 705, "rx": 430 },
+      "palm": { "box": [775, 35, 1340, 598], "seed": [1088, 585] },
+      "coconut": { "cx": 1076, "cy": 324, "rx": 14, "ry": 17 }
+    }
+  }
+}

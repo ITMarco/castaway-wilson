@@ -3,84 +3,113 @@
 /* ------------------------------------------------------------- render */
 const cv = document.getElementById('c'), out = cv.getContext('2d');
 const low = document.createElement('canvas'), lctx = low.getContext('2d', { willReadFrequently: true });
-let skinId = ['pixel', 'fresh'].includes(params.get('skin')) ? params.get('skin') : (store.get('skin') === 'fresh' ? 'fresh' : 'pixel');
+let skinId = pick('skin', ['pixel', 'fresh'], 'pixel');
 
 function resize() {
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   const w = Math.max(1, Math.round(innerWidth * dpr)), h = Math.max(1, Math.round(innerHeight * dpr));
   cv.width = w; cv.height = h;
-  const sk = SKINS[skinId];
-  if (sk.lowRes) {
-    const k = PIXEL_ROWS / 180;
-    const px = Math.max(1, Math.floor(Math.min(h / PIXEL_ROWS, w / (250 * k))));
+  if (SKINS[skinId].lowRes) {
+    const px = Math.max(1, Math.floor(h / PIXEL_ROWS));
     low.width = Math.ceil(w / px); low.height = Math.ceil(h / px);
     view.px = px; view.pw = low.width; view.ph = low.height;
   } else { view.px = 1; view.pw = w; view.ph = h; }
-  view.s = Math.min(view.ph / 180, view.pw / 250);
-  view.vw = view.pw / view.s;
-  const vh = view.ph / view.s;
-  view.left = 160 - view.vw / 2; view.right = view.left + view.vw;
-  view.top = 90 - vh / 2; view.bottom = view.top + vh;
-  skyCache = null; qcache.clear();
+  layoutView();
+}
+// Fits VIEW_H world units on screen and slides the view sideways so it stays on the art,
+// which puts the island right of centre the way Marco painted it.
+function layoutView() {
+  view.s = Math.min(view.ph / VIEW_H, view.pw / VIEW_MIN_W);
+  view.vw = view.pw / view.s; view.vh = view.ph / view.s;
+  view.top = VIEW_TOP + VIEW_H / 2 - view.vh / 2; view.bottom = view.top + view.vh;
+  const a = art();
+  let cx = ISLAND.x;
+  if (a && a.k) {
+    const left = ISLAND.x - a.island.cx / a.k, right = left + a.size[0] / a.k;
+    // On very wide screens the extra width goes to the left, which is open sea and sky in the art.
+    cx = view.vw >= right - left ? right - view.vw / 2 : clamp(ISLAND.x, left + view.vw / 2, right - view.vw / 2);
+  }
+  view.left = cx - view.vw / 2; view.right = view.left + view.vw;
 }
 
-// Pixel skin post-process: snap every pixel to the fixed palette.
-const PAL = [...new Set(Object.values(PIXEL_COLORS))].map(hx => [parseInt(hx.slice(1, 3), 16), parseInt(hx.slice(3, 5), 16), parseInt(hx.slice(5, 7), 16)]);
-const qcache = new Map();
-function quantize(ctx, w, h) {
-  const img = ctx.getImageData(0, 0, w, h), d = img.data;
-  for (let i = 0; i < d.length; i += 4) {
-    const key = (d[i] << 16) | (d[i + 1] << 8) | d[i + 2];
-    let v = qcache.get(key);
-    if (v === undefined) {
-      let best = 0, bd = Infinity;
-      for (let j = 0; j < PAL.length; j++) {
-        const c = PAL[j], dr = c[0] - d[i], dg = c[1] - d[i + 1], db = c[2] - d[i + 2];
-        const dist = dr * dr * 3 + dg * dg * 4 + db * db * 2;
-        if (dist < bd) { bd = dist; best = j; }
-      }
-      v = (PAL[best][0] << 16) | (PAL[best][1] << 8) | PAL[best][2];
-      if (qcache.size > 200000) qcache.clear();
-      qcache.set(key, v);
+/* Pixel skin post-process: snap every pixel to the scene's palette (Marco's art reduced to 40 colours)
+   plus the character colours. The backdrop pass is ordered-dithered, the characters are not. */
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v / 16 - 0.47) * 22);
+const luts = {};
+function lut() {
+  const key = W.time;
+  if (luts[key]) return luts[key];
+  const hex = [...new Set([...(art().palette || []), ...Object.values(COLORS[key]).filter(c => c[0] === '#')])];
+  const pal = hex.map(h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]);
+  const L = new Uint32Array(32768);
+  for (let i = 0; i < 32768; i++) {
+    const r = ((i >> 10) << 3) + 4, g = (((i >> 5) & 31) << 3) + 4, b = ((i & 31) << 3) + 4;
+    let best = 0, bd = Infinity;
+    for (let j = 0; j < pal.length; j++) {
+      const c = pal[j], dr = c[0] - r, dg = c[1] - g, db = c[2] - b;
+      const d = dr * dr * 3 + dg * dg * 4 + db * db * 2;
+      if (d < bd) { bd = d; best = j; }
     }
-    d[i] = v >> 16; d[i + 1] = (v >> 8) & 255; d[i + 2] = v & 255; d[i + 3] = 255;
+    L[i] = (pal[best][0] << 16) | (pal[best][1] << 8) | pal[best][2];
+  }
+  return (luts[key] = L);
+}
+function quantize(ctx, w, h, dither) {
+  const img = ctx.getImageData(0, 0, w, h), d = img.data, L = lut();
+  for (let y = 0, i = 0; y < h; y++) {
+    const row = (y & 3) << 2;
+    for (let x = 0; x < w; x++, i += 4) {
+      const o = dither ? BAYER[row | (x & 3)] : 0;
+      const r = clamp(d[i] + o, 0, 255) >> 3, g = clamp(d[i + 1] + o, 0, 255) >> 3, b = clamp(d[i + 2] + o, 0, 255) >> 3;
+      const v = L[(r << 10) | (g << 5) | b];
+      d[i] = v >> 16; d[i + 1] = (v >> 8) & 255; d[i + 2] = v & 255; d[i + 3] = 255;
+    }
   }
   ctx.putImageData(img, 0, 0);
 }
 
-function render() {
-  const sk = SKINS[skinId], C = sk.c, v = view, t = W.t;
-  const ctx = sk.lowRes ? lctx : out;
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.imageSmoothingEnabled = !sk.lowRes;
-  ctx.setTransform(v.s, 0, 0, v.s, -v.left * v.s, -v.top * v.s);
-  const drift = sk.parallax ? Math.sin(t * 0.07) * 5 + Math.sin(t * 0.031) * 3 : 0;
-  const layer = (depth, fn) => { ctx.save(); ctx.translate(drift * depth, 0); fn(); ctx.restore(); };
+function shadow(ctx, C, sk, x, y, w) {
+  if (sk.lowRes) { ctx.globalAlpha = 0.35; ell(ctx, x, y, w, w * 0.22, '#6e4a22'); ctx.globalAlpha = 1; return; }
+  const g = ctx.createRadialGradient(x, y, 0, x, y, w);
+  g.addColorStop(0, W.time === 'night' ? 'rgba(10,14,40,0.45)' : 'rgba(110,70,30,0.38)'); g.addColorStop(1, 'rgba(110,70,30,0)');
+  ctx.save(); ctx.translate(x, y); ctx.scale(1, 0.25); ctx.translate(-x, -y);
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, w, 0, TAU); ctx.fill(); ctx.restore();
+}
 
-  layer(0.1, () => sk.sky(ctx, v, t));
-  layer(0.25, () => sk.clouds(ctx, v, t, 0));
-  if (sk.parallax) layer(0.6, () => sk.clouds(ctx, v, t, 1));
-  layer(0.4, () => { sk.sea(ctx, v, t); drawFarStuff(ctx, C, v, t); });
-  layer(1, () => {
-    drawIsland(ctx, C, t, sk);
-    drawPalm(ctx, C, t);
-    if (W.props.forest.state !== 'hidden') { sk.shadow(ctx, W.props.forest.x, GROUND + 0.3, 4); drawForest(ctx, C, t); }
-    const g = W.wilson;
-    sk.shadow(ctx, g.x + g.pose.dx, GROUND + 0.5, 7 - Math.min(3, g.pose.lift));
-    drawWilson(ctx, C);
-    for (const key of ['coconut', 'shell']) {
-      const p = W.props[key];
-      if (p.state !== 'hidden' && p.state !== 'palm') drawCoconut(ctx, C, p.x, p.y, p.rot, p.kind);
-    }
-    const cb = W.animals.crab; if (cb.visible) drawCrab(ctx, C, cb, t);
-    const gl = W.animals.gull; if (gl.visible) drawGull(ctx, C, gl);
-    drawParts(ctx, C, sk);
-    drawBubbles(ctx, C, t);
-  });
+function render() {
+  const sk = SKINS[skinId], C = COLORS[W.time], v = view, t = W.t;
+  const ctx = sk.lowRes ? lctx : out;
+  INK_W = sk.ink(v); INK_COL = C.ink;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, v.pw, v.ph);
+  ctx.setTransform(v.s, 0, 0, v.s, -v.left * v.s, -v.top * v.s);
+  // Backdrop: Marco's scene, a ship, glints on the water and the swaying palm.
+  const at = sk.lowRes ? Math.floor(t * 4) / 4 : t;  // the pixel look animates in steps
+  drawBackdrop(ctx, v);
+  drawShip(ctx, C);
+  drawGlints(ctx, C, at, sk);
+  drawPalm(ctx, C);
+  if (sk.lowRes) { quantize(lctx, low.width, low.height, true); ctx.setTransform(v.s, 0, 0, v.s, -v.left * v.s, -v.top * v.s); }
+  // Cast and props: cartoon sprites with outlines.
+  drawHole(ctx, C);
+  drawAnvil(ctx, C);
+  if (W.props.forest.state !== 'hidden') { shadow(ctx, C, sk, W.props.forest.x, GROUND + 0.3, 6); drawForest(ctx, C); }
+  const g = W.wilson;
+  shadow(ctx, C, sk, g.x + g.pose.dx * WILSON_SCALE, GROUND + 0.5, 11 - Math.min(4, g.pose.lift * 1.5));
+  drawWilson(ctx, C);
+  for (const key of ['coconut', 'shell']) {
+    const p = W.props[key];
+    if (p.state !== 'hidden' && p.state !== 'palm') drawCoconut(ctx, C, p.x, p.y, p.rot, p.kind);
+  }
+  const cb = W.animals.crab; if (cb.visible) drawCrab(ctx, C, cb, t);
+  const gl = W.animals.gull; if (gl.visible) drawGull(ctx, C, gl);
+  drawParts(ctx, C, sk);
+  drawBubbles(ctx, C, t, sk);
   sk.light(ctx, v, t);
 
   if (sk.lowRes) {
-    quantize(lctx, low.width, low.height);
+    quantize(lctx, low.width, low.height, false);
     out.setTransform(1, 0, 0, 1, 0, 0);
     out.imageSmoothingEnabled = false;
     out.drawImage(low, 0, 0, low.width * v.px, low.height * v.px);
@@ -98,14 +127,30 @@ function frame(now) {
 
 /* --------------------------------------------------------------- UI */
 const ui = [...document.querySelectorAll('.ui')];
-const btnSkin = document.getElementById('btnSkin');
+const btnSkin = document.getElementById('btnSkin'), btnRes = document.getElementById('btnRes');
+const btnTime = document.getElementById('btnTime'), btnLook = document.getElementById('btnLook');
+const cap = s => s[0].toUpperCase() + s.slice(1);
 let uiTimer = 0, cardTimer = 0;
 function setSkin(id) {
   skinId = id; store.set('skin', id);
   btnSkin.textContent = 'Look: ' + SKINS[id].label;
-  document.getElementById('btnRes').style.display = SKINS[id].lowRes ? '' : 'none';
+  btnRes.style.display = SKINS[id].lowRes ? '' : 'none';
   resize();
 }
+function setRes(rows) {
+  PIXEL_ROWS = rows; btnRes.textContent = 'Res: ' + Math.round(rows * 16 / 9) + 'x' + rows;
+  btnRes.style.display = SKINS[skinId].lowRes ? '' : 'none';
+  resize();
+}
+function setTime(mode) {
+  timeMode = mode; store.set('time', mode); btnTime.textContent = 'Time: ' + cap(mode);
+  applyTimeAndLook(); layoutView();
+}
+function setLook(mode) {
+  lookMode = mode; store.set('look', mode); btnLook.textContent = 'Wilson: ' + cap(mode);
+  applyTimeAndLook(); layoutView();
+}
+const next = (list, cur) => list[(list.indexOf(cur) + 1) % list.length];
 function showUI() {
   if (SCR) return;
   ui.forEach(el => el.classList.remove('hidden'));
@@ -117,14 +162,10 @@ function showCard(title) {
   card.classList.remove('hidden'); clearTimeout(cardTimer);
   cardTimer = setTimeout(() => card.classList.add('hidden'), 4000);
 }
-const btnRes = document.getElementById('btnRes');
-function setRes(rows) {
-  PIXEL_ROWS = rows; btnRes.textContent = 'Res: ' + Math.round(rows * 16 / 9) + 'x' + rows;
-  btnRes.style.display = SKINS[skinId].lowRes ? '' : 'none';
-  resize();
-}
 btnRes.addEventListener('click', () => setRes(PIXEL_ROWS === 180 ? 360 : 180));
 btnSkin.addEventListener('click', () => setSkin(skinId === 'pixel' ? 'fresh' : 'pixel'));
+btnTime.addEventListener('click', () => setTime(next(TIME_OPTIONS, timeMode)));
+btnLook.addEventListener('click', () => setLook(next(LOOK_OPTIONS, lookMode)));
 document.getElementById('btnNext').addEventListener('click', () => startEpisode(epIndex + 1));
 
 if (SCR) {
@@ -138,9 +179,12 @@ if (SCR) {
 } else {
   addEventListener('mousemove', showUI);
   addEventListener('keydown', e => {
-    if (e.key === 't' || e.key === 'T') setSkin(skinId === 'pixel' ? 'fresh' : 'pixel');
-    if (e.key === 'n' || e.key === 'N') startEpisode(epIndex + 1);
-    if ((e.key === 'r' || e.key === 'R') && SKINS[skinId].lowRes) setRes(PIXEL_ROWS === 180 ? 360 : 180);
+    const k = e.key.toLowerCase();
+    if (k === 't') setSkin(skinId === 'pixel' ? 'fresh' : 'pixel');
+    if (k === 'n') startEpisode(epIndex + 1);
+    if (k === 'r' && SKINS[skinId].lowRes) setRes(PIXEL_ROWS === 180 ? 360 : 180);
+    if (k === 'd') setTime(next(TIME_OPTIONS, timeMode));
+    if (k === 'l') setLook(next(LOOK_OPTIONS, lookMode));
     showUI();
   });
 }
@@ -148,10 +192,14 @@ if (SCR) {
 addEventListener('resize', resize);
 setSkin(skinId);
 setRes(PIXEL_ROWS);
-startEpisode(0);
+setTime(timeMode);
+setLook(lookMode);
+startEpisode(clamp(Number(params.get('ep')) || 0, 0, EPISODES.length - 1));
 updateWilson(0);
+// Dev aid: ?skip=12 starts 12 seconds into the episode.
+for (let r = clamp(Number(params.get('skip')) || 0, 0, 600); r > 0; r -= 0.05) updateWorld(Math.min(r, 0.05));
 showUI();
 requestAnimationFrame(frame);
 
 // Exposed for tinkering from the dev console.
-window.castaway = { W, EPISODES, SKINS, startEpisode, setSkin };
+window.castaway = { W, ART, EPISODES, SKINS, startEpisode, setSkin, setTime, setLook };

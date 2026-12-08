@@ -9,6 +9,8 @@ internal sealed class SettingsForm : Form
     private readonly RadioButton _pixel = new() { Text = "Pixel art", AutoSize = true };
     private readonly RadioButton _fresh = new() { Text = "Fresh (smooth, lighting, parallax)", AutoSize = true };
     private readonly ComboBox _resolution = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 200 };
+    private readonly ComboBox _timeOfDay = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 200 };
+    private readonly ComboBox _look = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 200 };
 
     public SettingsForm(Settings settings)
     {
@@ -27,6 +29,10 @@ internal sealed class SettingsForm : Form
         _pixel.Checked = settings.Skin != "fresh";
         _fresh.Checked = settings.Skin == "fresh";
         _resolution.SelectedIndex = settings.PixelRows == 180 ? 1 : 0;
+        _timeOfDay.Items.AddRange(["Follow the clock (night 19:00 to 7:00)", "Always day", "Always night"]);
+        _timeOfDay.SelectedIndex = Math.Max(0, Array.IndexOf(Settings.TimeOfDayOptions, settings.TimeOfDay));
+        _look.Items.AddRange(["Classic (glasses and tie)", "Goofy (wild hair)", "Mix them up"]);
+        _look.SelectedIndex = Math.Max(0, Array.IndexOf(Settings.LookOptions, settings.Look));
         _pixel.CheckedChanged += (_, _) => _resolution.Enabled = _pixel.Checked;
         _resolution.Enabled = _pixel.Checked;
 
@@ -47,6 +53,10 @@ internal sealed class SettingsForm : Form
         layout.Controls.Add(_fresh);
         layout.Controls.Add(new Label { Text = "Pixel resolution", AutoSize = true, Font = new Font(Font, FontStyle.Bold), Margin = new Padding(3, 12, 3, 3) });
         layout.Controls.Add(_resolution);
+        layout.Controls.Add(new Label { Text = "Time of day", AutoSize = true, Font = new Font(Font, FontStyle.Bold), Margin = new Padding(3, 12, 3, 3) });
+        layout.Controls.Add(_timeOfDay);
+        layout.Controls.Add(new Label { Text = "Wilson", AutoSize = true, Font = new Font(Font, FontStyle.Bold), Margin = new Padding(3, 12, 3, 3) });
+        layout.Controls.Add(_look);
         layout.Controls.Add(buttons);
         Controls.Add(layout);
     }
@@ -55,6 +65,8 @@ internal sealed class SettingsForm : Form
     {
         _settings.Skin = _fresh.Checked ? "fresh" : "pixel";
         _settings.PixelRows = _resolution.SelectedIndex == 1 ? 180 : 360;
+        _settings.TimeOfDay = Settings.TimeOfDayOptions[Math.Max(0, _timeOfDay.SelectedIndex)];
+        _settings.Look = Settings.LookOptions[Math.Max(0, _look.SelectedIndex)];
     }
 
     private static void StartPreview()

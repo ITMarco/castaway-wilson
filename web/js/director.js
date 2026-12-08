@@ -4,11 +4,11 @@
 function anchor(name) {
   const r = W.wilson.rig;
   switch (name) {
-    case 'palm.top': { const t = palmTop(); return { x: t.x + 0.3, y: t.y + 5.5 }; }
-    case 'wilson.head': return { x: r.head.x, y: r.head.y - 3.5 };
+    case 'palm.top': return palmTop();
+    case 'wilson.head': return { x: r.head.x, y: r.head.y - 3.5 * WILSON_SCALE };
     case 'wilson.nose': return { x: r.nose.x, y: r.nose.y };
     case 'wilson': return { x: W.wilson.x, y: GROUND };
-    case 'anvil': return { x: W.anvil.x, y: W.anvil.y - 2.6 };
+    case 'anvil': return { x: W.anvil.x, y: W.anvil.y - 3.2 * 1.1 };
     case 'hole': return { x: W.props.hole.x, y: W.props.hole.y };
     case 'palm': return { x: PALM_BASE.x, y: GROUND };
     default: {
@@ -73,9 +73,9 @@ function build(s) {
             g.dir = tx > g.x ? 1 : -1;
             setAnim(g, s.anim || s.do);
           }
-          const speed = s.speed || (s.do === 'run' ? 42 : 17), step = speed * dt, dx = tx - g.x;
+          const speed = (s.speed || (s.do === 'run' ? 42 : 17)) * 1.3, step = speed * dt, dx = tx - g.x;
           if (Math.abs(dx) <= step) { g.x = tx; if (!s.keepAnim) setAnim(g, 'idle'); return true; }
-          g.x += Math.sign(dx) * step; g.walkPhase += step * (s.do === 'run' ? 0.3 : 0.42);
+          g.x += Math.sign(dx) * step; g.walkPhase += step * (s.do === 'run' ? 0.3 : 0.42) / WILSON_SCALE;
           return false;
         }
       };
@@ -101,14 +101,14 @@ function build(s) {
     }
     case 'fx': return once(() => fx(s.kind, anchor(s.at)));
     case 'pickup': return once(() => { W.props[s.what].state = 'held'; });
-    case 'put': return once(() => { const p = W.props[s.what], a = anchor(s.on); p.state = 'rest'; p.x = a.x; p.y = a.y - 2.4; });
+    case 'put': return once(() => { const p = W.props[s.what], a = anchor(s.on); p.state = 'rest'; p.x = a.x; p.y = a.y - coconutHalfHeight() + 0.5; });
     case 'show': return once(() => { const p = W.props[s.what]; p.state = 'rest'; if (s.at) { const a = resolvePt(s.at); p.x = a.x; p.y = a.y; } });
     case 'hide': return once(() => { if (W.props[s.what]) W.props[s.what].state = 'hidden'; if (W.animals[s.what]) W.animals[s.what].visible = false; });
     case 'dig': {
       const h = W.props.hole; let spawn = 0;
       return timed(() => {
         setAnim(g, 'dig');
-        if (h.state === 'hidden') { h.state = 'rest'; h.size = 0; h.x = g.x + g.dir * 9; h.y = GROUND + 0.5; }
+        if (h.state === 'hidden') { h.state = 'rest'; h.size = 0; h.x = g.x + g.dir * 9 * WILSON_SCALE; h.y = GROUND + 0.5; }
       }, dt => {
         h.size = Math.min(1, h.size + dt / s.for);
         spawn -= dt;
