@@ -97,6 +97,11 @@ function updateWeather(dt) {
 function drawWeatherTint(ctx) {
   const w = W.weather, v = view;
   if (w.dark > 0) { ctx.fillStyle = `rgba(16,24,40,${w.dark * 0.5})`; ctx.fillRect(v.left, v.top, v.vw, v.vh); }
+  if (w.glare > 0) {
+    const g = ctx.createLinearGradient(v.left, v.top, v.left + v.vw * 0.6, v.top + v.vh);
+    g.addColorStop(0, `rgba(255,236,170,${w.glare * 0.45})`); g.addColorStop(1, `rgba(255,190,90,${w.glare * 0.12})`);
+    ctx.fillStyle = g; ctx.fillRect(v.left, v.top, v.vw, v.vh);
+  }
   if (w.flash > 0) { ctx.fillStyle = `rgba(235,240,255,${Math.min(0.6, w.flash * 4)})`; ctx.fillRect(v.left, v.top, v.vw, v.vh); }
 }
 

@@ -146,7 +146,7 @@ const W = {
   wilson: { x: 157, y: GROUND, dir: -1, anim: 'sleep', at: 0, pose: null, from: null, blend: 1, walkPhase: 0, rig: null },
   palm: { shake: 0, amt: 0, sway: 0, dry: 0 },   // dry: 0 green .. 1 parched (drought)
   island: { damage: 0 },                          // how much of the island the sea has taken, 0..100 (as drawn)
-  weather: { rain: 0, dark: 0, flash: 0 },        // a downpour over the whole scene, and how dark the sky is
+  weather: { rain: 0, dark: 0, flash: 0, glare: 0 },        // a downpour over the whole scene, and how dark the sky is
   props: {
     coconut: { kind: 'coconut', state: 'palm', x: 0, y: 0, vx: 0, vy: 0, rot: 0 },
     shell: { kind: 'shell', state: 'hidden', x: 0, y: 0, vx: 0, vy: 0, rot: 0 },

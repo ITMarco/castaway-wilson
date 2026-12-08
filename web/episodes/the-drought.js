@@ -142,19 +142,19 @@ castawayEpisode({
         },
         {
           "do": "cloud",
-          "size": 3.2,
+          "size": 1.5,
           "storm": 1,
-          "rain": 1,
+          "rain": 8,
           "at": [
-            150,
-            58
+            146,
+            70
           ],
           "for": 3
         },
         {
           "do": "weather",
-          "dark": 0.8,
-          "rain": 0.5,
+          "dark": 0.55,
+          "rain": 0.12,
           "for": 3
         }
       ]
@@ -163,7 +163,7 @@ castawayEpisode({
       "together": [
         {
           "do": "weather",
-          "rain": 1,
+          "rain": 0.25,
           "for": 1.2
         },
         {

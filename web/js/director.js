@@ -126,8 +126,8 @@ function build(s) {
         if (s.pop) { fx('pop', c.box ? { x: c.box.x, y: c.box.y } : thoughtHome('wilson')); delete W.bubbles.wilson; }
       });
     }
-    // Weather over the whole scene: "rain" (0..1 downpour) and "dark" (0..1), eased over "for".
-    case 'weather': return tween(W.weather, s, ['rain', 'dark']);
+    // Weather over the whole scene: "rain" (0..1 downpour), "dark" (0..1) and "glare" (0..1, a blazing sun), eased over "for".
+    case 'weather': return tween(W.weather, s, ['rain', 'dark', 'glare']);
     // The palm drying out ("dry": 1) or recovering ("dry": 0).
     case 'palm': return tween(W.palm, s, ['dry']);
     // The sea taking the island ("to": damage 0..100, as drawn); waves splash along the new shore.
@@ -137,7 +137,12 @@ function build(s) {
       return timed(() => { from = W.island.damage; }, (dt, tt) => {
         W.island.damage = lerp(from, s.to, s.for ? ease(clamp(tt / s.for, 0, 1)) : 1);
         spray -= dt;
-        if (spray <= 0) { spray = 0.08; fx('splash', { x: shoreX(W.island.damage) + rnd() * 4, y: SHORE.cy + (rnd() - 0.5) * 2 * SHORE.ry }); }
+        if (spray <= 0) {
+          spray = 0.08;
+          // "steam": true for the sun drying the water out: it rises off the sea where the sand comes back
+          if (s.steam) fx('smoke', { x: lerp(ISLAND.x - ISLAND.rx, shoreX(W.island.damage) + 4, rnd()), y: SHORE.cy + (rnd() - 0.5) * 1.6 * SHORE.ry });
+          else fx('splash', { x: shoreX(W.island.damage) + rnd() * 4, y: SHORE.cy + (rnd() - 0.5) * 2 * SHORE.ry });
+        }
       });
     }
     // A prop growing in place ("to" 0..1), such as the sprout.

@@ -11,7 +11,7 @@ function resetWorld() {
   P.forest.rot = 0; P.forest.water = null;
   W.bubbles = {}; W.palm.shake = 0; W.palm.dry = 0;
   Object.assign(P.stick, { state: 'hidden' });
-  Object.assign(W.weather, { rain: 0, dark: 0, flash: 0 });
+  Object.assign(W.weather, { rain: 0, dark: 0, flash: 0, glare: 0 });
   // What earlier stories left behind.
   W.island.damage = Number(W.state.island_damage) || 0;
   Object.assign(P.sprout, W.state.sprout ? { state: 'rest', size: 1, x: PALM_BASE.x + 14, y: GROUND } : { state: 'hidden', size: 0 });

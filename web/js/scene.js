@@ -249,7 +249,12 @@ function drawThought(ctx, C, b, a, t) {
   ctx.restore();
   ctx.restore();
   // Rain, for episodes that make the thought come true.
-  for (let n = b.rain * (b.size || 1); n > 0; n--) if (n >= 1 || Math.random() < n) fx('rain', { x: at.x + (Math.random() - 0.5) * 16 * K * k, y: at.y + 5 * K * k });
+  // A little drizzle (rain up to 1) or, above 1, a cloudburst: heavy streaks pouring out of a small cloud.
+  for (let n = b.rain * (b.size || 1); n > 0; n--) if (n >= 1 || Math.random() < n) {
+    const x = at.x + (Math.random() - 0.5) * 16 * K * k, y = at.y + 5 * K * k;
+    if (b.rain > 1) W.parts.push({ k: 'burst', x, y, vx: -3, vy: 110, g: 160, life: 2, max: 2, floor: GROUND - 2 + Math.random() * 16 });
+    else fx('rain', { x, y });
+  }
 }
 function drawBubbles(ctx, C, t, skin) {
   const K = 1.45;
@@ -321,7 +326,7 @@ function updateParts(dt) {
   const P = W.parts;
   for (let i = P.length - 1; i >= 0; i--) {
     const p = P[i]; p.life -= dt;
-    if (p.life <= 0 || ((p.k === 'sand' || p.k === 'rain') && p.y > GROUND) || (p.k === 'pour' && p.y > p.floor)) { P.splice(i, 1); continue; }
+    if (p.life <= 0 || ((p.k === 'sand' || p.k === 'rain') && p.y > GROUND) || ((p.k === 'pour' || p.k === 'burst') && p.y > p.floor)) { P.splice(i, 1); continue; }
     if (p.vx !== undefined) { p.vy += (p.g || 0) * dt; p.x += p.vx * dt; p.y += p.vy * dt; }
     if (p.k === 'feather') p.x += Math.sin(W.t * 4 + p.ph) * 0.3;
   }
@@ -337,6 +342,7 @@ function drawParts(ctx, C, skin) {
     else if (p.k === 'feather') line(ctx, p.x - 1.2 * K, p.y, p.x + 1.2 * K, p.y - 0.6 * K, 0.8 * K, C.gull);
     else if (p.k === 'rain') line(ctx, p.x, p.y - 1.6, p.x, p.y, 0.35, '#7fb6e8');
     else if (p.k === 'pour') line(ctx, p.x + 0.7, p.y - 3.6, p.x, p.y, 0.3, W.time === 'night' ? '#9fb2d6' : '#c9ddf0');
+    else if (p.k === 'burst') line(ctx, p.x + 0.3, p.y - 4.5, p.x, p.y, 0.5, W.time === 'night' ? '#8fb0e0' : '#9ccaf2');
     else if (p.k === 'spray') ell(ctx, p.x, p.y, 0.7, 0.7, C.foam);
     else if (p.k === 'puff') ell(ctx, p.x, p.y, 2.2 * (1.3 - k), 1.8 * (1.3 - k), C.bubble);
     else if (p.k === 'sparkle') star(ctx, p.x, p.y, 1.6 * Math.sin(k * Math.PI), C.glint);
