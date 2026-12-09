@@ -90,10 +90,10 @@ castawayEpisode({
 | `anim` | `anim`, `for` | See `ANIMS` in `web/js/wilson.js` |
 | `say`, `think` | `who`, `kind` (`zzz`, `grawlix`, `speech`), `icon`, `text`, `for` | `who: "forest"` lets the volleyball speak |
 
-| `dig` | `with` (`hands`), `for` | Creates and grows a hole in front of Wilson |
-| `pickup`, `put` | `what`, `on` | Props: `coconut` (the one from the painted palm), `shell`, `forest`, `stick`, `sprout` |
+| `dig` | `with` (`hands`: on hands and knees, or `shovel`: standing, the shovel turns up from nowhere), `for` | Creates and grows a hole in front of Wilson |
+| `pickup`, `put` | `what`, `on` | Props: `coconut` (the one from the painted palm), `shell`, `forest`, `stick`, `sprout`, `fish`, `boot`, `book`, `fire`, and for the stories `cutlery`, `bird`, `spit`, `button`, `lifeboat`, `hat`, `crate`, `sandwich`, `dinghy` |
 | `drop` | `what`, `from` (anchor, point or `sky`), `onto` (anchor or point), `time`, `bounce`, `exit` | Ballistic arc that always hits its target. `exit` for a kick or throw off screen |
-| `move` | `who` (`gull`, `crab`, `dolphin`, or a prop), `path`, `time`, `grab`, `grabAt`, `exit`, `water`, `float` | Animals enter, act and leave along a smooth path. A swimmer with `water` (the sea's surface y) shows only above it and splashes as it breaks through. A prop rolls along the path; `"float": true` leaves it bobbing in the sea |
+| `move` | `who` (`gull`, `crab`, `dolphin`, `hog`, `plane`, `shark`, or a prop), `path`, `time`, `grab`, `grabAt`, `exit`, `water`, `float` | Animals enter, act and leave along a smooth path. A swimmer with `water` (the sea's surface y) shows only above it and splashes as it breaks through. A prop rolls along the path; `"float": true` leaves it bobbing in the sea |
 | `attach`, `detach` | `who` | Crab on Wilson's nose |
 | `shake` | `who: "palm"`, `strength`, `for` | |
 | `fx` | `kind` (`bonk`, `dust`, `feathers`, `rain`, `splash`, `pop`, `sparkle`), `at` | |
@@ -103,15 +103,38 @@ castawayEpisode({
 | `weather` | `rain` (0..1), `dark` (0..1), `for` | A downpour over the whole scene; dark storms flash with lightning |
 | `palm` | `dry` (0..1), `for` | The palm parches (straw-coloured, drooping) and recovers |
 | `flood` | `to` (island damage 0..100), `for` | The sea takes the island from the left, with splashes along the shore; pair it with a `set` of `island_damage` |
-| `grow` | `what`, `to` (0..1), `for` | A prop growing in place, such as the `sprout` |
+| `grow` | `what`, `to` (0..1), `for` | A prop growing in place, such as the `sprout` or the `fire` |
+| `rise` | | Gets Wilson on his feet if the activity before left him sitting or asleep; does nothing otherwise |
+| `rod` | `cast` (a point in the sea, or `null` to reel in), or `bite` (0..1) with `for` | The fishing rod in his hand, its line and float |
+| `ship` | `x`, `near`, `speed` | Puts the ship on the horizon somewhere (`"L+12"`: just in from the left); `"near": true` sends it past much closer, big enough to wave at; `speed` (units a second) slows or holds it, and `tweak` with `"what": "ship"` changes it later |
+| `flare` | `text`, `time`, `height` | Wilson's flare gun (anims `aim`, `fire`) sends a red flare up; it bursts after `time` seconds and, with `text`, writes those words across the sky |
+| `fireworks` | `from` (`ship` or a point), `count`, `for` | Rockets go up and burst in coloured sparks |
+| `clock` | `time` (`day` or `night`) | Time flies: the scene turns to night or day mid-story, best behind a `fade`; the next story goes back to the real clock |
+| `tweak` | `what` (a prop, an animal or `wilson`), any values, `for` | Numbers ease over `for`, anything else is set at once: `{ "what": "wilson", "fat": 1, "for": 3 }`, `{ "what": "dinghy", "inflate": 1, "for": 4 }`, `{ "what": "wilson", "flush": 1 }` (his head goes red), `{ "what": "shark", "bite": 1 }` |
+| `board` | `what` (a boat prop, or `null` to get out) | Wilson sits in the boat and goes where it goes |
+| `hat`, `fade` | `kind` / `to` (0..1) | Swap his headwear mid-story; fade the screen to black and back |
 | `set` | `values` | Change the island's state: `{ "do": "set", "values": { "crabs": "hostile", "bonks": { "add": 1 } } }` |
 | `if` | a condition, `then`, `else` | `{ "if": { "pinches": ">0" }, "then": [...], "else": [...] }` |
 
 A `think` bubble is a comic cloud with a trail of shrinking puffs. It is built to act in a scene later: the bubble object exposes `box` (where the cloud is), `free = { x, y }` lets it drift loose from Wilson's head to that spot, and `rain` (a chance per frame, such as 0.5) makes it rain on whatever is under it.
 
-Anchors usable in `at`, `onto`, `from` and paths: `wilson`, `wilson.head`, `wilson.nose`, `palm`, `palm.top`, `cloud`, `anvil`, `hole`, any prop or animal name.
+Anchors usable in `at`, `onto`, `from` and paths: `wilson`, `wilson.head`, `wilson.nose`, `wilson.mouth`, `wilson.eye`, `wilson.belly`, `palm`, `palm.top`, `cloud`, `anvil`, `hole`, `shore` (where the sand meets the sea on the left), any prop or animal name. A point on the beach is kept on the sand when the island is smaller; add `"sea": true` to a point meant to be in the water.
 
-`think` icons: `coconut`, `x`, `rain`, `heart`, or any short text.
+The phone (`phone`) shows a `screen` (`boot`, `nosignal`, `search`, `wifi`, `sos`, `update`, `restart`, `battery0`, `dead`, `video`); `tweak` its `zoom` (0..1) to blow the screen up in a balloon beside it, and its `progress` (0..1) to type the SOS or count through the 247 updates. A dolphin can carry it (`move` with `grab`).
+
+The cigarette (`cig`, picked up from nowhere; `tweak` `lit`) smokes while lit, the `smoke` anim draws on it and breathes out, and `cough` coughs it up; a crab with `"cig": true` has one in its mouth, and with `"puff": true` blows smoke rings.
+
+His face: `{ "do": "expression", "is": "happy" }` (or `sad`, `angry`, `surprised`, `exhausted`; `null` clears it; add `"for": 3` to make it pass). Each sets his eyes and mouth over the art, and angry also flushes him red and lets off steam, exhausted makes him sweat and pant, and sad lets a tear fall. With none set, some animations bring their own face (`ANIM_EXPRESSION` in `web/js/expressions.js`: happy eating or cheering, sad crying, surprised when startled). An animation's own closed eyes or open mouth still win.
+
+Mermaids and the sea god (`web/js/mermaids.js`): `mermaids` (an animal: `tweak` `view` 0..1 opens the binocular view of them up close, `peek` 0..1 raises the sea god in that view, `dive` sends them under) sit on a rock out at the horizon; `poseidon` (`rise` 0..1 out of the sea, `wag` his finger, `reach` 0..1 for the binoculars at Wilson's eyes, which he takes) can be put anywhere in the sea with `move`. The `peerEmpty` anim is `binoculars` with nothing in his hands.
+
+A quick change behind the palm: `{ "do": "change", "into": "firefighter", "side": -1, "for": 3.2 }`. Wilson ducks behind the trunk, arms, legs, a shirt and a sock fly out on either side (some clothes are flung up and land on the sand), and he steps out on `side` (-1 left, 1 right) wearing `into`; `"into": null` puts him back in his own clothes. An outfit is a name from `OUTFITS` in `web/js/outfits.js` (`firefighter`, `doctor`, `chef`, `lifeguard`, `police`, `sailor`) or an object of its own: `coat` (shirt colour, shading kept), `stripes` (reflective bands), `hat` (any headwear kind, plus `firehelmet`, `headmirror`, `chefhat`, `cap` with `hatColor`), `tie: false`, and `extra` (`stethoscope`, `badge`, `apron`). Use it now and then where a scene calls for it. `testwilson.ps1 -Outfit doctor` dresses him in that outfit wherever an episode changes.
+
+The palm can be cut down: the `chop` anim swings the axe level, two-handed, from behind his shoulder into the trunk (each stroke shakes the palm, throws chips and deepens the notch, `W.palm.notch`), `tweak` `palm` `fall` (0..1) topples it into the sea, `gone` takes it away leaving the stump, and `grow` (0..1) grows it back from a sapling. The fire takes `big` for a bonfire, and the `signal` anim waves a blanket over it to send up puffs of smoke. The forester (`ranger`, poses `stand`, `walk`, `wave`, `scold`, `plant`, `water`, `tip`; `carry` a `sapling` or `can`) arrives in his boat (`rangerboat`, `dir` 1 or -1) and rides it while `boat` is set.
+
+Any `for` can be a range, `"for": [3, 6]`, and any x a stretch, `"to": { "random": [100, 190] }`: picked each time the block starts, so everyday activities never look quite the same. `drop` with `"catch": true` lands the prop in Wilson's hand. Extra anchors: `wilson.hand`, `bob` (the fishing float).
+
+`think` icons: `coconut`, `x`, `rain`, `heart`, `brokenheart`, `drumstick`, `boat`, or any short text.
 
 When the island is damaged (`island_damage` > 0), x positions in scripts between the old left edge and the palm are squeezed onto the sand that is left, so every episode still fits on a smaller island.
 
@@ -119,7 +142,19 @@ When the island is damaged (`island_damage` > 0), x positions in scripts between
 
 Episodes leave things behind. `W.state` holds the island's memory (a damaged island, an angry crab, how often Wilson has been bonked); the keys and their starting values are listed in `STATE_DEFAULTS` in `web/js/story.js`, and an episode may add its own. `set` blocks change it, `if` blocks and `requires` read it. The state is saved (in the browser's local storage, which the `.scr` keeps in its own WebView2 folder) when an episode finishes, so an episode cut short by the screensaver closing leaves no trace and simply happens again later. With `?ep=` or `?state=` in the URL, and in the Control Panel preview, nothing is saved.
 
-A condition is an object whose tests must all pass: a value (`"crabs": "hostile"`), a list of allowed values (`"weight": ["overweight", "enormous"]`), a comparison (`"island_damage": ">0"`, `"palm": "!=missing"`), or what has played before (`"played": "crab-theft"`, `"unplayed": [...]`).
+A condition is an object whose tests must all pass: a value (`"crabs": "hostile"`), a list of allowed values (`"weight": ["overweight", "enormous"]`), a comparison (`"island_damage": ">0"`, `"palm": "!=missing"`), what has played before (`"played": "crab-theft"`, `"unplayed": [...]`), a fact about the world (`"time"`, `"tide"`, `"season"`, `"holiday"`, `"month"`), or, in `if` blocks, `"chance": 0.4`.
+
+### Everyday life and stories
+
+Like the old screensavers, the island runs on two kinds of episode. **Everyday** activities (`"kind": "everyday"`, all in `web/episodes/everyday.js`: a stroll, fishing, a cookout, a nap, reading, digging, a coconut snack, keeping fit, jumping and waving at a ship that passes close by, a word with Forest, stargazing) are short, have no title card, and follow on from wherever Wilson is; they start with a `rise` block and should leave nothing lying about (what they do leave is tidied away). They chain loosely through the state: a coconut on the head makes him grumpy, which lets Blame It on Forest play. After a run of two to five of them (`EVERYDAY_RUN` in `story.js`) the scheduler drops in a **special**: a story with a title card that sets up its own scene.
+
+A scene change fades through black: when the clock has turned to night or day, when the tide has turned, before some specials at random (`FADE_CHANCE` in `world.js`) and before any episode with `"fade": true`. After a fade an everyday activity finds Wilson somewhere new (asleep under the palm, at night).
+
+Layers that run on their own and overlap with whatever Wilson is doing:
+- **Time of day** follows the clock (or the D key).
+- **Tide** follows the clock too, low a third of the time: a wide band of wet sand around the island. `?tide=low` or `?tide=high` fixes it.
+- **Season and holidays** come from the date (`?date=2026-12-24` pretends): episodes can require `"season": "winter"` or `"holiday": "christmas"`.
+- **Visitors** come and go every 20 to 45 seconds: a gull crossing the sky, a dolphin leaping far out, a plane.
 
 ### What plays next
 
@@ -132,7 +167,9 @@ The scheduler in `web/js/story.js` picks the next episode at random, by `weight`
 | `requires` | A condition that must hold |
 | `once` | Plays only once, ever |
 | `saga`, `part`, `sagaTitle` | A story told in order: part 2 waits for part 1, each part plays once, and two parts of one saga never play back to back |
-| `rest` | Sit out this many episodes after playing (default 2) |
+| `rest` | Sit out this many others of its kind after playing (default 2) |
+| `kind` | `everyday` for a short everyday activity; anything else is a special |
+| `fade` | Always start after a fade through black |
 
 Press I in the browser to see the state and why each episode may or may not play.
 

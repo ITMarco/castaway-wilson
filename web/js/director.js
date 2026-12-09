@@ -7,10 +7,16 @@ function anchor(name) {
     case 'palm.top': return palmTop();
     case 'wilson.head': return { x: r.head.x, y: r.head.y - 3.5 * WILSON_SCALE };
     case 'wilson.nose': return { x: r.nose.x, y: r.nose.y };
+    case 'wilson.eye': return { x: r.eye ? r.eye.x : r.nose.x, y: r.eye ? r.eye.y : r.nose.y - 1 };
+    case 'wilson.mouth': { const m = r.mouth || r.nose; return { x: m.x, y: m.y }; }
+    case 'wilson.hand': return { x: r.armR.e.x, y: r.armR.e.y };
+    case 'wilson.belly': return r.belly ? { x: r.belly.x, y: r.belly.y } : { x: r.hip.x, y: r.hip.y - 5 };
+    case 'bob': { const c = W.props.rod.cast; return c ? { x: c.x, y: c.y } : anchor('wilson.hand'); }
     case 'wilson': return { x: W.wilson.x, y: GROUND };
     case 'anvil': return { x: W.anvil.x, y: W.anvil.y - 3.2 * 1.1 };
     case 'hole': return { x: W.props.hole.x, y: W.props.hole.y };
     case 'palm': return { x: PALM_BASE.x, y: GROUND };
+    case 'shore': return { x: shoreEdge(), y: GROUND };   // where the sand meets the sea
     case 'cloud': { const b = W.bubbles.wilson; return b && b.box ? { x: b.box.x, y: b.box.y } : thoughtHome('wilson'); }
     default: {
       if (W.props[name]) return { x: W.props[name].x, y: W.props[name].y };
@@ -21,19 +27,35 @@ function anchor(name) {
 }
 function resolveX(x) {
   if (typeof x === 'number') return islandX(x);
+  // { "random": [100, 190] }: somewhere in that stretch, picked when the block starts
+  if (x && x.random) return islandX(lerp(x.random[0], x.random[1], Math.random()));
   const m = /^([LR])([+-]\d+)?$/.exec(x);
   if (m) return (m[1] === 'L' ? view.left : view.right) + Number(m[2] || 0);
   return anchor(x).x;
 }
 function resolvePt(p) {
   if (Array.isArray(p)) return { x: resolveX(p[0]), y: p[1] };
-  const a = anchor(p.at); return { x: a.x + (p.dx || 0), y: a.y + (p.dy || 0) };
+  const a = anchor(p.at), pt = { x: a.x + (p.dx || 0), y: a.y + (p.dy || 0) };
+  // set down on the beach: on a smaller island, on the sand that is left rather than in the sea
+  // ("sea": true for a point that is meant to be in the water)
+  if (Math.abs(pt.y - GROUND) < 4 && !p.sea) pt.x = onSand(pt.x);
+  return pt;
 }
 const DIRS = { left: -1, right: 1, camera: 0 };
 function cr(p0, p1, p2, p3, t) { const t2 = t * t, t3 = t2 * t; return 0.5 * (2 * p1 + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 + (-p0 + 3 * p1 - 3 * p2 + p3) * t3); }
 
 /* ---------------------------------------------- director: action blocks */
+const SITTING = ['sleep', 'wake', 'sitDown', 'read', 'eat', 'sitIdle', 'cry', 'happy', 'lounge', 'growlSit', 'wiggle', 'triumph', 'cutlerySit', 'flop', 'paddle', 'eek', 'sadSit'];
 function build(s) {
+  // "for": [3, 6] lasts a random time in that range, picked when the block starts.
+  if (Array.isArray(s.for)) s = Object.assign({}, s, { for: lerp(s.for[0], s.for[1], Math.random()) });
+  // Get Wilson on his feet, whatever the activity before left him doing.
+  if (s.do === 'rise') {
+    const a = W.wilson.anim;
+    if (!SITTING.includes(a)) return sequence([]);
+    return sequence([...(a === 'sleep' ? [{ do: 'anim', anim: 'wake', for: 0.7 }] : []), { do: 'anim', anim: 'standUp', for: 0.6 }, { do: 'anim', anim: 'idle', for: 0.2 }]);
+  }
+  if (s.comment && !s.do) return sequence([]);   // { "comment": "..." } just labels a part of the script
   if (s.together) return together(s.together);
   if (s.if) return branch(s);
   if (s.then) return sequence(s.then);
@@ -100,7 +122,7 @@ function build(s) {
           t = Math.min(T, t + dt);
           p.x = x0 + vx * t; p.y = y0 + vy * t + 0.5 * G * t * t; p.rot += dt * 6;
           // "exit": true for a throw or kick that leaves the screen: the prop is gone afterwards.
-          if (t >= T) { if (s.exit) p.state = 'hidden'; else { p.state = 'bounce'; p.vx = (s.bounce ?? (g.dir || 1) * 22); p.vy = -70; } return true; }
+          if (t >= T) { if (s.exit) p.state = 'hidden'; else if (s.catch) p.state = 'held'; else { p.state = 'bounce'; p.vx = (s.bounce ?? (g.dir || 1) * 22); p.vy = -70; } return true; }
           return false;
         }
       };
@@ -146,8 +168,66 @@ function build(s) {
       });
     }
     // A prop growing in place ("to" 0..1), such as the sprout.
+    // The fishing rod: "cast" to a point in the sea (or null to reel in), "bite" (0..1) pulls the float under.
+    case 'rod': {
+      const p = W.props.rod;
+      if ('cast' in s) return once(() => { p.state = 'held'; p.cast = s.cast ? resolvePt(s.cast) : null; p.bite = 0; if (p.cast) fx('splash', p.cast); });
+      return tween(p, s, ['bite']);
+    }
+    // The ship on the horizon: put it somewhere ("x": "L-10" to start it at the left edge).
+    // "near": true sends it past much closer in, big enough to wave at.
+    // "speed" (units a second) holds it there or slows it down; left out, it goes at its own pace.
+    case 'ship': return once(() => { W.ship.x = typeof s.x === 'number' ? s.x : resolveX(s.x); W.ship.near = s.near ? 1 : 0; W.ship.speed = s.speed ?? null; });
+    // Wilson fires his flare gun (see the aim and fire anims): a red flare climbs high and bursts;
+    // with "text" it writes those words across the sky. The block lasts until it bursts.
+    case 'flare': {
+      const T = s.time || 1.5;
+      return { update(dt) {
+        if (!started) { started = true; const m = gunMuzzle(); launchShell({ kind: 'flare', x: m.x, y: m.y, vx: (g.dir || 1) * 6, top: view.top + (s.height ?? 32), time: T, text: s.text }); fx('smoke', m); W.parts.push({ k: 'flash', x: m.x, y: m.y, life: 0.15, max: 0.15 }); }
+        t += dt; return t >= T;
+      } };
+    }
+    // His face: "is" happy, sad, angry, surprised or exhausted (expressions.js), or null; with
+    // "for" it lasts that long, otherwise until changed.
+    case 'expression': return once(() => { g.expr = s.is || null; g.exprUntil = s.is && s.for ? W.t + s.for : null; });
+    // A quick change behind the palm: he ducks behind the trunk, arms, legs and clothes fly out
+    // either side for "for" seconds, and he steps out ("side": -1 left, 1 right) wearing "into":
+    // an outfit name from OUTFITS (outfits.js), an outfit object, or null for his own clothes.
+    case 'change': {
+      const T = s.for || 3.2;
+      return { update(dt) {
+        if (!started) { started = true; W.changeFrom = W.outfit; g.away = true; g.x = stumpTop().x; startChange(T); fx('dust', { x: g.x, y: GROUND }); }
+        t += dt; if (t < T) return false;
+        if (g.hatBefore == null) g.hatBefore = W.hat;
+        const want = params.get('outfit');   // testing: ?outfit=doctor dresses him in that instead
+        W.outfit = s.into && want && OUTFITS[want] ? want : s.into ?? null; const o = outfitOf();
+        W.hat = o && o.hat ? o.hat : g.hatBefore; if (!o) g.hatBefore = null;
+        const side = s.side || -1;
+        g.away = false; g.x = islandX(stumpTop().x + side * 13); g.dir = side;
+        if (W.change) W.change.done = true;
+        fx('sparkle', { x: g.x, y: GROUND - 16 });
+        return true;
+      } };
+    }
+    // Time flies: the scene turns to "night" or "day" mid-story (best behind a fade); the next
+    // story goes back to the clock.
+    case 'clock': return once(() => { W.time = s.time === 'night' && ART.night ? 'night' : 'day'; const a = art(); HORIZON = a.horizonY; PALM_BASE.x = a.base.x; });
+    // Fireworks from "from" (the ship, or a point): "count" rockets over "for" seconds; with
+    // "text", the last one bursts into those words.
+    case 'fireworks': {
+      let next = 0, n = 0;
+      return timed(null, (dt, tt) => {
+        next -= dt;
+        if (next <= 0 && n < (s.count || 6)) {
+          n++; next = (s.for || 5) / (s.count || 6) * (0.6 + rnd() * 0.8);
+          const o = s.from === 'ship' ? { x: W.ship.x + (rnd() - 0.5) * 10, y: HORIZON + 9 * (W.ship.near || 0) - 8 } : resolvePt(s.from);
+          const last = n === (s.count || 6) && s.text;
+          launchShell({ kind: 'rocket', x: o.x, y: o.y, vx: last ? 0 : (rnd() - 0.5) * 14, top: view.top + (last ? 30 : 18 + rnd() * 40), time: last ? 1.6 : 1 + rnd() * 0.5, text: last ? s.text : undefined });
+        }
+      });
+    }
     case 'grow': return tween(W.props[s.what], { for: s.for, size: s.to }, ['size']);
-    case 'fx': return once(() => fx(s.kind, anchor(s.at)));
+    case 'fx': return once(() => fx(s.kind, typeof s.at === 'string' ? anchor(s.at) : resolvePt(s.at)));
     case 'pickup': return once(() => { W.props[s.what].state = 'held'; W.props[s.what].water = null; });
     case 'put': return once(() => { const p = W.props[s.what], a = anchor(s.on); p.state = 'rest'; p.water = null; p.x = a.x; p.y = a.y - restHeight(p) + (p.kind === 'coconut' ? 0.5 : 0); });
     case 'show': return once(() => { const p = W.props[s.what]; p.state = 'rest'; p.water = null; if (s.at) { const a = resolvePt(s.at); p.x = a.x; p.y = a.y; } });
@@ -155,12 +235,49 @@ function build(s) {
     case 'dig': {
       const h = W.props.hole; let spawn = 0;
       return timed(() => {
-        setAnim(g, 'dig');
-        if (h.state === 'hidden') { h.state = 'rest'; h.size = 0; h.x = g.x + g.dir * 9 * WILSON_SCALE; h.y = GROUND + 0.5; }
+        // "with": "hands" on hands and knees, or "shovel" standing (the shovel turns up from nowhere)
+        const shovel = s.with === 'shovel';
+        setAnim(g, shovel ? 'shovel' : 'dig');
+        if (h.state === 'hidden') {
+          const k = (shovel ? 6.5 : 12) * WILSON_SCALE;
+          // no digging in the sea: on a smaller island he turns round and digs on the sand
+          if (onSand(g.x + g.dir * k, 2) !== g.x + g.dir * k) { g.dir = -g.dir; updateWilson(0); }
+          h.state = 'rest'; h.size = 0; h.x = g.x + g.dir * k; h.y = GROUND + 0.5;
+        }
       }, dt => {
         h.size = Math.min(1, h.size + dt / s.for);
         spawn -= dt;
         if (spawn <= 0) { spawn = 0.12; fx('sand', { x: h.x, y: h.y - 1, vx: -g.dir * (25 + rnd() * 25) }); }
+      });
+    }
+    // Moving the sea by hand: "with": "shovel" or "bucket", "what": "water" (flung far out to sea)
+    // or "sand" (dug up and thrown onto the beach), while the island grows back to damage "to"
+    // over "for" seconds. Impossible, of course.
+    case 'scoop': {
+      let from, last = -1;
+      const bucket = s.with === 'bucket', period = bucket ? BAIL_T : SHOVEL_T, sand = s.what === 'sand';
+      return timed(() => {
+        from = W.island.damage; setAnim(g, bucket ? 'bail' : 'shovel');
+        if (sand) { const h = W.props.hole; h.state = 'rest'; h.size = 0.2; h.x = g.x + g.dir * 6.5 * WILSON_SCALE; h.y = GROUND + 0.5; }
+      }, (dt, tt) => {
+        W.island.damage = lerp(from, s.to ?? 0, s.for ? ease(clamp(tt / s.for, 0, 1)) : 1);
+        const n = Math.floor((g.at - period * (bucket ? 0.55 : 0.72)) / period);
+        if (n > last && n >= 0) {
+          last = n;
+          const H = g.rig.armR.e, d = g.dir;
+          if (sand) {
+            // over his shoulder, landing on the new beach at the edge
+            const e = shoreX(W.island.damage) + 2 + rnd() * 6;
+            fx('fling', { what: 'sand', x: H.x, y: H.y - 2, vx: (e - H.x) / 0.95, vy: -82, floor: GROUND });
+            const h = W.props.hole; h.size = Math.min(1.4, h.size + 0.06);
+          } else fx('fling', { what: 'water', x: H.x + d * 4, y: H.y - 1, vx: d * (34 + rnd() * 16), vy: -48 - rnd() * 14, floor: SEA_Y + 1 });
+        }
+        if (!sand) {
+          // he follows the water out as the beach grows, so the shovel or bucket stays in the sea
+          const want = shoreX(W.island.damage) + 6;
+          if (g.x > want) g.x += (want - g.x) * Math.min(1, dt * 1.5);
+          if (rnd() < dt * 3) fx('splash', { x: g.x + g.dir * 9 * WILSON_SCALE, y: SEA_Y });
+        }
       });
     }
     case 'move': {
@@ -202,6 +319,21 @@ function build(s) {
         }
       };
     }
+    // Ease numbers on a prop, an animal or Wilson ("what": "wilson") over "for"; anything else is set
+    // at the start: { "do": "tweak", "what": "lifeboat", "sink": 1, "for": 2 }, { "what": "hog", "pose": "beg" }.
+    case 'tweak': {
+      const o = s.what === 'wilson' ? g : s.what === 'ship' ? W.ship : s.what === 'palm' ? W.palm : W.props[s.what] || W.animals[s.what];
+      const keys = Object.keys(s).filter(k => !['do', 'what', 'for'].includes(k));
+      const nums = keys.filter(k => typeof s[k] === 'number');
+      for (const k of keys) if (!nums.includes(k)) o[k] = s[k];
+      return tween(o, s, nums);
+    }
+    // What Wilson wears on his head: "captain", "sunhat", "hair"...
+    case 'hat': return once(() => { W.hat = s.kind; });
+    // Wilson sits in a boat (a prop) and goes where it goes; "what": null gets him out again.
+    case 'board': return once(() => { g.ride = s.what || null; if (!s.what) { g.y = GROUND; } else { setAnim(g, 'sitIdle'); fx('splash', { x: g.x, y: SEA_Y }); } });
+    // Fade the screen to black ("to": 1) and back ("to": 0).
+    case 'fade': return once(() => { fadeTarget = s.to ?? 1; });
     case 'attach': return once(() => { const a = W.animals[s.who]; a.state = 'nose'; a.snap = 1; fx('bonk', anchor('wilson.nose')); });
     case 'detach': return once(() => { const a = W.animals[s.who]; a.state = 'fall'; a.vy = -30; a.snap = 0; });
     default: console.warn('Unknown block', s); return once(() => {});

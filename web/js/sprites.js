@@ -18,6 +18,22 @@ function rad(ctx, x0, y0, r0, x1, y1, r1, stops) {
 }
 // Draw fn clipped to the path build makes.
 function within(ctx, build, fn) { ctx.save(); ctx.beginPath(); build(ctx); ctx.clip(); fn(); ctx.restore(); }
+// Draw fn with round mouthfuls missing: bites [[x, y], ...] (local units, radius r). Use it inside
+// scaled/inked so the outline pass gets the same bites.
+function bitten(ctx, bites, r, fn) {
+  if (!bites.length) return fn();
+  ctx.save();
+  for (const [x, y] of bites) { ctx.beginPath(); ctx.rect(-60, -60, 120, 120); ctx.arc(x, y, r, 0, TAU); ctx.clip('evenodd'); }
+  fn(); ctx.restore();
+}
+// The first n of a row of bites from x0 towards x0 + n * step, alternating a little above and below y.
+const biteRow = (n, x0, step, y, wob) => Array.from({ length: Math.min(n, 5) }, (_, i) => [x0 + i * step, y + (i % 2 ? wob : -wob)]);
+// Where food in Wilson's hand sits: at his hand, and while he eats, turned so its bitten end faces his mouth.
+function heldFood(p) {
+  const g = W.wilson, h = g.rig.armR.e;
+  return { x: h.x + (g.rig.d || 1) * 1.2, y: h.y + 0.6, eating: g.anim === 'eat', d: g.rig.d || 1 };
+}
+
 // A closed blob through the points, rounded at every corner.
 function blob(c, pts) {
   const m = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], n = pts.length;
@@ -30,31 +46,45 @@ function blob(c, pts) {
 // A small freighter far out on the horizon: dark hull with a red boot-top, white bridge, a funnel
 // with a trail of smoke, all softened by the haze of distance. It never notices Wilson.
 function drawShip(ctx, C) {
-  const sx = W.ship.x, y = HORIZON + 0.25, night = W.time === 'night';
-  if (sx < view.left - 40 || sx > view.right + 40) return;
-  const haze = night ? '#18244a' : '#a9c2d8', h = c => mixHex(c, haze, night ? 0.45 : 0.3);
+  // Far out it sits on the horizon in haze; "near" (see the ship block) it passes much closer and bigger.
+  const near = W.ship.near || 0, sx = W.ship.x, y = HORIZON + 0.25 + near * 9, night = W.time === 'night';
+  if (sx < view.left - 40 - near * 30 || sx > view.right + 40 + near * 30) return;
+  const haze = night ? '#18244a' : '#a9c2d8', h = c => mixHex(c, haze, (night ? 0.45 : 0.3) * (1 - near * 0.6));
   ctx.save();
-  ctx.translate(sx, y);
+  ctx.translate(sx, y); if (near) ctx.scale(2.6, 2.6);
   // smoke, drifting back behind the funnel
   if (!INK) for (let i = 0; i < 6; i++) {
     const u = ((W.t * 0.25 + i / 6) % 1), r = 0.5 + u * 1.6;
     ctx.fillStyle = night ? `rgba(120,130,160,${0.22 * (1 - u)})` : `rgba(90,96,104,${0.3 * (1 - u)})`;
     ctx.beginPath(); ctx.ellipse(-2.6 - u * 9, -4.6 - u * 2.2 - Math.sin(u * 6 + i) * 0.3, r * 1.4, r, 0, 0, TAU); ctx.fill();
   }
-  // hull
-  ctx.fillStyle = lin(ctx, 0, -2.4, 0, 0, [[0, h('#4a5463')], [1, h('#1d232c')]]);
-  ctx.beginPath(); ctx.moveTo(-7, -2.1); ctx.lineTo(6.2, -2.2); ctx.lineTo(7.6, -2.9); ctx.lineTo(6.3, 0); ctx.lineTo(-6.3, 0); ctx.quadraticCurveTo(-7, -0.8, -7, -2.1); ctx.fill();
-  ctx.fillStyle = h('#9c3b2c'); ctx.beginPath(); ctx.moveTo(-6.5, -0.45); ctx.lineTo(6.6, -0.45); ctx.lineTo(6.3, 0); ctx.lineTo(-6.3, 0); ctx.fill();
+  // hull: a sheer line rising to the bow, shaded from a lit topside down to the dark waterline
+  const hull = c => { c.moveTo(-7, -2.1); c.lineTo(6.2, -2.2); c.lineTo(7.6, -2.9); c.quadraticCurveTo(7.2, -1.2, 6.3, 0); c.lineTo(-6.3, 0); c.quadraticCurveTo(-7, -0.8, -7, -2.1); c.closePath(); };
+  ctx.fillStyle = lin(ctx, 0, -2.9, 0, 0, [[0, h('#5c6778')], [0.45, h('#38414f')], [1, h('#161b22')]]);
+  ctx.beginPath(); hull(ctx); ctx.fill();
+  ctx.save(); ctx.beginPath(); hull(ctx); ctx.clip();
+  ctx.fillStyle = h('#9c3b2c'); ctx.fillRect(-8, -0.5, 17, 0.6);                       // the red boot-top
+  ctx.fillStyle = 'rgba(255,255,255,0.22)'; ctx.fillRect(-8, -2.2, 17, 0.18);           // a sheen under the rail
+  ctx.fillStyle = h(night ? '#ffe9a0' : '#20262e'); for (let i = 0; i < 9; i++) { ctx.beginPath(); ctx.arc(-5.6 + i * 1.15, -1.35, 0.12, 0, TAU); ctx.fill(); }
+  ctx.restore();
+  ctx.strokeStyle = h('#10141a'); ctx.lineWidth = 0.08; ctx.beginPath(); hull(ctx); ctx.stroke();
   // cargo on deck, the bridge, the funnel and a mast
-  ctx.fillStyle = h('#7a5a44'); ctx.fillRect(0.6, -3.0, 4.6, 0.85);
-  ctx.fillStyle = h('#5e6f84'); ctx.fillRect(1.6, -3.6, 2.4, 0.6);
-  ctx.fillStyle = lin(ctx, -5, -4.2, -1, -2.1, [[0, h('#f4f2ea')], [1, h('#b9b6ad')]]);
+  ctx.fillStyle = lin(ctx, 0, -3, 0, -2.1, [[0, h('#9a7556')], [1, h('#5e4432')]]); ctx.fillRect(0.6, -3.0, 4.6, 0.85);
+  ctx.fillStyle = lin(ctx, 0, -3.6, 0, -3, [[0, h('#7a8ca2')], [1, h('#4a5a6e')]]); ctx.fillRect(1.6, -3.6, 2.4, 0.6);
+  ctx.strokeStyle = h('rgba(40,30,20,0.5)'); ctx.lineWidth = 0.06; for (let i = 1; i < 4; i++) { ctx.beginPath(); ctx.moveTo(0.6 + i * 1.15, -3); ctx.lineTo(0.6 + i * 1.15, -2.15); ctx.stroke(); }
+  ctx.fillStyle = lin(ctx, -5, -4.3, -1, -2.1, [[0, h('#ffffff')], [0.6, h('#e4e1d8')], [1, h('#a8a59c')]]);
   ctx.fillRect(-5.4, -3.4, 4.2, 1.3); ctx.fillRect(-4.8, -4.3, 2.8, 0.95);
+  ctx.fillStyle = 'rgba(0,0,0,0.18)'; ctx.fillRect(-1.6, -3.4, 0.4, 1.3); ctx.fillRect(-2.3, -4.3, 0.3, 0.95);
   ctx.fillStyle = h(night ? '#ffe9a0' : '#3a4656');
   for (let i = 0; i < 5; i++) ctx.fillRect(-5 + i * 0.8, -2.95, 0.42, 0.32);
-  ctx.fillStyle = h('#d0603a'); ctx.beginPath(); ctx.moveTo(-3.2, -4.3); ctx.lineTo(-2.95, -5.9); ctx.lineTo(-2.15, -5.9); ctx.lineTo(-2.1, -4.3); ctx.fill();
+  for (let i = 0; i < 3; i++) ctx.fillRect(-4.5 + i * 0.8, -4, 0.42, 0.3);
+  ctx.fillStyle = lin(ctx, -3.2, 0, -2.1, 0, [[0, h('#e87a50')], [0.5, h('#d0603a')], [1, h('#8a3a22')]]); ctx.beginPath(); ctx.moveTo(-3.2, -4.3); ctx.lineTo(-2.95, -5.9); ctx.lineTo(-2.15, -5.9); ctx.lineTo(-2.1, -4.3); ctx.fill();
+  ctx.fillStyle = h('#f4f2ea'); ctx.fillRect(-3.08, -5.3, 0.95, 0.25);
   ctx.fillStyle = h('#1d232c'); ctx.fillRect(-3, -6.1, 0.9, 0.4);
   ctx.strokeStyle = h('#3a4250'); ctx.lineWidth = 0.18; ctx.beginPath(); ctx.moveTo(5.6, -2.3); ctx.lineTo(5.6, -5.2); ctx.moveTo(-5, -4.3); ctx.lineTo(-5, -5.4); ctx.stroke();
+  ctx.lineWidth = 0.05; ctx.beginPath(); ctx.moveTo(5.6, -5.2); ctx.lineTo(7.4, -2.9); ctx.moveTo(5.6, -5.2); ctx.lineTo(-5, -5.4); ctx.stroke();
+  // a white bow wave
+  if (!INK) { ctx.fillStyle = night ? 'rgba(220,230,255,0.35)' : 'rgba(255,255,255,0.7)'; ctx.beginPath(); ctx.moveTo(7.2, -0.6); ctx.quadraticCurveTo(8.2, -0.1, 8.6, 0.2); ctx.lineTo(5.6, 0.2); ctx.closePath(); ctx.fill(); }
   // a thin line of wake and the light on the water
   ctx.fillStyle = night ? 'rgba(220,230,255,0.25)' : 'rgba(255,255,255,0.45)';
   ctx.beginPath(); ctx.ellipse(-1, 0.15, 7.4, 0.22, 0, 0, TAU); ctx.fill();
@@ -234,30 +264,48 @@ function drawForest(ctx, C) {
 // A herring gull: white body shaded grey underneath, grey wings with black tips, yellow beak with a
 // red spot, a bright eye. a.k scales it (far-off gulls are smaller).
 function drawGull(ctx, C, a) {
+  // A herring gull side on: a soft white body shaded underneath, a grey mantle, long wings that
+  // bend at the wrist with black tips and white spots, a fanned tail, a yellow bill with a red spot.
   const s = a.dir || 1, w = Math.sin(a.phase) * 1.2, night = W.time === 'night';
-  const white = C.gull, grey = C.gullDark, tipCol = night ? '#16182a' : '#2a2a30';
-  const wing = (far) => c => {
-    const k = far ? 0.75 : 1;
-    c.moveTo(1.4, -1.1); c.quadraticCurveTo(-0.4, -2.2 - w * 1.6 * k, -2.8, -1.6 - w * 2.2 * k);
-    c.lineTo(-7.2 * k, -1.8 - w * 3.6 * k); c.quadraticCurveTo(-4.2, -0.4 - w * 1.4 * k, -0.6, -0.2); c.closePath();
+  const white = C.gull, grey = C.gullDark, tipCol = night ? '#16182a' : '#23232a';
+  // a wing: from the shoulder up to the wrist, then out to a pointed tip, the trailing edge ragged
+  const wing = (k, lift) => c => {
+    const wx = -2.2 * k, wy = -2.6 - lift * 2.4 * k, tx = -9 * k, ty = -2.2 - lift * 4.6 * k;
+    c.moveTo(1.6, -1.2); c.quadraticCurveTo(0.2, -2.2 - lift * 1.2 * k, wx, wy);
+    c.quadraticCurveTo(-5 * k, wy - 0.4 - lift * 0.6 * k, tx, ty);
+    // the ragged primaries back to the body
+    c.lineTo(tx + 1.3 * k, ty + 0.9); c.lineTo(tx + 1.6 * k, ty + 0.5); c.lineTo(tx + 2.9 * k, ty + 1.3);
+    c.lineTo(tx + 3.2 * k, ty + 0.9); c.lineTo(tx + 4.5 * k, ty + 1.6 + lift * 0.5);
+    c.quadraticCurveTo(-2.4, -0.4 - lift * 0.8 * k, -0.8, -0.1); c.closePath();
   };
+  const body = c => { c.moveTo(5.2, -1.2); c.quadraticCurveTo(2.4, -2.6, -1.8, -1.6); c.lineTo(-5.6, -1.1); c.lineTo(-7.6, -1.4); c.lineTo(-7.4, 0.2); c.lineTo(-5.6, 0.5); c.quadraticCurveTo(-1, 2.5, 3.6, 0.9); c.quadraticCurveTo(5.4, 0.2, 5.2, -1.2); c.closePath(); };
+  const head = c => { c.ellipse(4.7, -1.75, 1.75, 1.5, -0.15, 0, TAU); };
   inked(ctx, () => scaled(ctx, a.x, a.y, () => {
     ctx.scale(s, 1);
-    shape(ctx, dim(grey, 0.25), wing(true));                                        // far wing
-    shape(ctx, lin(ctx, 0, -2.2, 0, 1.8, [[0, lit(white, 0.1)], [0.6, white], [1, mixHex(white, grey, 0.6)]]),
-      c => { c.moveTo(5, -1.4); c.quadraticCurveTo(2, -2.4, -2, -1.4); c.lineTo(-6, -0.7); c.lineTo(-6.3, 0.6); c.quadraticCurveTo(-1, 2.3, 3.6, 0.7); c.closePath(); });
-    ell(ctx, 4.6, -1.5, 1.7, 1.45, white);
-    shape(ctx, night ? '#b08a3a' : '#f3c22e', c => { c.moveTo(5.9, -1.75); c.quadraticCurveTo(7.4, -1.55, 8.1, -1.05); c.lineTo(5.9, -0.85); c.closePath(); });
-    shape(ctx, lin(ctx, 0, -2, 0, 0, [[0, lit(grey, 0.2)], [1, grey]]), wing(false));    // near wing
+    // the far wing, darker, behind the body
+    shape(ctx, lin(ctx, 0, -6, 0, 0, [[0, dim(grey, 0.15)], [1, dim(grey, 0.35)]]), wing(0.78, w));
+    if (!INK) within(ctx, wing(0.78, w), () => { ctx.fillStyle = dim(tipCol, 0.1); ctx.beginPath(); ctx.ellipse(-7 * 0.78 - 0.4, -2.2 - w * 3.6 * 0.78, 2.2, 2.2, 0, 0, TAU); ctx.fill(); });
+    shape(ctx, lin(ctx, 0, -2.4, 0, 2, [[0, lit(white, 0.12)], [0.55, white], [1, mixHex(white, grey, 0.55)]]), body);
+    shape(ctx, rad(ctx, 4.2, -2.4, 0.2, 4.7, -1.75, 2, [[0, lit(white, 0.15)], [0.7, white], [1, mixHex(white, grey, 0.4)]]), head);
+    // the bill: yellow, hooked, a red spot on the lower half
+    shape(ctx, lin(ctx, 6, -2, 8.3, -1, [[0, night ? '#c09440' : '#f6cf3a'], [1, night ? '#9a7430' : '#e0a820']]), c => { c.moveTo(6.1, -2.05); c.quadraticCurveTo(7.6, -2, 8.3, -1.5); c.quadraticCurveTo(8.4, -1.1, 8, -1.05); c.lineTo(6.1, -1.2); c.closePath(); });
+    // the near wing
+    shape(ctx, lin(ctx, 0, -7, 0, 0, [[0, lit(grey, 0.25)], [0.6, grey], [1, dim(grey, 0.15)]]), wing(1, w));
     if (INK) return;
-    within(ctx, wing(false), () => {
-      ctx.fillStyle = tipCol; ctx.beginPath(); ctx.ellipse(-6.6, -1.8 - w * 3.6, 1.9, 1.4, 0, 0, TAU); ctx.fill();
-      ctx.fillStyle = 'rgba(255,255,255,0.8)'; ctx.beginPath(); ctx.ellipse(-6.9, -1.9 - w * 3.6, 0.35, 0.25, 0, 0, TAU); ctx.fill();
-      curve(ctx, 0.12, 'rgba(255,255,255,0.45)', c => { c.moveTo(0.8, -1.2); c.quadraticCurveTo(-1, -2 - w * 1.4, -3, -1.6 - w * 2.2); });
+    within(ctx, wing(1, w), () => {
+      // black primaries with two white mirrors, a pale trailing edge, a sheen along the leading edge
+      ctx.fillStyle = tipCol; ctx.beginPath(); ctx.ellipse(-9, -2.2 - w * 4.6, 3.4, 3.2, 0, 0, TAU); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.9)'; for (const [dx, dy] of [[-8.3, 0.25], [-6.9, 0.7]]) { ctx.beginPath(); ctx.ellipse(dx, -2.2 - w * 4.6 * (dx < -8 ? 1 : 0.85) + dy, 0.4, 0.28, 0, 0, TAU); ctx.fill(); }
+      curve(ctx, 0.45, 'rgba(255,255,255,0.55)', c => { c.moveTo(-6, -1.4 - w * 3); c.quadraticCurveTo(-3, -0.6 - w * 1.4, -0.6, -0.2); });
+      curve(ctx, 0.14, 'rgba(255,255,255,0.5)', c => { c.moveTo(1.2, -1.3); c.quadraticCurveTo(-0.4, -2.2 - w * 1.2, -2.2, -2.6 - w * 2.4); });
     });
-    ell(ctx, 7.3, -1.2, 0.22, 0.2, '#d8402a');
-    ell(ctx, 5, -1.8, 0.4, 0.4, '#f6e27a'); ell(ctx, 5.05, -1.8, 0.24, 0.24, C.ink); ell(ctx, 4.95, -1.9, 0.08, 0.08, '#ffffff');
-    ell(ctx, 4, -2.2, 1, 0.35, 'rgba(255,255,255,0.5)', -0.3);
+    // tail tips, the eye with its red ring, the bill spot, a wisp of shade on the neck
+    ctx.fillStyle = mixHex(white, grey, 0.5); ctx.beginPath(); ctx.moveTo(-7.6, -1.4); ctx.lineTo(-7.4, 0.2); ctx.lineTo(-6.6, -0.6); ctx.closePath(); ctx.fill();
+    ell(ctx, 7.25, -1.2, 0.22, 0.18, '#d8402a');
+    ell(ctx, 5.2, -2.05, 0.42, 0.4, night ? '#c0a050' : '#f6e27a'); ell(ctx, 5.25, -2.05, 0.26, 0.26, C.ink); ell(ctx, 5.15, -2.15, 0.09, 0.09, '#ffffff');
+    curve(ctx, 0.1, 'rgba(200,60,40,0.7)', c => { c.arc(5.25, -2.05, 0.45, 0, TAU); });
+    ell(ctx, 3.6, -0.7, 1.3, 0.5, 'rgba(120,130,150,0.18)', 0.2);
+    ell(ctx, 4.3, -2.75, 0.8, 0.3, 'rgba(255,255,255,0.6)', -0.3);
   }, a.k || PROP_SCALE));
 }
 
@@ -326,6 +374,13 @@ function drawCrab(ctx, C, a, t) {
     ell(ctx, -1.2, -1.5, 1.5, 0.45, 'rgba(255,255,255,0.4)', -0.2);
     ell(ctx, -1.25, -3.8, 0.34, 0.36, C.ink); ell(ctx, 1.45, -3.8, 0.34, 0.36, C.ink);
     ell(ctx, -1.35, -3.95, 0.11, 0.11, '#ffffff'); ell(ctx, 1.35, -3.95, 0.11, 0.11, '#ffffff');
+    if (a.cig) {
+      // a cigarette at the corner of its mouth, tip glowing, eyes half shut: very cool
+      const [ax, ay] = CRAB_CIG.a, [bx, by] = CRAB_CIG.b;
+      line(ctx, ax, ay, bx, by, 0.6, '#f4f1ea'); line(ctx, ax, ay, lerp(ax, bx, 0.3), lerp(ay, by, 0.3), 0.6, '#c98a4a');
+      ell(ctx, bx, by, 0.32, 0.32, '#ff6a1a');
+      ell(ctx, -1.3, -4.15, 0.7, 0.35, red); ell(ctx, 1.4, -4.15, 0.7, 0.35, red);
+    }
   }));
   ctx.restore();
   if (sink > 0 && sink < 1 && !INK) {

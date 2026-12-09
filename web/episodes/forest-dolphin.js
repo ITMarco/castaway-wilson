@@ -215,6 +215,7 @@ castawayEpisode({
       "anim": "stare",
       "for": 1.6
     },
+    { "do": "expression", "is": "sad" },
     {
       "do": "anim",
       "anim": "sigh",
@@ -313,6 +314,7 @@ castawayEpisode({
         }
       ]
     },
+    { "do": "expression", "is": null },
     {
       "together": [
         {
@@ -421,6 +423,7 @@ castawayEpisode({
         "mood": "happy"
       }
     },
+    { "do": "expression", "is": "happy" },
     {
       "do": "walk",
       "to": 130

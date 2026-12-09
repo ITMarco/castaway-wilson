@@ -5,6 +5,7 @@ castawayEpisode({
   "title": "After the Rain",
   "weight": 4,
   "rest": 0,
+  "urgent": true,
   "time": "day",
   "requires": {
     "island_damage": ">0"

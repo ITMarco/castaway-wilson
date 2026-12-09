@@ -19,7 +19,7 @@ function drawHole(ctx, C) {
 }
 function drawPalm(ctx, C) {
   drawPalmArt(ctx);
-  if (W.props.coconut.state === 'palm') { const p = palmTop(); drawCoconut(ctx, C, p.x, p.y, palmAngle(), 'coconut'); }
+  if (W.props.coconut.state === 'palm' && !W.palm.gone && (W.palm.grow ?? 1) > 0.9) { const p = palmTop(); drawCoconut(ctx, C, p.x, p.y, palmAngle(), 'coconut'); }
 }
 function drawCoconut(ctx, C, x, y, rot, kind) {
   if (kind === 'shell') {
@@ -59,6 +59,8 @@ function drawGlints(ctx, C, t, skin) {
 /* ---------------------------------------------------------- bubbles */
 function bubbleAnchor(who) {
   if (who === 'forest') { const f = W.props.forest; return { x: f.x, y: f.y - 4 * PROP_SCALE, d: 1 }; }
+  if (who === 'poseidon') { const p = W.animals.poseidon; return { x: p.x + (p.dir || 1) * 4, y: GROUND + 3 - 112 * POSEIDON_K, d: p.dir || 1 }; }
+  if (who === 'ranger') { const r = W.animals.ranger; return { x: r.x + (r.dir || 1) * 1, y: r.y - 40 * RANGER_K, d: r.dir || 1 }; }
   const r = W.wilson.rig; return { x: r.head.x, y: r.head.y - 4 * WILSON_SCALE, d: r.front ? 1 : r.d };
 }
 const GRAWLIX = '#@$%&!*?';
@@ -169,16 +171,38 @@ function drawBubbles(ctx, C, t, skin) {
           ctx.restore();
         }
       }
+      else if (b.icon === 'drumstick') {
+        // a roast leg on the bone, steaming
+        shape(ctx, '#b8662a', c => blob(c, [[-3.4, -0.6], [-2.4, -2.8], [0.4, -2.6], [1.6, -0.6], [0.2, 1.4], [-2.6, 1.2]]));
+        ell(ctx, -1.8, -1.6, 1.2, 0.45, 'rgba(255,230,170,0.6)', -0.4);
+        line(ctx, 1.2, -0.4, 3.4, 1.6, 0.9, '#f3ead6'); ell(ctx, 3.6, 1.4, 0.7, 0.55, '#f3ead6'); ell(ctx, 3.3, 2.1, 0.6, 0.5, '#f3ead6');
+        for (let i = 0; i < 3; i++) { const f = (t * 0.8 + i / 3) % 1; ctx.globalAlpha = 0.6 * (1 - f); curve(ctx, 0.3, '#ffffff', c => { c.moveTo(-2 + i * 1.4, -3 - f * 2); c.quadraticCurveTo(-1.4 + i * 1.4, -3.6 - f * 2, -2 + i * 1.4, -4.2 - f * 2); }); ctx.globalAlpha = 1; }
+      }
+      else if (b.icon === 'boat') {
+        // a little yellow dinghy riding the waves, off towards home
+        const r = Math.sin(t * 2) * 0.12;
+        ctx.save(); ctx.rotate(r);
+        shape(ctx, '#f2c62a', c => blob(c, [[-4, 0.6], [-4.4, -1.4], [0, -1.2], [4.4, -1.6], [4, 0.6]]));
+        ctx.fillStyle = '#e2582a'; ctx.fillRect(-4, -0.6, 8, 0.5);
+        line(ctx, 0.6, -1.2, 0.6, -5.6, 0.35, '#6b4a2a');
+        shape(ctx, '#fbf6ea', c => { c.moveTo(0.9, -5.4); c.lineTo(3.6, -1.8); c.lineTo(0.9, -1.8); c.closePath(); });
+        ctx.restore();
+        curve(ctx, 0.5, '#3f8fd8', c => { for (let i = 0; i < 3; i++) { c.moveTo(-5 + i * 3.4, 1.6); c.quadraticCurveTo(-3.3 + i * 3.4, 0.6, -1.6 + i * 3.4, 1.6); } });
+      }
       else if (b.icon === 'x') { line(ctx, -2.5, -2.5, 2.5, 2.5, 1.4, C.grawlix); line(ctx, -2.5, 2.5, 2.5, -2.5, 1.4, C.grawlix); }
       else text(ctx, b.icon || '?', 0, 0.5, 8, C.ink, skin.font);
     } else {
       // speech bubble: grawlix or text
-      shape(ctx, C.ink, c => { c.moveTo(-d * 4, 3.5); c.lineTo(-d * 8, 9); c.lineTo(-d * 1, 3.5); });
-      ell(ctx, 0, 0, 11.5, 5.8, C.ink); ell(ctx, 0, 0, 10.8, 5.1, C.bubble);
-      shape(ctx, C.bubble, c => { c.moveTo(-d * 3.6, 3.2); c.lineTo(-d * 7, 7.6); c.lineTo(-d * 1.6, 3.2); });
       let txt = b.text || '...';
       if (b.kind === 'grawlix') { const n = Math.floor(b.t * 5); txt = ''; for (let i = 0; i < 4; i++) txt += GRAWLIX[(n * 3 + i * 5) % GRAWLIX.length]; }
-      text(ctx, txt, 0, 0.4, 6.5, b.kind === 'grawlix' ? C.grawlix : C.ink, skin.font);
+      // a longer line gets a wider bubble, in smaller letters
+      const fs = txt.length > 8 ? 5.2 : 6.5;
+      ctx.font = `bold ${fs}px ${skin.font}`; const rx = Math.max(11.5, ctx.measureText(txt).width / 2 / 0.86 + 2.5);
+      shape(ctx, C.ink, c => { c.moveTo(-d * 4, 3.5); c.lineTo(-d * 8, 9); c.lineTo(-d * 1, 3.5); });
+      const ox = d * (rx - 11.5);   // grows away from his head
+      ell(ctx, ox, 0, rx, 5.8, C.ink); ell(ctx, ox, 0, rx - 0.7, 5.1, C.bubble);
+      shape(ctx, C.bubble, c => { c.moveTo(-d * 3.6, 3.2); c.lineTo(-d * 7, 7.6); c.lineTo(-d * 1.6, 3.2); });
+      text(ctx, txt, ox, 0.4, fs, b.kind === 'grawlix' ? C.grawlix : C.ink, skin.font);
     }
     ctx.restore();
   }
@@ -208,6 +232,19 @@ function fx(kind, at) {
     for (let i = 0; i < 10; i++) { const a = i / 10 * TAU; P.push({ k: 'puff', x: at.x + Math.cos(a) * 6, y: at.y + Math.sin(a) * 4, vx: Math.cos(a) * 26, vy: Math.sin(a) * 18, g: 0, life: 0.5, max: 0.5 }); }
     P.push({ k: 'flash', x: at.x, y: at.y, life: 0.2, max: 0.2 });
   } else if (kind === 'sparkle') {
+    // a magic little twinkle: stars drifting out and fading
+    for (let i = 0; i < 8; i++) { const a = i / 8 * TAU + rnd() * 0.4; P.push({ k: 'star', x: at.x + Math.cos(a) * 3, y: at.y + Math.sin(a) * 5, vx: Math.cos(a) * 12, vy: Math.sin(a) * 12 - 4, g: 0, life: 0.9, max: 0.9 }); }
+  } else if (kind === 'smoke') {
+    P.push({ k: 'smoke', x: at.x, y: at.y, vx: 1.5, vy: -7, g: 0, life: 2.2, max: 2.2 });
+  } else if (kind === 'fling') {
+    // a shovel- or bucketful thrown: a clump of water (or sand) flying, in a spray of drops
+    const wet = at.what !== 'sand', n = wet ? 7 : 6;
+    for (let i = 0; i < n; i++) P.push({ k: wet ? 'drop' : 'clump', x: at.x + (rnd() - 0.5) * 2, y: at.y + (rnd() - 0.5) * 2, vx: at.vx * (0.8 + rnd() * 0.4), vy: at.vy * (0.85 + rnd() * 0.3), g: G * 0.55, life: 2.5, max: 2.5, floor: at.floor ?? GROUND, big: i === 0 });
+  } else if (kind === 'exhale') {
+    P.push({ k: 'smoke', x: at.x, y: at.y, vx: (at.vx || 0) * (0.7 + rnd() * 0.6), vy: -3 - rnd() * 4, g: 0, life: 1.8, max: 1.8, big: 1 });
+  } else if (kind === 'ring') {
+    P.push({ k: 'ring', x: at.x, y: at.y, vx: 1.5, vy: -6, g: 0, life: 2.4, max: 2.4 });
+  } else if (kind === 'sparkle') {
     P.push({ k: 'sparkle', x: at.x, y: at.y, vx: 0, vy: 0, g: 0, life: 0.7, max: 0.7 });
   }
 }
@@ -215,9 +252,15 @@ function updateParts(dt) {
   const P = W.parts;
   for (let i = P.length - 1; i >= 0; i--) {
     const p = P[i]; p.life -= dt;
+    if ((p.k === 'drop' || p.k === 'clump') && p.vy > 0 && p.y > p.floor) {
+      P.splice(i, 1);
+      if (p.big) { if (p.k === 'drop') fx('splash', { x: p.x, y: p.floor }); else fx('dust', { x: p.x, y: p.floor }); }
+      continue;
+    }
     if (p.life <= 0 || ((p.k === 'sand' || p.k === 'rain') && p.y > GROUND) || ((p.k === 'pour' || p.k === 'burst') && p.y > p.floor)) { P.splice(i, 1); continue; }
     if (p.vx !== undefined) { p.vy += (p.g || 0) * dt; p.x += p.vx * dt; p.y += p.vy * dt; }
     if (p.k === 'feather') p.x += Math.sin(W.t * 4 + p.ph) * 0.3;
+    if (p.drag) { const f = Math.max(0, 1 - p.drag * dt); p.vx *= f; p.vy *= f; }
   }
 }
 function drawParts(ctx, C, skin) {
@@ -234,7 +277,24 @@ function drawParts(ctx, C, skin) {
     else if (p.k === 'burst') line(ctx, p.x + 0.3, p.y - 4.5, p.x, p.y, 0.5, W.time === 'night' ? '#8fb0e0' : '#9ccaf2');
     else if (p.k === 'tear') ell(ctx, p.x, p.y, 0.55, 0.75, '#7fc4f5');
     else if (p.k === 'spray') ell(ctx, p.x, p.y, 0.7, 0.7, C.foam);
+    else if (p.k === 'drop') { ell(ctx, p.x, p.y, p.big ? 1.6 : 0.7, p.big ? 1.2 : 0.7, W.time === 'night' ? '#6f8fc4' : '#9fd3f2'); if (p.big) ell(ctx, p.x - 0.4, p.y - 0.4, 0.5, 0.35, 'rgba(255,255,255,0.7)'); }
+    else if (p.k === 'clump') ell(ctx, p.x, p.y, p.big ? 2 : 1, p.big ? 1.5 : 0.8, p.big ? C.sand || C.sandDark : C.sandDark);
+    else if (p.k === 'smoke') { const b = p.big ? 1.6 : 1; ctx.globalAlpha = (p.big ? 0.5 : 0.35) * k; ell(ctx, p.x, p.y, (1 + (1 - k) * 2.5) * b, (0.8 + (1 - k) * 2) * b, '#d9d9d9'); ctx.globalAlpha = 1; }
+    else if (p.k === 'ring') {
+      const r = 1.2 + (1 - k) * 2.8; ctx.globalAlpha = Math.min(1, 1.4 * k); ctx.beginPath(); ctx.ellipse(p.x, p.y, r, r * 0.55, 0, 0, TAU);
+      ctx.strokeStyle = 'rgba(70,70,80,0.35)'; ctx.lineWidth = 1.1; ctx.stroke(); ctx.strokeStyle = '#f4f4f4'; ctx.lineWidth = 0.6; ctx.stroke(); ctx.globalAlpha = 1;
+    }
     else if (p.k === 'puff') ell(ctx, p.x, p.y, 2.2 * (1.3 - k), 1.8 * (1.3 - k), C.bubble);
+    else if (p.k === 'spark') { ctx.globalAlpha = clamp(k * 1.5, 0, 1) * (0.7 + 0.3 * Math.sin(W.t * 40 + p.x)); ell(ctx, p.x, p.y, 1.2, 1.2, p.col); ell(ctx, p.x, p.y, 0.5, 0.5, '#ffffff'); ctx.globalAlpha = 1; }
+    else if (p.k === 'chip') { ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot + p.life * 12); ctx.fillStyle = W.time === 'night' ? '#9a8058' : '#e8c890'; ctx.fillRect(-0.7, -0.35, 1.4, 0.7); ctx.restore(); }
+    else if (p.k === 'signal') {
+      // a big round puff of smoke, rising and spreading, darker at its heart
+      const age = 1 - k, r = 4.5 + age * 10;
+      ctx.globalAlpha = 0.75 * Math.min(1, k * 2);
+      for (let i = 0; i < 5; i++) { const a = i / 5 * TAU + age; ell(ctx, p.x + Math.cos(a) * r * 0.45, p.y + Math.sin(a) * r * 0.3, r * 0.6, r * 0.5, i % 2 ? '#8d9096' : '#a3a6ab'); }
+      ell(ctx, p.x, p.y, r * 0.7, r * 0.55, '#6f7278'); ell(ctx, p.x - r * 0.25, p.y - r * 0.25, r * 0.3, r * 0.2, 'rgba(255,255,255,0.25)');
+      ctx.globalAlpha = 1;
+    }
     else if (p.k === 'sparkle') star(ctx, p.x, p.y, 1.6 * Math.sin(k * Math.PI), C.glint);
     else if (p.k === 'z') text(ctx, 'z', p.x, p.y, (4 + (1 - k) * 4) * K, W.time === 'night' ? C.bubble : C.ink, skin.font);
     ctx.globalAlpha = 1;

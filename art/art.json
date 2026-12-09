@@ -6,22 +6,22 @@
     "day": {
       "source": "source/day.jpg",
       "_horizon": "first sea row",
-      "horizon": 443,
+      "horizon": 1005,
       "_island": "cx, cy: the point that maps to world (160, 134.5), the middle of the walking line. rx: half the sand width at that row, which maps to 73 world units.",
-      "island": { "cx": 1018, "cy": 705, "rx": 440 },
+      "island": { "cx": 2252, "cy": 1356, "rx": 665 },
       "_palm": "box: the part of the palm that sways (bottom edge cuts the trunk just above the sand). seed: a point on the trunk inside the box.",
-      "palm": { "box": [780, 60, 1330, 598], "seed": [1078, 585] },
+      "palm": { "box": [1915, 430, 2715, 1195], "seed": [2368, 1185] },
       "_coconut": "the coconut that falls: one from the cluster, as an oval",
-      "coconut": { "cx": 1067, "cy": 313, "rx": 15, "ry": 21 }
+      "coconut": { "cx": 2297, "cy": 850, "rx": 22, "ry": 25 }
     },
     "night": {
       "source": "source/night.jpg",
-      "horizon": 453,
+      "horizon": 495,
       "_moonX": "x of the moon, so the engine's moon-path glints line up with it",
-      "moonX": 358,
-      "island": { "cx": 1028, "cy": 705, "rx": 430 },
-      "palm": { "box": [775, 35, 1340, 598], "seed": [1088, 585] },
-      "coconut": { "cx": 1076, "cy": 324, "rx": 14, "ry": 17 }
+      "moonX": 553,
+      "island": { "cx": 1135, "cy": 688, "rx": 305 },
+      "palm": { "box": [965, 220, 1345, 622], "seed": [1176, 615] },
+      "coconut": { "cx": 1176, "cy": 413, "rx": 11, "ry": 12 }
     }
   },
   "_character": "Wilson as cut-out puppet parts from Marco's walking castaway (a transparent PNG). poly: outline of the part in source pixels; anchors: joints in source pixels. tint: [x0, y0, x1, y1, r, g, b] multiplies the near-white cloth in that box (the shirt turns faded office blue, the shorts khaki). The captain's hat is cut from the picture too and recoloured navy.",

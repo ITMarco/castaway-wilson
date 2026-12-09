@@ -2,54 +2,180 @@
 /* Castaway Wilson - Wilson: poses, rig and drawing */
 /* ------------------------------------------------------- Wilson: poses */
 const BASE = { hip: 10, lean: 0, legL: 0, legR: 0, armL: 0.12, armR: -0.08, head: 0, dx: 0, lift: 0, eyes: 'open', mouth: 'flat' };
-const SIT = { hip: 3, legL: 1.5, legR: 1.42 };
+const SIT = { hip: 3, legL: 1.62, legR: 1.55, kneeL: 0.42, kneeR: 0.3 };
+// A stride: phase f, the leg forward by `reach` at contact; the swinging leg's knee bends most as
+// it passes under him, the standing leg stays nearly straight. Arms swing against the legs.
+function stride(f, reach, knee, armSwing, armBase = 0) {
+  const s = Math.sin(f), c = Math.cos(f);
+  return {
+    legL: s * reach, legR: -s * reach,
+    kneeL: 0.08 + knee * Math.pow(Math.max(0, c), 1.6), kneeR: 0.08 + knee * Math.pow(Math.max(0, -c), 1.6),
+    armL: armBase - s * armSwing, armR: armBase + s * armSwing,
+    bendL: 0.18 + 0.35 * Math.max(0, -s), bendR: 0.18 + 0.35 * Math.max(0, s)
+  };
+}
+const SMOKE_T = 3.4;   // seconds per drag on the cigarette (see smoke and updateCig)
+const EAT_BITE = 0.9;   // seconds per mouthful (see eat and updateWilson)
+const SHOVEL_T = 1.2, BAIL_T = 1.5;   // seconds per shovelful / bucketful
 const ANIMS = {
   idle: t => ({ armL: 0.14 + 0.04 * Math.sin(t * 2.1), armR: -0.1 + 0.04 * Math.sin(t * 2.1 + 1) }),
-  walk: (t, g) => { const s = Math.sin(g.walkPhase); return { legL: s * 0.55, legR: -s * 0.55, armL: -s * 0.45, armR: s * 0.45, lift: Math.abs(Math.cos(g.walkPhase)) * 0.9, lean: 0.07 }; },
-  run: (t, g) => { const s = Math.sin(g.walkPhase); return { legL: s * 0.85, legR: -s * 0.85, armL: 0.6 - s * 0.9, armR: 0.6 + s * 0.9, lift: Math.abs(Math.cos(g.walkPhase)) * 2, lean: 0.3, mouth: 'smile' }; },
-  panic: (t, g) => { const s = Math.sin(g.walkPhase); return { legL: s * 0.9, legR: -s * 0.9, armL: 2.6 + 0.4 * Math.sin(t * 25), armR: 2.4 - 0.4 * Math.sin(t * 25), lift: Math.abs(Math.cos(g.walkPhase)) * 2.2, lean: 0.12, eyes: 'closed', mouth: 'o', head: 0.2 * Math.sin(t * 18) }; },
+  walk: (t, g) => Object.assign(stride(g.walkPhase, 0.5, 0.95, 0.4), { lean: 0.06 + 0.02 * Math.cos(2 * g.walkPhase), head: 0.03 * Math.sin(2 * g.walkPhase) }),
+  run: (t, g) => Object.assign(stride(g.walkPhase, 0.75, 1.7, 0.8, 0.5), { bendL: 0.85, bendR: 0.85, lift: Math.abs(Math.cos(g.walkPhase)) * 1.4, lean: 0.25, mouth: 'smile' }),
+  panic: (t, g) => Object.assign(stride(g.walkPhase, 0.8, 1.6, 0), { armL: 3.1 + 0.3 * Math.sin(t * 25), armR: 3.0 - 0.3 * Math.sin(t * 25), bendL: 0.25, bendR: 0.25, lift: Math.abs(Math.cos(g.walkPhase)) * 1.6, lean: 0.12, eyes: 'closed', mouth: 'o', head: 0.2 * Math.sin(t * 18) }),
   sleep: t => Object.assign({}, SIT, { lean: -0.28, armL: 0.35, armR: 0.45, head: -0.4 + 0.05 * Math.sin(t * 1.4), eyes: 'closed', mouth: 'o' }),
   wake: t => Object.assign({}, SIT, { lean: -0.2, armL: 0.35, armR: 0.45, head: 0.05, eyes: t < 0.25 ? 'closed' : 'open' }),
   standUp: t => { const k = ease(clamp(t / 0.5, 0, 1)); return { hip: lerp(3, 10, k), legL: lerp(1.5, 0, k), legR: lerp(1.42, 0, k), lean: lerp(0.5, 0, k), armL: 0.6, armR: 0.6 }; },
   sitDown: t => { const k = ease(clamp(t / 0.5, 0, 1)); return { hip: lerp(10, 3, k), legL: lerp(0, 1.5, k), legR: lerp(0, 1.42, k), lean: lerp(0.3, -0.28, k), armL: 0.4, armR: 0.5, head: lerp(0, -0.4, k), eyes: k > 0.8 ? 'closed' : 'open' }; },
   lookUp: () => ({ head: 0.65, armL: 0.08, armR: -0.04, lean: -0.06 }),
   shake: t => { const j = Math.sin(t * 38); return { armL: 1.45 + 0.12 * j, armR: 1.38 + 0.12 * j, lean: 0.16, dx: 0.7 * j, head: 0.35, eyes: 'wide', mouth: 'o' }; },
-  kick: t => t < 0.16 ? { legR: -0.7, armL: 0.5, armR: -0.5, lean: -0.05 } : { legR: 1.15, armL: -0.7, armR: 0.8, lean: -0.12, mouth: 'o' },
-  hop: t => ({ lift: Math.abs(Math.sin(t * 9)) * 3.2, legR: 1.25, legL: -0.08, armL: 0.95, armR: 1.05, lean: 0.65, eyes: 'closed', mouth: 'o', dx: Math.sin(t * 3.2) * 4 }),
+  kick: t => t < 0.16 ? { legR: -0.5, kneeR: 1.2, armL: 0.5, armR: -0.5, lean: -0.05 } : { legR: 1.15, kneeR: 0.05, armL: -0.7, armR: 0.8, lean: -0.12, mouth: 'o' },
+  hop: t => ({ lift: Math.abs(Math.sin(t * 9)) * 3.2, legR: 1.0, kneeR: 1.3, legL: -0.08, kneeL: 0.15, armL: 0.95, armR: 1.05, lean: 0.65, eyes: 'closed', mouth: 'o', dx: Math.sin(t * 3.2) * 4 }),
   sigh: () => ({ lean: 0.25, head: -0.3, armL: 0.05, armR: 0, mouth: 'o' }),
   dazed: t => ({ lean: 0.14 * Math.sin(t * 3.4), dx: 1.6 * Math.sin(t * 3.4), head: 0.15 * Math.sin(t * 3.4 + 1), armL: 0.45 + 0.1 * Math.sin(t * 3), armR: -0.35, eyes: 'dazed', mouth: 'o' }),
-  pickUp: t => { const k = Math.sin(clamp(t / 0.5, 0, 1) * Math.PI); return { lean: 1.1 * k, hip: 10 - 3 * k, legL: 0.35 * k, legR: -0.2 * k, armR: 0.15 * k + 0.05, armL: 0.3 * k }; },
-  cheer: t => ({ armL: 2.85, armR: 2.95, lift: Math.abs(Math.sin(t * 7)) * 2.2, head: 0.3, mouth: 'smile' }),
-  windUp: t => { const k = ease(clamp(t / 0.4, 0, 1)); return { armL: lerp(0.2, 3.0, k), armR: lerp(0.2, 3.05, k), lean: -0.18 * k, lift: (0.8 + 0.3 * Math.sin(t * 5)) * k, head: 0.15, mouth: 'smile' }; },
-  slam: () => ({ armL: 1.15, armR: 1.2, lean: 0.55, hip: 8, eyes: 'wide', mouth: 'o' }),
+  pickUp: t => { const k = Math.sin(clamp(t / 0.5, 0, 1) * Math.PI); return { lean: 1.0 * k, hip: 10 - 3 * k, legL: 0.6 * k, legR: 0.1 * k, kneeL: 0.9 * k, kneeR: 0.6 * k, armR: 0.15 * k + 0.05, armL: 0.3 * k }; },
+  cheer: t => ({ armL: 3.15, armR: 3.3, bendL: 0.15, bendR: 0.15, lift: Math.abs(Math.sin(t * 7)) * 2.2, head: 0.3, mouth: 'smile' }),
+  windUp: t => { const k = ease(clamp(t / 0.4, 0, 1)); return { armL: lerp(0.2, 3.3, k), armR: lerp(0.2, 3.4, k), lean: -0.18 * k, lift: (0.8 + 0.3 * Math.sin(t * 5)) * k, head: 0.15, mouth: 'smile' }; },
+  slam: () => ({ armL: 1.15, armR: 1.2, lean: 0.55, hip: 8, legL: 0.3, kneeL: 0.5, kneeR: 0.3, eyes: 'wide', mouth: 'o' }),
   ouch: t => { const j = Math.sin(t * 30); return { armL: 0.9 + 0.5 * j, armR: 0.9 - 0.5 * j, lift: Math.abs(Math.sin(t * 8)) * 1.5, eyes: 'closed', mouth: 'o', lean: 0.05 }; },
   rubNose: t => ({ armR: 2.2 + 0.15 * Math.sin(t * 14), armL: 0.2, lean: 0.05, head: -0.1, eyes: 'closed', mouth: 'flat' }),
-  startle: t => ({ lift: t < 0.2 ? t * 15 : 3 * Math.max(0, 1 - (t - 0.2) * 3), armL: 1.9, armR: 2.0, lean: -0.25, eyes: 'wide', mouth: 'o', head: 0.25 }),
-  peek: t => ({ lean: 0.75, hip: 8.5, head: -0.25, armL: 0.5, armR: 0.4, eyes: 'open' }),
-  dig: t => { const s = Math.sin(t * 13); return { hip: 6.5, legL: 0.55, legR: -0.45, lean: 1.0, armL: 0.5 + 0.55 * s, armR: 0.5 - 0.55 * s, head: -0.2, mouth: 'smile' }; },
+  startle: t => ({ lift: t < 0.2 ? t * 15 : 3 * Math.max(0, 1 - (t - 0.2) * 3), armL: 1.9, armR: 2.0, bendL: 0.7, bendR: 0.7, lean: -0.25, eyes: 'wide', mouth: 'o', head: 0.25 }),
+  peek: t => ({ lean: 0.75, hip: 8.5, legL: 0.35, legR: 0.1, kneeL: 0.5, kneeR: 0.35, head: -0.25, armL: 0.5, armR: 0.4, eyes: 'open' }),
+  // digging like a dog: on hands and knees, scooping sand back between his legs
+  dig: t => { const s = Math.sin(t * 13); return { plant: false, hip: 4.4, legL: 0.12, legR: 0.02, kneeL: 1.7, kneeR: 1.62, lean: 1.3, armL: 0.35 + 0.55 * s, armR: 0.35 - 0.55 * s, bendL: 0.25, bendR: 0.25, head: 0.8, mouth: 'smile' }; },
+  // digging with a shovel (it turns up from nowhere): push it in, lever, toss the sand over his shoulder
+  shovel: t => { const c = (t % SHOVEL_T) / SHOVEL_T, k = c < 0.45 ? ease(c / 0.45) : 1 - ease((c - 0.45) / 0.55);
+    return { gear: 'shovel', lean: lerp(0.12, 0.55, k), hip: lerp(10, 8.8, k), legL: 0.35, legR: -0.1, kneeL: lerp(0.15, 0.55, k), kneeR: 0.15,
+      armL: lerp(1.75, 0.95, k), bendL: lerp(0.45, 0.6, k), armR: lerp(1.35, 0.55, k), bendR: lerp(0.35, 0.15, k), head: lerp(0.15, -0.2, k), mouth: k > 0.5 ? 'flat' : 'smile' }; },
+  // bailing with a bucket (from nowhere): scoop low, swing it up and forward, fling, back down
+  bail: t => { const c = (t % BAIL_T) / BAIL_T, k = c < 0.35 ? ease(c / 0.35) : c < 0.6 ? 1 - ease((c - 0.35) / 0.25) * 1.4 : -0.4 + ease((c - 0.6) / 0.4) * 0.4;
+    // k: 1 bucket down in the sea, 0 hanging, -0.4 thrown up and out
+    return { gear: 'bucket', lean: 0.1 + 0.7 * Math.max(0, k) - 0.12 * Math.max(0, -k), hip: 10 - 1.2 * Math.max(0, k), legL: 0.35, legR: -0.15, kneeL: 0.15 + 0.4 * Math.max(0, k), kneeR: 0.15,
+      armL: 0.45 + 0.1 * Math.max(0, k) + 4.2 * Math.max(0, -k), armR: 0.4 + 0.1 * Math.max(0, k) + 4.2 * Math.max(0, -k), bendL: 0.1, bendR: 0.1,
+      head: -0.15 * Math.max(0, k) + 0.4 * Math.max(0, -k), mouth: k < 0 ? 'o' : 'flat', eyes: k > 0.8 ? 'closed' : 'open' }; },
+  // scanning the sea through binoculars (also from nowhere), slowly sweeping the horizon
+  binoculars: t => ({ gear: 'binoculars', reachL: 'eye', reachR: 'eye', armL: 2, armR: 2, bendL: 0.5, bendR: 0.5, head: 0.08 * Math.sin(t * 0.7), lean: -0.04 + 0.03 * Math.sin(t * 0.7), dx: 0.4 * Math.sin(t * 0.35) }),
+  peerEmpty: t => ({ reachL: 'eye', reachR: 'eye', armL: 2, armR: 2, bendL: 0.5, bendR: 0.5, head: 0.08 * Math.sin(t * 0.7), lean: -0.04 + 0.03 * Math.sin(t * 0.7), dx: 0.4 * Math.sin(t * 0.35) }),
   stare: t => ({ eyes: (t > 1.1 && t < 1.24) ? 'closed' : 'open', armL: 0.12, armR: 0.12 }),
   shrug: t => { const k = Math.sin(clamp(t / 1.2, 0, 1) * Math.PI); return { armL: 0.12 + 1.0 * k, armR: 0.12 + 1.0 * k, lift: 0.6 * k, head: 0.12 * k }; },
   nod: t => ({ head: -0.25 * Math.abs(Math.sin(t * 5)), armL: 0.12, armR: 0.1, mouth: 'flat' }),
   // sitting and sobbing (tears come from world.js), and sitting happily rocking
   cry: t => Object.assign({}, SIT, { lean: 0.22 + 0.05 * Math.sin(t * 9), armL: 1.6, armR: 1.7 + 0.08 * Math.sin(t * 9), head: -0.35 + 0.06 * Math.sin(t * 9), eyes: 'closed', mouth: 'o' }),
-  happy: t => Object.assign({}, SIT, { lean: -0.1 + 0.08 * Math.sin(t * 2.4), armL: 0.5, armR: 0.6, head: 0.15 + 0.05 * Math.sin(t * 2.4), mouth: 'smile' })
+  happy: t => Object.assign({}, SIT, { lean: -0.1 + 0.08 * Math.sin(t * 2.4), armL: 0.5, armR: 0.6, head: 0.15 + 0.05 * Math.sin(t * 2.4), mouth: 'smile' }),
+  // everyday life
+  wave: t => ({ armR: 3.2 + 0.25 * Math.sin(t * 12), bendR: 0.22 + 0.08 * Math.sin(t * 12 + 1), wristR: 0.75 * Math.sin(t * 12 - 0.9), armL: 0.15, lift: Math.abs(Math.sin(t * 6)) * 1.2, head: 0.2, mouth: 'smile' }),
+  cast: t => t < 0.35 ? { armL: 3.3, armR: 3.4, lean: -0.15, mouth: 'flat' } : { armL: 1.0, armR: 1.15, lean: 0.18, mouth: 'smile' },
+  fish: t => ({ armL: 0.95, armR: 1.05 + 0.03 * Math.sin(t * 2), lean: -0.04, head: 0.05 }),
+  reel: t => { const j = Math.sin(t * 22); return { armL: 1.3 + 0.25 * j, armR: 1.5 - 0.25 * j, lean: -0.3, dx: -0.8 * j, eyes: 'wide', mouth: 'o' }; },
+  read: t => Object.assign({}, SIT, { lean: 0.12, armL: 1.05, armR: 1.15, head: -0.35 + 0.03 * Math.sin(t * 0.9), eyes: (t % 6 > 5.85) ? 'closed' : 'open' }),
+  // a bite every EAT_BITE seconds: the food up to his open mouth, a chomp, then chewing with it lowered
+  eat: t => { const c = (t % EAT_BITE) / EAT_BITE, up = c < 0.3 ? ease(c / 0.3) : c < 0.5 ? 1 : 1 - ease((c - 0.5) / 0.5) * 0.75;
+    return Object.assign({}, SIT, { lean: 0.08, armL: 0.5, armR: 1.1, reachR: 'mouth', awayR: 1 - up, head: 0.1 - 0.08 * up, mouth: c > 0.18 && c < 0.42 ? 'o' : c >= 0.5 ? (Math.sin(t * 16) > 0 ? 'flat' : 'smile') : 'flat', eyes: c > 0.3 && c < 0.5 ? 'closed' : 'open' }); },
+  sitIdle: t => Object.assign({}, SIT, { lean: -0.1, armL: 0.35, armR: 0.45, head: 0.05 * Math.sin(t * 0.7) }),
+  stretch: t => { const k = Math.sin(clamp(t / 1.6, 0, 1) * Math.PI); return { armL: 0.2 + 2.95 * k, armR: 0.2 + 3.05 * k, lean: -0.2 * k, lift: 0.8 * k, eyes: k > 0.5 ? 'closed' : 'open', mouth: 'o' }; },
+  jumpingJack: t => { const k = Math.abs(Math.sin(t * 6)); return { armL: 0.2 + 2.85 * k, armR: 0.2 + 2.95 * k, legL: -0.35 * k, legR: 0.35 * k, kneeL: 0.3 * (1 - k), kneeR: 0.3 * (1 - k), lift: 2.2 * k, mouth: 'o' }; },
+  // the feast
+  growl: t => ({ armL: 1.05, armR: 1.15, lean: 0.25, hip: 9.5, kneeL: 0.25, kneeR: 0.2, bendL: 0.6, bendR: 0.6, head: -0.2, eyes: 'closed', mouth: 'o', dx: 0.25 * Math.sin(t * 40) }),
+  growlSit: t => Object.assign({}, SIT, { armL: 1.05, armR: 1.15, lean: 0.2, head: -0.3, eyes: 'closed', mouth: 'o', dx: 0.25 * Math.sin(t * 40) }),
+  sneak: (t, g) => Object.assign(stride(g.walkPhase, 0.45, 1.1, 0), { kneeL: 0.5 + 0.6 * Math.max(0, Math.cos(g.walkPhase)), kneeR: 0.5 + 0.6 * Math.max(0, -Math.cos(g.walkPhase)), lean: 0.5, armL: 1.25, armR: 1.4 + 0.1 * Math.sin(g.walkPhase), bendL: 0.5, bendR: 0.5, head: -0.15, mouth: 'flat' }),
+  pounce: t => { const k = Math.sin(clamp(t / 0.6, 0, 1) * Math.PI); return { lift: 4 * k, lean: 0.9 * k, armL: 1.5 + 0.7 * k, armR: 1.6 + 0.7 * k, legL: -0.6 * k, legR: 0.8 * k, eyes: 'wide', mouth: 'o' }; },
+  cutlery: t => { const k = ease(clamp(t / 0.6, 0, 1)); return { armL: lerp(0.2, 1.75, k), armR: lerp(0.2, 1.5, k) + 0.04 * Math.sin(t * 3), lean: 0.05, head: 0.1, mouth: 'smile' }; },
+  cutlerySit: t => { const k = ease(clamp(t / 2.5, 0, 1)); return Object.assign({}, SIT, { lean: -0.2, armL: lerp(0.35, 1.75, k), armR: lerp(0.45, 1.5, k), head: 0.1 * k, eyes: 'open', mouth: k > 0.9 ? 'smile' : 'flat' }); },
+  lounge: t => Object.assign({}, SIT, { lean: -0.35, armL: 0.25, armR: 0.5, head: -0.05 + 0.04 * Math.sin(t * 0.8), mouth: 'smile', eyes: (t % 5 > 4.8) ? 'closed' : 'open' }),
+  waddle: (t, g) => { const s = Math.sin(g.walkPhase); return Object.assign(stride(g.walkPhase, 0.32, 0.6, 0.15, 0.5), { lean: -0.14 + s * 0.08, dx: s * 0.9, head: 0.1 }); },
+  wiggle: t => Object.assign({}, SIT, { dx: Math.sin(t * 9) * 0.9, lean: 0.12 * Math.sin(t * 9), armL: 0.7, armR: 0.7, mouth: 'flat' }),
+  triumph: t => Object.assign({}, SIT, { bendR: 0.1, armR: 3.25 + 0.06 * Math.sin(t * 4), armL: 0.5, lean: -0.1, head: 0.25, mouth: 'smile' }),
+  // blowing up the dinghy through its tube: cheeks puffed out, then a gasp for breath
+  // the flare gun (out of nowhere): held up at the sky, then the kick as it fires
+  aim: t => { const k = ease(clamp(t / 0.5, 0, 1)); return { gear: 'flaregun', armR: lerp(0.3, 2.45, k), bendR: 0.08, armL: 0.25 + 0.15 * k, lean: -0.12 * k, head: 0.45 * k, eyes: 'open', mouth: 'flat' }; },
+  fire: t => { const kick = Math.max(0, 1 - t / 0.25); return { gear: 'flaregun', armR: 2.45 + 0.45 * kick, bendR: 0.08 + 0.3 * kick, armL: 0.4, lean: -0.12 - 0.12 * kick, dx: -0.8 * kick, head: 0.55, eyes: t < 0.3 ? 'closed' : 'wide', mouth: 'o' }; },
+  // the phone: looking at it held up in front of him; tapping away at it; holding it high for a signal
+  phone: t => ({ armR: 1.15, bendR: 1.35, armL: 0.9, bendL: 1.2, head: -0.22 + 0.02 * Math.sin(t * 1.7), lean: 0.04, mouth: 'flat' }),
+  tap: t => ({ armR: 1.15, bendR: 1.35, armL: 1.05 + 0.08 * Math.sin(t * 26), bendL: 1.25, head: -0.25, lean: 0.06, mouth: (t % 0.8) < 0.4 ? 'flat' : 'o' }),
+  phoneUp: t => ({ armR: 3.05 + 0.12 * Math.sin(t * 2.3), bendR: 0.1, wristR: 0.2 * Math.sin(t * 3), armL: 0.35, lift: 0.8 + 0.3 * Math.sin(t * 4.6), head: 0.5, lean: -0.08, eyes: 'open', mouth: 'flat' }),
+  sad: t => ({ lean: 0.22 + 0.03 * Math.sin(t * 1.1), head: -0.38 + 0.03 * Math.sin(t * 1.1), armL: 0.04, armR: 0.02, bendL: 0.05, bendR: 0.05, eyes: 'sad', mouth: 'frown' }),
+  sadSit: t => Object.assign({}, SIT, { lean: 0.35 + 0.04 * Math.sin(t * 1.4), armL: 0.7, armR: 0.75, bendL: 0.9, bendR: 0.9, head: -0.45, eyes: 'sad', mouth: 'frown' }),
+  // chopping with an axe (two-handed, swung back over his shoulder and into the trunk)
+  // a level felling swing: wound up behind his back shoulder, round past his chest, into the trunk
+  chop: t => { const s = chopSwing(t), c = (t % CHOP_T) / CHOP_T, two = (a, b, m) => s < 0.5 ? lerp(a, m, s * 2) : lerp(m, b, s * 2 - 1);
+    return { gear: 'axe', armL: two(-1.15, 1.0, 0.2), armR: two(-1.3, 0.9, 0.05), bendL: two(0.2, 0.2, 1.3), bendR: two(0.25, 0.25, 1.4),
+      lean: lerp(-0.14, 0.2, s), dx: lerp(-0.5, 0.35, s), legL: 0.38, legR: -0.28, kneeL: 0.25, kneeR: 0.12, head: lerp(-0.05, 0.08, s),
+      eyes: c > 0.5 && c < 0.72 ? 'closed' : 'open', mouth: c > 0.46 && c < 0.75 ? 'o' : 'flat' }; },
+  // smoke signals: a blanket held low over the fire, then whipped up and away
+  signal: t => { const c = (t % SIGNAL_T) / SIGNAL_T, k = c < 0.55 ? 0 : c < 0.68 ? ease((c - 0.55) / 0.13) : 1 - ease(clamp((c - 0.85) / 0.15, 0, 1));
+    return { gear: 'blanket', armL: lerp(1.75, 2.7, k), armR: lerp(1.8, 2.75, k), bendL: 0.15, bendR: 0.15, lean: lerp(0.3, -0.08, k), head: lerp(-0.1, 0.35, k), mouth: k > 0.5 ? 'o' : 'flat' }; },
+  // a drag on a cigarette: hand up to the mouth, eyes shut, then a long contented breath out
+  smoke: t => { const c = (t % SMOKE_T) / SMOKE_T, up = c < 0.2 ? ease(c / 0.2) : c < 0.42 ? 1 : c < 0.6 ? 1 - ease((c - 0.42) / 0.18) : 0;
+    return { armL: -0.25, bendL: 0.9, armR: 0.75, bendR: 0.55, reachR: 'mouth', awayR: 1 - up, lean: -0.08 + 0.03 * Math.sin(t * 1.3), head: 0.06 + 0.12 * up + (c > 0.55 && c < 0.85 ? 0.12 : 0),
+      mouth: c > 0.2 && c < 0.45 ? 'puff' : c >= 0.55 && c < 0.85 ? 'o' : 'smile', eyes: c > 0.18 && c < 0.85 ? 'closed' : 'open' }; },
+  cough: t => { const j = Math.sin(t * 28), k = Math.abs(Math.sin(t * 6)); return { lean: 0.45 + 0.2 * k, hip: 9.6, kneeL: 0.2, kneeR: 0.15, armL: 1.2, bendL: 1.1, armR: 0.55, bendR: 0.3, head: -0.15 + 0.12 * j, dx: 0.35 * j, eyes: 'closed', mouth: 'o' }; },
+  blow: t => { const s = Math.sin(t * 2.6); return { armL: 1.0, armR: 1.4, reachR: 'mouth', awayR: 0.05, lean: 0.12 - 0.05 * s, head: 0.05, lift: Math.max(0, s) * 0.3, mouth: s > -0.4 ? 'puff' : 'o', eyes: s > -0.4 ? 'closed' : 'wide' }; },
+  // dragging something behind him on a rope: bent forward, one arm straining back
+  tow: (t, g) => Object.assign(stride(g.walkPhase, 0.5, 1.0, 0.3, 0.5), { armR: -1.05 + Math.sin(g.walkPhase) * 0.08, bendR: 0.05, lean: 0.38, head: 0.1, mouth: 'flat' }),
+  pant: t => ({ lean: 0.75, hip: 8.5, legL: 0.45, legR: 0, kneeL: 0.6, kneeR: 0.4, armL: 0.95, armR: 1.05, head: 0.35 + 0.08 * Math.sin(t * 9), lift: 0.3 * Math.abs(Math.sin(t * 9)), mouth: 'o', eyes: (t % 1.4) < 0.7 ? 'closed' : 'open' }),
+  flop: t => Object.assign({}, SIT, { lean: -0.6, armL: 0.05, armR: 0.15, head: -0.25 + 0.08 * Math.sin(t * 7), eyes: 'dazed', mouth: 'o' }),
+  // paddling with a paddle in each hand (where did those come from?), strokes alternating
+  paddle: t => { const s = Math.sin(t * 4.2); return Object.assign({}, SIT, { gear: 'paddles', lean: 0.22 + 0.06 * s, armL: 1.25 + 0.6 * s, armR: 1.25 - 0.6 * s, bendL: 0.35 + 0.2 * Math.max(0, s), bendR: 0.35 + 0.2 * Math.max(0, -s), wristL: -0.4 * s, wristR: 0.4 * s, head: 0.1, mouth: 'smile' }); },
+  eek: t => Object.assign({}, SIT, { bendL: 0.3, bendR: 0.3, armL: 3.0 + 0.2 * Math.sin(t * 25), armR: 3.1 - 0.2 * Math.sin(t * 25), lean: -0.2, head: 0.3, dx: 0.4 * Math.sin(t * 30), eyes: 'wide', mouth: 'o' }),
+  // front crawl, lying flat in the water: arms going over and round, legs kicking behind him
+  swim: t => { const a = t * 4.2, s = Math.sin(t * 9); return { plant: false, afloat: true, hip: 5.2, lean: 1.3 + 0.05 * Math.sin(a), head: 1.05 + 0.15 * Math.max(0, Math.sin(a)), armL: 1.8 - a, armR: 1.8 - a + Math.PI, bendL: 0.3, bendR: 0.3, point: 1.1, legL: -1.4 + 0.22 * s, legR: -1.4 - 0.22 * s, kneeL: 0.2 + 0.15 * s, kneeR: 0.2 - 0.15 * s, mouth: Math.sin(a) > 0 ? 'o' : 'flat', eyes: Math.sin(a) > 0.2 ? 'open' : 'closed' }; }
 };
 
 function setAnim(g, name, hard) {
   if (hard) { g.from = null; g.blend = 1; }
   else if (name !== g.anim && g.pose) { g.from = Object.assign({}, g.pose); g.blend = 0; }
-  g.anim = name; g.at = 0;
+  g.anim = name; g.at = 0; g.biteN = -1;
 }
 
 function updateWilson(dt) {
   const g = W.wilson;
-  g.at += dt; g.blend = Math.min(1, g.blend + dt / 0.16);
+  g.at += dt; g.blend = Math.min(1, g.blend + dt / 0.28);
   const p = Object.assign({}, BASE, (ANIMS[g.anim] || ANIMS.idle)(g.at, g));
   if (g.from && g.blend < 1) {
     const k = ease(g.blend);
     for (const key in p) if (typeof p[key] === 'number' && typeof g.from[key] === 'number') p[key] = lerp(g.from[key], p[key], k);
   }
+  finishPose(g, p, dt, W.t);
   g.pose = p; g.rig = rig(g);
+  // each time the food reaches his mouth a bite comes out of whatever he holds
+  if (g.anim === 'eat') {
+    const n = Math.floor((g.at - EAT_BITE * 0.4) / EAT_BITE);
+    if (n >= 0 && n !== g.biteN) {
+      g.biteN = n;
+      for (const k in W.props) { const q = W.props[k]; if (q.state === 'held' && EDIBLE.includes(q.kind)) q.bites = Math.min(5, (q.bites || 0) + 1); }
+    }
+  } else g.biteN = -1;
+  // reeling in: the float (and whatever bit) comes in towards him through the water
+  const rod = W.props.rod;
+  if (g.anim === 'reel' && rod && rod.cast) {
+    const dx = g.x - rod.cast.x, room = Math.abs(dx) - 12;
+    if (room > 0) { rod.cast.x += Math.sign(dx) * Math.min(room, dt * 14); if (Math.random() < dt * 6) fx('splash', { x: rod.cast.x, y: rod.cast.y }); }
+  }
+}
+const EDIBLE = ['fish', 'bird', 'sandwich'];
+
+// What keeps him from moving like a wooden puppet, on top of any pose:
+//  - he breathes: a slow rise and fall of the chest, the head bobbing a little after it
+//  - his hands trail behind a moving arm and flick through after it stops (wrist follow-through),
+//    and a fast arm bends a little more at the elbow
+//  - a far arm that is almost where the near arm is hides right behind it, so he never shows two
+//    arms side by side on one side of his body
+// st keeps the last arm angles and the wrists' lag between frames.
+function finishPose(st, p, dt, t) {
+  p.lean += 0.012 * Math.sin(t * 1.6);
+  p.head = (p.head || 0) + 0.018 * Math.sin(t * 1.6 - 0.8);
+  for (const [arm, wrist, bend, k] of [['armL', 'wristL', 'bendL', 'lagL'], ['armR', 'wristR', 'bendR', 'lagR']]) {
+    const prev = st['prev' + arm], v = prev == null || dt <= 0 ? 0 : (p[arm] - prev) / dt;
+    st['prev' + arm] = p[arm];
+    const want = clamp(-v * 0.09, -0.7, 0.7);
+    st[k] = (st[k] || 0) + (want - (st[k] || 0)) * Math.min(1, dt * 9);
+    p[wrist] = (p[wrist] || 0) + st[k];
+    if (p[bend] == null) p[bend] = 0.12;
+    p[bend] += Math.min(0.25, Math.abs(st[k]) * 0.4);
+  }
+  if (!p.reachL) {
+    const dA = p.armL - p.armR, w = clamp((Math.abs(dA) - 0.15) / 0.3, 0, 1);
+    p.armL = p.armR + dA * w; p.bendL = lerp(p.bendR, p.bendL, w);
+  }
 }
 
 // Joint positions in world units. All lengths scale with WILSON_SCALE around his feet.
@@ -57,8 +183,11 @@ function updateWilson(dt) {
 function rig(g) {
   if (g.dir) g.face = g.dir;
   const p = g.pose, d = g.dir || g.face || -1, front = false, S = WILSON_SCALE;
-  const fx = g.x + p.dx * S, fy = g.y - p.lift * S;
+  // in the sea he is lower by however far he has waded in, or right under
+  const fx = g.x + p.dx * S, fy = g.y - p.lift * S + (g.depth || 0) + (g.under || 0) * 34;
   const hip = { x: fx, y: fy - p.hip * S };
+  // swimming: lying on the water, his back just above the waterline (deeper when he dives)
+  if (p.afloat && (g.depth || 0) > 3) hip.y = Math.min(hip.y, SEA_Y + 0.9 + (g.under || 0) * 34);
   const lean = front ? 0 : p.lean;
   const up = front ? { x: 0, y: -1 } : { x: d * Math.sin(lean), y: -Math.cos(lean) };
   const fwd = front ? { x: 0, y: 0 } : { x: d * Math.cos(lean), y: Math.sin(lean) };
@@ -75,7 +204,12 @@ function rig(g) {
     armR: limb(armO(1), p.armR, 8, 1),
     nose: front ? { x: head.x, y: head.y + 1 * S } : { x: head.x + d * 4.6 * S, y: head.y + 0.8 * S }
   };
-  if (sheetWilson()) sheetRig(r, p);
+  // his stomach (the art moves it to where the shirt bulges)
+  const fat = g.fat || 0, bh = 4.6 + fat * 0.6;
+  r.belly = { x: r.hip.x + up.x * bh * S + fwd.x * (1.4 + fat * 3.6) * S, y: r.hip.y + up.y * bh * S + fwd.y * (1.4 + fat * 3.6) * S };
+  // standing poses are planted on the ground; sitting ones (low hip) and swimming are not
+  const planted = p.plant !== false && p.hip >= 6;
+  if (sheetWilson()) sheetRig(r, p, fat, planted ? fy : null, g.popped);
   return r;
 }
 
@@ -88,57 +222,271 @@ function sheetWilson() { return CHAR && CHAR.head.img && CHAR.head.img.complete 
 const dist = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
 
 // A part placed so that its anchor a lands on P and anchor b points at Q (or turned by rot).
-function partXf(part, a, P, mirror, b, Q, rot) {
-  const mx = mirror ? -1 : 1, A = part[a];
+function partXf(part, a, P, mirror, b, Q, rot, sx = 1, sy = 1) {
+  const mx = mirror ? -sx : sx, A = part[a];
   let ang = rot || 0;
-  if (b) { const B = part[b]; ang = Math.atan2(Q.y - P.y, Q.x - P.x) - Math.atan2(B[1] - A[1], (B[0] - A[0]) * mx); }
-  return { part, A, P, ang, mx };
+  if (b) { const B = part[b]; ang = Math.atan2(Q.y - P.y, Q.x - P.x) - Math.atan2((B[1] - A[1]) * sy, (B[0] - A[0]) * mx); }
+  return { part, A, P, ang, mx, my: sy };
 }
 function xfPoint(xf, name) {
   const v = Array.isArray(name) ? name : xf.part[name], u = CHAR.u;
-  const lx = (v[0] - xf.A[0]) * u * xf.mx, ly = (v[1] - xf.A[1]) * u, c = Math.cos(xf.ang), s = Math.sin(xf.ang);
+  const lx = (v[0] - xf.A[0]) * u * xf.mx, ly = (v[1] - xf.A[1]) * u * (xf.my || 1), c = Math.cos(xf.ang), s = Math.sin(xf.ang);
   return { x: xf.P.x + lx * c - ly * s, y: xf.P.y + lx * s + ly * c };
 }
-function drawXf(ctx, xf, extra) {
-  ctx.save(); ctx.translate(xf.P.x, xf.P.y); ctx.rotate(xf.ang); ctx.scale(CHAR.u * xf.mx, CHAR.u);
+// Darkened copies of the art (night, far limbs), made once with a filter and kept: a canvas filter
+// applied while drawing every frame is very slow, and made the fresh look run slow.
+let TINT = null;   // the filter for the parts drawn now, or null
+const TINTED = new WeakMap();
+function tinted(src, f) {
+  let m = TINTED.get(src); if (!m) TINTED.set(src, m = new Map());
+  let c = m.get(f);
+  if (!c) { c = mkCanvas(src.width || src.naturalWidth, src.height || src.naturalHeight); const x = c.getContext('2d'); x.filter = f; x.drawImage(src, 0, 0); m.set(f, c); }
+  return c;
+}
+// Colours of things painted with Wilson (tie, elbow, gear), darkened at night like the art.
+const nc = c => W.time === 'night' ? mixHex(c, '#040818', 0.36) : c;
+function drawXf(ctx, xf, extra, img) {
+  ctx.save(); ctx.translate(xf.P.x, xf.P.y); ctx.rotate(xf.ang); ctx.scale(CHAR.u * xf.mx, CHAR.u * (xf.my || 1));
   ctx.translate(-xf.A[0], -xf.A[1]);
-  ctx.drawImage(xf.part.img, 0, 0);
+  const src = img || xf.part.img;
+  ctx.drawImage(TINT ? tinted(src, TINT) : src, 0, 0);
   if (extra) extra();
   ctx.restore();
 }
 
+/* ------------------------------------------------------ the skeleton */
+// Wilson is a 2D skeleton with cut-out parts on its bones, the way cartoon puppets are rigged:
+//   torso: hip to neck, with the shoulders and hips at fixed points on it (body-sprite pixels)
+//   arm:   shoulder -> upper arm -> elbow -> forearm -> hand, solved two-bone IK towards a target
+//          (the pose's arm angle, or his mouth); the elbow always bends backwards and down
+//   leg:   hip -> thigh -> knee -> shin -> ankle -> foot; the knee only bends backwards
+// The far arm and leg hang from the same joints a little further back, behind the torso and darker.
+// Standing poses are "planted": the whole body drops until his lower foot is on the ground, so a
+// stride lowers him and passing raises him, the natural bob of a walk.
+const TORSO_PAD = 80;                      // room in front of the torso for a full belly
+const SHOULDER = [60, 52], SHOULDER_FAR = [67, 48];   // torso pixels (before the pad)
+const ARM_STRETCH = 1.4, CAP_IN = 12;      // longer arms than the art's (his head is huge); the
+                                           // upper arm starts this far inside the sleeve
+const KNEE = [26, 60];                     // leg-sprite pixels
+const TORSO_BACK = 92;                     // the torso's back edge: a belly stretches forward of it
+
+const mkCanvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+const shiftPart = (part, img, dx, w, h) => {
+  const q = Object.assign({}, part, { img, w, h });
+  for (const k in part) if (Array.isArray(part[k]) && typeof part[k][0] === 'number') q[k] = [part[k][0] + dx, part[k][1]];
+  return q;
+};
+
+// The art's shirt has the near sleeve baked in behind his back (where the walking arm swung). Cut
+// it off and ink the new edge of his back: the arms wear sleeves of their own (see sleeveCap).
+let TORSO0 = null;
+function plainTorso() {
+  if (TORSO0) return TORSO0;
+  const b = CHAR.body, c = mkCanvas(b.w, b.h), x = c.getContext('2d');
+  x.drawImage(b.img, 0, 0);
+  x.globalCompositeOperation = 'destination-out'; x.fillRect(95, 0, b.w, 96);
+  x.globalCompositeOperation = 'source-atop'; x.strokeStyle = '#1a0e08'; x.lineWidth = 3.5;
+  x.beginPath(); x.moveTo(94, 0); x.lineTo(94, 96); x.stroke();
+  return (TORSO0 = c);
+}
+
+// The torso, with his belly pushed out by how much he has eaten (fat 0..1): each row of the shirt
+// in front of his back is stretched forward, most at the navel, so the shirt and belt stretch
+// with it; buttons strain, the shirt gapes between them, and once "popped" one is gone.
+const TORSOS = {}; let TORSO_FRONT = null;
+function torsoPart(fat, popped) {
+  const q = Math.round(clamp(fat, 0, 1.2) * 16) / 16, key = q + (popped ? 'p' : '');
+  if (TORSOS[key]) return TORSOS[key];
+  const b = CHAR.body, src = plainTorso(), W2 = b.w + TORSO_PAD, c = mkCanvas(W2, b.h), x = c.getContext('2d');
+  // the new front of his shirt: a round belly (half an ellipse) wherever it is in front of the old
+  const f0 = TORSO_FRONT || (TORSO_FRONT = (() => { const d = src.getContext('2d').getImageData(0, 0, b.w, b.h).data, f = [];
+    for (let y = 0; y < b.h; y++) { let i = 0; while (i < TORSO_BACK && d[(y * b.w + i) * 4 + 3] < 140) i++; f.push(i); } return f; })());
+  const yc = 114, ry = 60, A = q * 96;
+  const front = y => { const t = (y - yc) / ry; if (q <= 0 || Math.abs(t) >= 1) return f0[y]; return Math.min(f0[y], 34 - (A + 6) * Math.sqrt(1 - t * t) + 6 * (1 - Math.sqrt(1 - t * t))); };
+  x.imageSmoothingEnabled = true;
+  for (let y = 0; y < b.h; y++) {
+    const k = (TORSO_BACK - front(y)) / Math.max(1, TORSO_BACK - f0[y]);
+    x.drawImage(src, 0, y, TORSO_BACK, 1, TORSO_PAD + TORSO_BACK - TORSO_BACK * k, y, TORSO_BACK * k, 1);
+    x.drawImage(src, TORSO_BACK, y, b.w - TORSO_BACK, 1, TORSO_PAD + TORSO_BACK, y, b.w - TORSO_BACK, 1);
+  }
+  const part = shiftPart(b, c, TORSO_PAD, W2, b.h);
+  // where the front of his shirt is now, row by row
+  const data = x.getImageData(0, 0, W2, b.h).data, edge = y => { for (let i = 0; i < W2; i++) if (data[(y * W2 + i) * 4 + 3] > 140) return i; return TORSO_PAD + 20; };
+  part.front = edge;
+  part.navel = [edge(122) + 6, 122];
+  if (q > 0.2) {
+    x.globalCompositeOperation = 'source-atop';
+    const ink = '#1a0e08', skin = '#d99a72', rows = [78, 101, 124];
+    // the shirt gaping between the buttons: bare belly showing in the gaps
+    if (q > 0.4) for (let i = 0; i < rows.length - 1; i++) {
+      const y0 = rows[i] + 3, y1 = rows[i + 1] - 3, ym = (y0 + y1) / 2, gw = 3 + q * 9, fx = edge(Math.round(ym));
+      if (popped && i === 1) continue;
+      x.beginPath(); x.moveTo(fx, y0); x.quadraticCurveTo(fx + gw, ym, fx, y1); x.quadraticCurveTo(fx - 2, ym, fx, y0);
+      x.fillStyle = skin; x.fill(); x.strokeStyle = ink; x.lineWidth = 1.6; x.stroke();
+    }
+    if (popped) {
+      // a button gone: the shirt has burst open over his tummy
+      const fx = edge(112), y0 = 86, y1 = 140;
+      x.beginPath(); x.moveTo(fx - 2, y0); x.bezierCurveTo(fx + 26, y0 + 12, fx + 30, y1 - 14, fx - 2, y1); x.closePath();
+      x.fillStyle = skin; x.fill(); x.strokeStyle = ink; x.lineWidth = 2; x.stroke();
+      x.fillStyle = 'rgba(255,230,200,0.35)'; x.beginPath(); x.ellipse(fx + 6, y0 + 16, 5, 9, -0.3, 0, TAU); x.fill();
+      x.fillStyle = '#7a4a30'; x.beginPath(); x.ellipse(fx + 9, 116, 2.6, 3.4, 0, 0, TAU); x.fill();
+    }
+    rows.forEach((y, i) => {
+      if (popped && i === 1) return;
+      const fx = edge(y) + 6;
+      // strain wrinkles pulling back from the button
+      x.strokeStyle = 'rgba(45,40,50,0.5)'; x.lineWidth = 1.3;
+      for (let j = -1; j <= 1; j++) { x.beginPath(); x.moveTo(fx + 3, y + j * 3); x.quadraticCurveTo(fx + 12, y + j * 6, fx + 10 + q * 16, y + j * (8 + q * 6)); x.stroke(); }
+      x.fillStyle = '#efe6d0'; x.beginPath(); x.ellipse(fx, y, 3.6, 3.6, 0, 0, TAU); x.fill(); x.strokeStyle = ink; x.lineWidth = 1.2; x.stroke();
+      x.fillStyle = ink; x.fillRect(fx - 1.2, y - 0.6, 0.9, 0.9); x.fillRect(fx + 0.4, y - 0.6, 0.9, 0.9);
+    });
+    // a soft highlight on the curve of the belly
+    const fx = edge(118);
+    const gr = x.createRadialGradient(fx + 18, 104, 2, fx + 18, 104, 40); gr.addColorStop(0, `rgba(255,255,255,${0.16 * q})`); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    x.fillStyle = gr; x.fillRect(fx - 20, 60, 80, 90);
+  }
+  return (TORSOS[key] = part);
+}
+
+// A short torn shirt sleeve, painted round the top of the upper arm: a rounded shoulder cap with a
+// ragged hem, the shirt's own cloth (cut from the torso art) inside it, shaded and inked. In arm
+// space: the shoulder joint at 'pivot', the arm running down towards 'tip'.
+let CAP = null;
+function sleeveCap() {
+  if (CAP) return CAP;
+  const R = 23, len = 52, w = 64, h = 86, cx = 32, cy = 26, c = mkCanvas(w, h), x = c.getContext('2d');
+  const path = () => {
+    x.beginPath(); x.arc(cx, cy, R, Math.PI * 0.98, Math.PI * 2.02);
+    x.lineTo(cx + R - 2, cy + len - 8);
+    const n = 7;
+    for (let i = 1; i <= n; i++) { const k = i / n, xx = cx + R - 2 - k * (2 * R - 4); x.lineTo(xx + (i % 2 ? 2 : 0), cy + len + (i % 2 ? 6 : -3) - k * 4); }
+    x.lineTo(cx - R + 1, cy + 2); x.closePath();
+  };
+  path(); x.save(); x.clip();
+  x.drawImage(plainTorso(), 40, 60, 46, 66, 0, 0, w, h);     // shirt cloth, stains and all
+  const sh = x.createLinearGradient(0, 0, w, 0);
+  sh.addColorStop(0, 'rgba(255,255,255,0.2)'); sh.addColorStop(0.45, 'rgba(255,255,255,0)'); sh.addColorStop(1, 'rgba(25,35,60,0.42)');
+  x.fillStyle = sh; x.fillRect(0, 0, w, h);
+  const top = x.createRadialGradient(cx - 6, cy - 10, 1, cx - 6, cy - 10, 20); top.addColorStop(0, 'rgba(255,255,255,0.3)'); top.addColorStop(1, 'rgba(255,255,255,0)');
+  x.fillStyle = top; x.fillRect(0, 0, w, h);
+  x.strokeStyle = 'rgba(40,50,70,0.45)'; x.lineWidth = 1.6;
+  x.beginPath(); x.moveTo(cx + 6, cy + 8); x.quadraticCurveTo(cx + 12, cy + 26, cx + 8, cy + len - 4); x.stroke();
+  x.beginPath(); x.moveTo(cx - 9, cy + 20); x.quadraticCurveTo(cx - 5, cy + 32, cx - 10, cy + len - 2); x.stroke();
+  x.restore();
+  path(); x.strokeStyle = '#1a0e08'; x.lineWidth = 3.2; x.lineJoin = 'round'; x.stroke();
+  return (CAP = { w, h, img: c, pivot: [cx, cy], tip: [cx, cy + len] });
+}
+
+// The knee: the art's leg cut in two, a thigh with a round knee cap over the top of the shin.
+let LEGS = null;
+function legParts() {
+  if (LEGS) return LEGS;
+  const L = CHAR.leg, th = mkCanvas(L.w, L.h), sn = mkCanvas(L.w, L.h), a = th.getContext('2d'), b = sn.getContext('2d');
+  a.drawImage(L.img, 0, 0); a.globalCompositeOperation = 'destination-in';
+  a.beginPath(); a.rect(0, 0, L.w, KNEE[1]); a.arc(KNEE[0], KNEE[1], 17, 0, TAU); a.fill();
+  b.drawImage(L.img, 0, 0); b.globalCompositeOperation = 'destination-out'; b.fillRect(0, 0, L.w, KNEE[1] - 16);
+  return (LEGS = { thigh: Object.assign({}, L, { img: th, knee: KNEE }), shin: Object.assign({}, L, { img: sn, knee: KNEE }) });
+}
+
+// The wrist: the art's forearm cut in two, so the hand can turn (waving, paddling, follow-through).
+const WRIST = [27, 57];   // forearm-sprite pixels
+let HANDS = null;
+function handParts() {
+  if (HANDS) return HANDS;
+  const F = CHAR.forearm, fo = mkCanvas(F.w, F.h), hd = mkCanvas(F.w, F.h), a = fo.getContext('2d'), b = hd.getContext('2d');
+  a.drawImage(F.img, 0, 0); a.globalCompositeOperation = 'destination-in';
+  a.beginPath(); a.rect(0, 0, F.w, WRIST[1]); a.arc(WRIST[0], WRIST[1], 12, 0, TAU); a.fill();
+  b.drawImage(F.img, 0, 0); b.globalCompositeOperation = 'destination-out'; b.fillRect(0, 0, F.w, WRIST[1] - 9);
+  return (HANDS = { fore: Object.assign({}, F, { img: fo }), hand: Object.assign({}, F, { img: hd }) });
+}
+
+// Moves every joint and part of a rig by dy (for planting him on the ground).
+function shiftRig(r, dy) {
+  const seen = new Set();
+  const walk = o => {
+    if (!o || typeof o !== 'object' || seen.has(o) || Object.getPrototypeOf(o) !== Object.prototype && !Array.isArray(o)) return;
+    seen.add(o);
+    if (typeof o.x === 'number' && typeof o.y === 'number' && !Array.isArray(o)) o.y += dy;
+    for (const k in o) if (k !== 'part' && k !== 'A') walk(o[k]);
+  };
+  walk(r);
+}
+
 // Skeleton -> part placements. Also moves the rig's neck, head and nose to where the art puts them.
-function sheetRig(r, p) {
-  const C = CHAR, u = C.u, mirror = r.d > 0;
-  const body = partXf(C.body, 'hip', r.hip, mirror, 'neck', r.neck);
+function sheetRig(r, p, fat = 0, ground, popped) {
+  const C = CHAR, u = C.u, mirror = r.d > 0, d = r.d;
+  const T = torsoPart(fat, popped), TP = (pt) => [pt[0] + TORSO_PAD, pt[1]];
+  const body = partXf(T, 'hip', r.hip, mirror, 'neck', r.neck);
   // The art's body is longer than the old rig's: the neck is wherever the art's collar is.
   body.ang = Math.atan2(r.up.y, r.up.x) - Math.atan2(C.body.neck[1] - C.body.hip[1], (C.body.neck[0] - C.body.hip[0]) * body.mx);
-  const neck = xfPoint(body, 'neck'), sh = xfPoint(body, 'shoulder');
-  const tilt = -r.d * p.head * 0.8 + body.ang * 0.4;
+  const neck = xfPoint(body, 'neck'), sh = xfPoint(body, TP(SHOULDER)), shFar = xfPoint(body, TP(SHOULDER_FAR));
+  const tilt = -d * p.head * 0.8 + body.ang * 0.4;
   const head = partXf(C.head, 'neck', neck, mirror, null, null, body.ang * 0.6 + tilt);
   r.neck = neck; r.sh = sh;
   r.head = xfPoint(head, [C.head.w * 0.5, C.head.h * 0.42]);
   r.nose = xfPoint(head, 'nose');
-  // Legs: thigh and shin to the ankle, then a foot that stays flat until the leg swings far.
-  const Lha = dist(C.leg.hip, C.leg.ankle) * u;
-  const leg = l => {
-    const dx = l.e.x - l.o.x, dy = l.e.y - l.o.y, len = Math.hypot(dx, dy) || 1;
-    const ankle = { x: l.o.x + dx / len * Lha, y: l.o.y + dy / len * Lha };
-    const a = Math.atan2(dx * r.d, dy), k = clamp((Math.abs(a) - 0.5) / 0.8, 0, 1);
-    return { leg: partXf(C.leg, 'hip', l.o, mirror, 'ankle', ankle), foot: partXf(C.foot, 'ankle', ankle, mirror, null, null, -r.d * a * k * k) };
-  };
-  // Arms: the rig's arm says where the hand goes; the elbow bends to reach it.
-  const L1 = dist(C.upperArm.shoulder, C.upperArm.elbow) * u, L2 = dist(C.forearm.elbow, C.forearm.hand) * u;
-  const arm = a => {
-    let vx = a.e.x - a.o.x, vy = a.e.y - a.o.y; const len = Math.hypot(vx, vy) || 1; vx /= len; vy /= len;
-    const D = (L1 + L2) * 0.94, k = (L1 * L1 - L2 * L2 + D * D) / (2 * D), h = Math.sqrt(Math.max(0, L1 * L1 - k * k));
-    const elbow = { x: sh.x + vx * k - vy * h * r.d, y: sh.y + vy * k + vx * h * r.d };
-    a.o = sh; a.e = { x: sh.x + vx * D, y: sh.y + vy * D };
-    return { upper: partXf(C.upperArm, 'shoulder', sh, mirror, 'elbow', elbow), fore: partXf(C.forearm, 'elbow', elbow, mirror, 'hand', a.e) };
-  };
-  r.parts = { body, head, legFar: leg(r.legL), legNear: leg(r.legR), armFar: arm(r.armL), armNear: arm(r.armR), tie: xfPoint(body, 'tie') };
-}
+  r.mouth = xfPoint(head, 'mouth');
+  r.eye = xfPoint(head, 'eye');
+  r.belly = xfPoint(body, [T.navel[0] - 4, T.navel[1]]);
 
+  // Legs: the thigh points along the rig's leg, the shin turns back from it at the knee by p.knee.
+  const LP = legParts(), Lha = dist(C.leg.hip, C.leg.ankle) * u;
+  const leg = (l, bend) => {
+    const dx = l.e.x - l.o.x, dy = l.e.y - l.o.y, len = Math.hypot(dx, dy) || 1;
+    const straight = { x: l.o.x + dx / len * Lha, y: l.o.y + dy / len * Lha };
+    const thigh = partXf(LP.thigh, 'hip', l.o, mirror, 'ankle', straight);
+    const knee = xfPoint(thigh, KNEE);
+    const shin = { part: LP.shin, A: KNEE, P: knee, ang: thigh.ang + d * bend, mx: thigh.mx, my: 1 };
+    const ankle = xfPoint(shin, 'ankle');
+    // the foot follows the shin: flat while it is under him, toes up ahead of him, heel up behind
+    const a = Math.atan2(dx * d, dy) - bend, k = Math.sign(a) * Math.max(0, Math.abs(a) - 0.3);
+    const foot = partXf(C.foot, 'ankle', ankle, mirror, null, null, -d * k * (a > 0 ? 0.9 : 0.75) + d * (p.point || 0));
+    l.knee = knee; l.ankle = ankle;
+    return { thigh, shin, foot };
+  };
+  const legFar = leg(r.legL, p.kneeL || 0), legNear = leg(r.legR, p.kneeR || 0);
+
+  // Arms: two-bone IK from the shoulder to the hand's target.
+  const ua = C.upperArm, fa = C.forearm, cap = sleeveCap(), FH = handParts();
+  const L1 = (dist(ua.shoulder, ua.elbow) * ARM_STRETCH + CAP_IN) * u, L2 = dist(fa.elbow, fa.hand) * ARM_STRETCH * u;
+  // "reachR": "mouth" puts his hand to his mouth; "awayR" (0..1) lowers it back towards the arm's angle.
+  const arm = (a, S0, to, away, bend, wrist) => {
+    const tx = a.e.x - a.o.x, ty = a.e.y - a.o.y, tl = Math.hypot(tx, ty) || 1;
+    const reach = (L1 + L2) * (0.97 - 0.5 * clamp(bend, 0, 1));
+    let T = { x: S0.x + tx / tl * reach, y: S0.y + ty / tl * reach };
+    if (to === 'eye') { const m = { x: r.eye.x + d * 2.2 * WILSON_SCALE, y: r.eye.y + 1.2 }; T = { x: lerp(m.x, T.x, away || 0), y: lerp(m.y, T.y, away || 0) }; }
+    if (to === 'mouth') { const m = { x: r.mouth.x + d * 1.4 * WILSON_SCALE, y: r.mouth.y + 0.5 }; T = { x: lerp(m.x, T.x, away || 0), y: lerp(m.y, T.y, away || 0) }; }
+    let vx = T.x - S0.x, vy = T.y - S0.y; const len = Math.hypot(vx, vy) || 1; vx /= len; vy /= len;
+    const D = Math.max(Math.abs(L1 - L2) + 0.5, Math.min(len, (L1 + L2) * 0.985));
+    const k = (L1 * L1 - L2 * L2 + D * D) / (2 * D), h = Math.sqrt(Math.max(0, L1 * L1 - k * k));
+    // the elbow on the side that makes the arm bend forwards at the elbow, never backwards
+    const elbow = { x: S0.x + vx * k - vy * h * d, y: S0.y + vy * k + vx * h * d };
+    a.o = S0; a.e = { x: S0.x + vx * D, y: S0.y + vy * D }; a.elbow = elbow;
+    const el = Math.hypot(elbow.x - S0.x, elbow.y - S0.y) || 1, ux = (elbow.x - S0.x) / el, uy = (elbow.y - S0.y) / el;
+    const top = { x: S0.x + ux * CAP_IN * u, y: S0.y + uy * CAP_IN * u };
+    const fore = partXf(FH.fore, 'elbow', elbow, mirror, 'hand', a.e, null, 1, ARM_STRETCH);
+    const wp = xfPoint(fore, WRIST);
+    const hand = { part: FH.hand, A: WRIST, P: wp, ang: fore.ang - d * (wrist || 0), mx: fore.mx, my: fore.my };
+    a.e = xfPoint(hand, 'hand');   // the hand (and whatever it holds) goes where the wrist turns it
+    return {
+      cap: partXf(cap, 'pivot', S0, mirror, 'tip', elbow),
+      upper: partXf(ua, 'shoulder', top, mirror, 'elbow', elbow, null, 1, ARM_STRETCH),
+      fore, hand, elbow, sh: S0
+    };
+  };
+  r.parts = {
+    body, head, legFar, legNear, tie: xfPoint(body, TP(C.body.tie)),
+    armFar: arm(r.armL, shFar, p.reachL, p.awayL, p.bendL == null ? 0.12 : p.bendL, p.wristL),
+    armNear: arm(r.armR, sh, p.reachR, p.awayR, p.bendR == null ? 0.12 : p.bendR, p.wristR)
+  };
+  // planted: drop (or raise) him so the lower foot stands on the ground
+  if (ground != null) {
+    let low = -Infinity;
+    for (const L of [legFar, legNear]) for (const pt of [[10, 40], C.foot.sole, [100, 44]]) low = Math.max(low, xfPoint(L.foot, pt).y);
+    shiftRig(r, ground - low);
+  }
+}
 // Colours picked from the art, for patches over the eye.
 const charCols = {};
 function charColour(key, part, x, y, k = 1) {
@@ -153,8 +501,11 @@ function charColour(key, part, x, y, k = 1) {
 // Faces over the art's head (head-sprite pixels): closed eye, dazed eye, open mouth. He blinks.
 function sheetFace(ctx, p, t) {
   const h = CHAR.head, ink = '#1a0e08', e = h.eye, m = h.mouth;
-  let eyes = p.eyes;
+  const face = faceFor(p);   // an expression (expressions.js) over the animation's own face
+  let eyes = face.eyes; const mouth = face.mouth;
   if (eyes === 'open' && (t % 4.3) < 0.13) eyes = 'closed';
+  exprEyes(ctx, eyes, e, ink, charColour('lid', 'head', e[0] + 14, e[1] + 4, 0.92));
+  const drawnMouth = exprMouth(ctx, mouth, m, ink);
   if (eyes === 'closed') {
     ell(ctx, e[0], e[1], 10, 11, charColour('lid', 'head', e[0] + 14, e[1] + 4, 0.92));
     curve(ctx, 2.2, ink, c => c.arc(e[0] - 1, e[1] - 3, 8, 0.4, Math.PI - 0.4));
@@ -162,7 +513,22 @@ function sheetFace(ctx, p, t) {
     ell(ctx, e[0], e[1], 9, 10, '#fbf6ea');
     line(ctx, e[0] - 5, e[1] - 5, e[0] + 5, e[1] + 5, 2.2, ink); line(ctx, e[0] - 5, e[1] + 5, e[0] + 5, e[1] - 5, 2.2, ink);
   }
-  if (p.mouth === 'o') { ell(ctx, m[0], m[1] + 2, 7, 9, ink); ell(ctx, m[0], m[1] + 3, 5, 6.5, '#5a1d14'); ell(ctx, m[0], m[1] + 6.5, 3.4, 2.4, '#b2463a'); }
+  if (eyes === 'sad') {
+    // heavy lids and a brow raised at the front: the saddest face on the island
+    ctx.save(); ctx.beginPath(); ctx.rect(e[0] - 12, e[1] - 14, 24, 13); ctx.clip();
+    ell(ctx, e[0], e[1], 10, 11, charColour('lid', 'head', e[0] + 14, e[1] + 4, 0.92)); ctx.restore();
+    line(ctx, e[0] - 9, e[1] - 1, e[0] + 9, e[1] - 1, 1.6, ink);
+    line(ctx, e[0] - 11, e[1] - 17, e[0] + 9, e[1] - 11, 2.6, ink);
+  }
+  if (mouth === 'frown' && !drawnMouth) curve(ctx, 2.6, ink, c => c.arc(m[0], m[1] + 9, 8, Math.PI + 0.55, TAU - 0.55));
+  if (mouth === 'puff') {
+    // cheeks blown out round, lips pursed
+    const sk = mixHex('#f2a670', '#e0402c', (W.wilson.flush || 0) * 0.6);
+    ell(ctx, m[0] + 9, m[1] - 8, 19, 16, ink); ell(ctx, m[0] + 9, m[1] - 8, 17.4, 14.4, sk);
+    ell(ctx, m[0] + 3, m[1] - 14, 6, 4, 'rgba(255,255,255,0.35)', -0.4);
+    ell(ctx, m[0] - 4, m[1] + 1, 4.5, 4.5, ink); ell(ctx, m[0] - 4, m[1] + 1, 3.2, 3.2, '#b2463a');
+  }
+  if (mouth === 'o') { ell(ctx, m[0], m[1] + 2, 7, 9, ink); ell(ctx, m[0], m[1] + 3, 5, 6.5, '#5a1d14'); ell(ctx, m[0], m[1] + 6.5, 3.4, 2.4, '#b2463a'); }
 }
 
 /* ------------------------------------------------------------ headwear */
@@ -239,6 +605,7 @@ function scalp(ctx, t, wind) {
 function headwear(ctx, kind, t) {
   if (kind === 'captain') return;   // a cut-out sprite, drawn with the head
   const s = scalp(ctx, t, kind === 'headband' ? 0 : 0.3), h = CHAR.head;
+  if (outfitHeadwear(ctx, kind, s)) return;
   const outline = (fill, w = 2) => { ctx.fillStyle = fill; ctx.fill(); ctx.strokeStyle = '#140c08'; ctx.lineWidth = w; ctx.stroke(); };
   if (kind === 'headband') {
     // Rambo: a red band round the forehead, knotted at the back, tails flapping.
@@ -278,33 +645,170 @@ function headwear(ctx, kind, t) {
   }
 }
 
+// His head gone red with effort (flush 0..1): the head art multiplied with red, kept to its own shape.
+const FLUSHED = {};
+function flushedHead(f) {
+  const q = Math.round(clamp(f, 0, 1) * 8) / 8, h = CHAR.head;
+  if (FLUSHED[q]) return FLUSHED[q];
+  const c = document.createElement('canvas'); c.width = h.w; c.height = h.h;
+  const x = c.getContext('2d');
+  x.drawImage(h.img, 0, 0);
+  x.globalCompositeOperation = 'multiply'; x.fillStyle = mixHex('#ffffff', '#ff3a2a', q * 0.8); x.fillRect(0, 0, h.w, h.h);
+  x.globalCompositeOperation = 'destination-in'; x.drawImage(h.img, 0, 0);
+  return (FLUSHED[q] = c);
+}
+// The head with its hair or hat and face painted on. At night all of it is drawn on a small canvas
+// first and darkened there, so the painted parts match the darkened art.
+const HEAD_PAD = [60, 140], HEAD_BUF = { c: null };
+function drawHead(ctx, xf, extra, img, night) {
+  if (!night) { TINT = null; drawXf(ctx, xf, extra, img); return; }
+  const h = CHAR.head, w = h.w + HEAD_PAD[0] * 2, hh = h.h + HEAD_PAD[1] + 30;
+  if (!HEAD_BUF.c) HEAD_BUF.c = mkCanvas(w, hh);
+  const c = HEAD_BUF.c, x = c.getContext('2d');
+  x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'source-over'; x.clearRect(0, 0, w, hh);
+  x.translate(HEAD_PAD[0], HEAD_PAD[1]);
+  x.drawImage(img || h.img, 0, 0);
+  if (extra) { const keep = INK; INK = null; extra.call(null, x); INK = keep; }
+  x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'source-atop';
+  x.fillStyle = `rgba(4,8,24,${(1 - CHAR_NIGHT).toFixed(2)})`; x.fillRect(0, 0, w, hh);
+  TINT = null;
+  drawXf(ctx, { part: { img: c }, A: [xf.A[0] + HEAD_PAD[0], xf.A[1] + HEAD_PAD[1]], P: xf.P, ang: xf.ang, mx: xf.mx, my: xf.my });
+}
 function drawWilson(ctx, C) {
   if (!sheetWilson() || !W.wilson.rig.parts) return;  // the art is still loading
+  if (W.wilson.away) return;                         // behind the palm, changing
   const g = W.wilson, r = g.rig, p = g.pose, t = W.t, P = r.parts;
   const night = W.time === 'night', base = night ? `brightness(${CHAR_NIGHT}) saturate(0.8)` : 'none';
-  const far = night ? `brightness(${(CHAR_NIGHT * 0.78).toFixed(2)}) saturate(0.8)` : 'brightness(0.78)';
-  ctx.save(); ctx.filter = base;
-  const shade = (dark, fn) => { ctx.filter = dark ? far : base; fn(); ctx.filter = base; };
-  const leg = (l, dark) => shade(dark, () => { drawXf(ctx, l.leg); drawXf(ctx, l.foot); });
+  const far = night ? `brightness(${(CHAR_NIGHT * 0.95).toFixed(2)}) saturate(0.8)` : 'brightness(0.95)';
+  const baseT = night ? base : null;
+  ctx.save(); TINT = baseT;
+  const shade = (dark, fn) => { TINT = dark ? far : baseT; fn(); TINT = baseT; };
   const hat = W.hat || 'hair';
 
-  shade(true, () => { drawXf(ctx, P.armFar.upper); drawXf(ctx, P.armFar.fore); });
+  const gear = p.gear, fit = outfitOf();
+  const arm = (A, dark, other) => shade(dark, () => {
+    drawXf(ctx, A.upper, null, outfitImg(A.upper.part.img, fit)); drawXf(ctx, A.cap, null, outfitImg(A.cap.part.img, fit)); drawXf(ctx, A.fore, null, outfitImg(A.fore.part.img, fit));
+    elbowJoint(ctx, A);
+    if (gear === 'paddles') drawPaddle(ctx, A);
+    if (gear === 'shovel' && !dark) drawShovel(ctx, other, A);
+    if (gear === 'bucket' && !dark) drawBucket(ctx, other, A, r.d);
+    drawXf(ctx, A.hand);
+    if (gear === 'flaregun' && !dark) drawFlareGun(ctx, A);
+    if (gear === 'axe') drawAxe(ctx, dark ? A : other, dark ? other : A, dark);
+    if (gear === 'blanket' && !dark) drawBlanket(ctx, other, A);
+  });
+  const leg = (l, dark) => shade(dark, () => { drawXf(ctx, l.shin); drawXf(ctx, l.thigh); drawXf(ctx, l.foot); });
+  // back to front: far arm and leg, near leg, torso, tie, head, near arm
+  arm(P.armFar, true, P.armNear);
   leg(P.legFar, true);
   leg(P.legNear);
-  drawXf(ctx, P.armNear.upper);
-  drawXf(ctx, P.body);
-  drawTie(ctx, r, t);
-  drawXf(ctx, P.head, () => { headwear(ctx, hat, t); sheetFace(ctx, p, t); });
+  drawXf(ctx, P.body, null, outfitImg(P.body.part.img, fit));
+  if (!fit || fit.tie !== false) drawTie(ctx, r, t);
+  drawOutfitExtra(ctx, r);
+  drawHead(ctx, P.head, (x = ctx) => { headwear(x, hat, t); sheetFace(x, p, t); }, Math.max(g.flush || 0, (expressionOf(g) || {}).flush || 0) > 0.03 ? flushedHead(Math.max(g.flush || 0, (expressionOf(g) || {}).flush || 0)) : null, night);
+  TINT = baseT;
   if (hat === 'captain') {
     const hx = partXf(CHAR.captainHat, 'neck', P.head.P, P.head.mx < 0, null, null, P.head.ang);
     drawXf(ctx, hx);
   }
-  drawXf(ctx, P.armNear.fore);
+  if (gear === 'binoculars') drawBinoculars(ctx, r);
+  arm(P.armNear, false, P.armFar);
+  TINT = null;
   ctx.restore();
   if (p.eyes === 'dazed') for (let i = 0; i < 3; i++) {
     const ang = t * 4 + i * TAU / 3, S = r.S;
     inked(ctx, () => star(ctx, r.head.x + Math.cos(ang) * 7 * S, r.head.y - 7 * S + Math.sin(ang) * 1.8 * S, 1.6 * S, C.star));
   }
+}
+
+// The elbow: a round joint over the ends of the upper arm and forearm, inked on its outside, so
+// a bent arm folds at a real elbow instead of showing the cut ends of two pieces of card.
+function elbowJoint(ctx, A) {
+  const e = A.elbow, s = A.sh, h = A.hand.P, u = CHAR.u;
+  const a1 = Math.atan2(s.y - e.y, s.x - e.x), a2 = Math.atan2(h.y - e.y, h.x - e.x);
+  let gap = Math.abs(Math.atan2(Math.sin(a1 - a2), Math.cos(a1 - a2)));
+  if (gap > 2.9) return;                       // a straight arm needs no help
+  const out = Math.atan2(-(Math.sin(a1) + Math.sin(a2)), -(Math.cos(a1) + Math.cos(a2))), rr = 12.5 * u;
+  ctx.beginPath(); ctx.arc(e.x, e.y, rr, 0, TAU);
+  ctx.fillStyle = rad(ctx, e.x - Math.cos(out) * rr * 0.3, e.y - Math.sin(out) * rr * 0.3, rr * 0.2, e.x, e.y, rr * 1.1, [[0, charColour('elbowLit' + W.time, 'forearm', 22, 30, 1.04 * (W.time === 'night' ? CHAR_NIGHT : 1))], [1, charColour('elbowDim' + W.time, 'forearm', 22, 30, 0.86 * (W.time === 'night' ? CHAR_NIGHT : 1))]]);
+  ctx.fill();
+  ctx.beginPath(); ctx.arc(e.x, e.y, rr, out - 1.15, out + 1.15);
+  ctx.strokeStyle = '#1a0e08'; ctx.lineWidth = 3.2 * u; ctx.lineCap = 'round'; ctx.stroke();
+}
+
+// Wooden gear, drawn in world units: a paddle in his fist, the blade down in the water.
+function woodStroke(ctx, a, b, w) {
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = '#1a0e08'; ctx.lineWidth = w + 0.5; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+  ctx.strokeStyle = nc('#a8743f'); ctx.lineWidth = w; ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,225,170,0.45)'; ctx.lineWidth = w * 0.3; ctx.beginPath(); ctx.moveTo(a.x - w * 0.15, a.y - w * 0.15); ctx.lineTo(b.x - w * 0.15, b.y - w * 0.15); ctx.stroke();
+}
+function bladeAt(ctx, at, ang, len, wid, fill) {
+  ctx.save(); ctx.translate(at.x, at.y); ctx.rotate(ang);
+  ctx.beginPath(); ctx.moveTo(0, -wid * 0.35); ctx.quadraticCurveTo(len * 0.3, -wid * 0.55, len, -wid * 0.5);
+  ctx.quadraticCurveTo(len * 1.12, 0, len, wid * 0.5); ctx.quadraticCurveTo(len * 0.3, wid * 0.55, 0, wid * 0.35); ctx.closePath();
+  ctx.fillStyle = fill; ctx.fill(); ctx.strokeStyle = '#1a0e08'; ctx.lineWidth = 0.32; ctx.stroke();
+  ctx.restore();
+}
+function drawPaddle(ctx, A) {
+  const H = A.hand.P, S = WILSON_SCALE;
+  // the shaft runs on from the forearm through his fist, down into the water
+  const fx = H.x - A.elbow.x, fy = H.y - A.elbow.y, fl = Math.hypot(fx, fy) || 1;
+  const dir = { x: fx / fl * 0.55, y: Math.max(0.6, fy / fl * 0.45 + 0.75) }, dl = Math.hypot(dir.x, dir.y);
+  const v = { x: dir.x / dl, y: dir.y / dl };
+  const top = { x: H.x - v.x * 1.6 * S, y: H.y - v.y * 1.6 * S }, end = { x: H.x + v.x * 5.5 * S, y: H.y + v.y * 5.5 * S };
+  woodStroke(ctx, top, end, 0.55);
+  bladeAt(ctx, end, Math.atan2(v.y, v.x), 3.4 * S, 1.7 * S, lin(ctx, end.x - 1, end.y, end.x + 1, end.y, [[0, nc('#c28a4e')], [1, nc('#8f5f30')]]));
+}
+// A shovel held with both hands: the far hand on the handle, the near one lower down the shaft.
+function drawShovel(ctx, top, low) {
+  const a = top.hand.P, b = low.hand.P, S = WILSON_SCALE;
+  const vx = b.x - a.x, vy = b.y - a.y, l = Math.hypot(vx, vy) || 1, v = { x: vx / l, y: vy / l };
+  const grip = { x: a.x - v.x * 1.4 * S, y: a.y - v.y * 1.4 * S }, end = { x: b.x + v.x * 6.5 * S, y: b.y + v.y * 6.5 * S };
+  woodStroke(ctx, grip, end, 0.6);
+  woodStroke(ctx, { x: grip.x - v.y * 0.9, y: grip.y + v.x * 0.9 }, { x: grip.x + v.y * 0.9, y: grip.y - v.x * 0.9 }, 0.5);
+  const ang = Math.atan2(v.y, v.x);
+  ctx.save(); ctx.translate(end.x, end.y); ctx.rotate(ang);
+  const L = 3.6 * S, Wd = 2.6 * S;
+  ctx.beginPath(); ctx.moveTo(-0.3, -Wd * 0.45); ctx.lineTo(L * 0.75, -Wd * 0.5); ctx.quadraticCurveTo(L * 1.05, -Wd * 0.2, L * 1.12, 0);
+  ctx.quadraticCurveTo(L * 1.05, Wd * 0.2, L * 0.75, Wd * 0.5); ctx.lineTo(-0.3, Wd * 0.45); ctx.closePath();
+  ctx.fillStyle = lin(ctx, 0, -Wd * 0.5, 0, Wd * 0.5, [[0, nc('#d7dde2')], [0.45, nc('#9aa4ad')], [1, nc('#5e6870')]]); ctx.fill();
+  ctx.strokeStyle = '#1a0e08'; ctx.lineWidth = 0.32; ctx.stroke();
+  ctx.fillStyle = 'rgba(110,80,40,0.45)'; ctx.beginPath(); ctx.ellipse(L * 0.85, Wd * 0.1, L * 0.22, Wd * 0.3, 0, 0, TAU); ctx.fill();   // sand on the blade
+  ctx.restore();
+}
+// A bucket held by its rim in both hands, water slopping in it until it is flung out.
+function drawBucket(ctx, far, near, d) {
+  const a = far.hand.P, b = near.hand.P, S = WILSON_SCALE;
+  const m = { x: (a.x + b.x) / 2 + d * 0.6 * S, y: (a.y + b.y) / 2 + 0.4 * S };
+  const up = Math.atan2(b.y - a.y, b.x - a.x) * 0.25;
+  ctx.save(); ctx.translate(m.x, m.y); ctx.rotate(up);
+  const w = 2.3 * S, h = 2.8 * S;
+  // the handle up over his hands
+  ctx.strokeStyle = nc('#1a0e08'); ctx.lineWidth = 0.55; ctx.beginPath(); ctx.arc(0, 0.1 * S, w * 0.95, Math.PI * 1.05, Math.PI * 1.95); ctx.stroke();
+  ctx.strokeStyle = nc('#8e969c'); ctx.lineWidth = 0.28; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-w, 0); ctx.lineTo(w, 0); ctx.lineTo(w * 0.75, h); ctx.lineTo(-w * 0.75, h); ctx.closePath();
+  ctx.fillStyle = lin(ctx, -w, 0, w, 0, [[0, nc('#dfe5ea')], [0.4, nc('#a9b3bb')], [1, nc('#5f6970')]]); ctx.fill();
+  ctx.strokeStyle = '#1a0e08'; ctx.lineWidth = 0.32; ctx.stroke();
+  for (const y of [0.3, 0.68]) { ctx.strokeStyle = 'rgba(40,45,50,0.45)'; ctx.lineWidth = 0.2; ctx.beginPath(); ctx.moveTo(-w * (1 - y * 0.25), h * y); ctx.lineTo(w * (1 - y * 0.25), h * y); ctx.stroke(); }
+  ctx.beginPath(); ctx.ellipse(0, 0, w, 0.5 * S, 0, 0, TAU); ctx.fillStyle = nc('#5f8fb8'); ctx.fill(); ctx.strokeStyle = '#1a0e08'; ctx.lineWidth = 0.32; ctx.stroke();
+  ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.beginPath(); ctx.ellipse(-w * 0.3, -0.1 * S, w * 0.3, 0.15 * S, 0, 0, TAU); ctx.fill();
+  ctx.restore();
+}
+// Binoculars held up to his eyes: two black barrels with a glint on the lenses.
+function drawBinoculars(ctx, r) {
+  const e = r.eye, d = r.d, S = WILSON_SCALE, ang = r.parts.head.ang * 0.5;
+  ctx.save(); ctx.translate(e.x + d * 1.6 * S, e.y + 0.35 * S); ctx.rotate(ang); ctx.scale(d, 1);
+  const barrel = (y, k) => {
+    ctx.beginPath(); ctx.moveTo(-0.6, y - 0.75 * S); ctx.lineTo(2.6 * S, y - 0.85 * S); ctx.lineTo(2.6 * S, y + 0.85 * S); ctx.lineTo(-0.6, y + 0.75 * S); ctx.closePath();
+    ctx.fillStyle = lin(ctx, 0, y - 0.85 * S, 0, y + 0.85 * S, [[0, dim('#4a4f57', k)], [0.35, '#2b2f35'], [1, '#121418']]); ctx.fill();
+    ctx.strokeStyle = '#08090b'; ctx.lineWidth = 0.3; ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(2.6 * S, y, 0.28 * S, 0.85 * S, 0, 0, TAU); ctx.fillStyle = '#5d86a8'; ctx.fill(); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.beginPath(); ctx.ellipse(2.62 * S, y - 0.35 * S, 0.1 * S, 0.22 * S, 0, 0, TAU); ctx.fill();
+  };
+  barrel(-0.55 * S, 0.3); barrel(0.45 * S, 0);
+  ctx.fillStyle = '#1b1d21'; ctx.fillRect(0.6 * S, -0.3 * S, 0.9 * S, 0.6 * S);
+  ctx.restore();
 }
 
 // The loose red tie he still wears from the office: knot at the collar, swinging a little.
@@ -315,12 +819,12 @@ function drawTie(ctx, r, t) {
   const w = 0.6 * S;
   const ink = [INK_W, INK_COL]; INK_W = Math.min(INK_W, 0.22); INK_COL = '#1a0e08';
   inked(ctx, () => {
-    shape(ctx, '#c8302a', c => {
+    shape(ctx, nc('#c8302a'), c => {
       c.moveTo(k.x - w * 0.5, k.y); c.quadraticCurveTo(mid.x - w * 0.8, mid.y, tip.x - w, tip.y - w * 0.6);
       c.lineTo(tip.x, tip.y + w * 0.6); c.lineTo(tip.x + w, tip.y - w * 0.6);
       c.quadraticCurveTo(mid.x + w * 0.8, mid.y, k.x + w * 0.5, k.y); c.closePath();
     });
-    ell(ctx, k.x, k.y, w * 0.8, w * 0.7, '#a82420');
+    ell(ctx, k.x, k.y, w * 0.8, w * 0.7, nc('#a82420'));
     if (!INK) { ctx.globalAlpha = 0.35; line(ctx, k.x + w * 0.2, k.y + w, mid.x + w * 0.3, mid.y, 0.25 * S, '#ffffff'); ctx.globalAlpha = 1; }
   });
   [INK_W, INK_COL] = ink;

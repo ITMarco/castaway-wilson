@@ -7,14 +7,24 @@
 const SHORE = { cy: 134.3, ry: 14.6, surfRx: 96, surfRy: 24.5, right: 233 };
 // World x of the left edge of the sand at this much damage (0..100).
 function shoreX(damage) { return ISLAND.x - ISLAND.rx + clamp(damage, 0, 100) / 100 * 110; }
-// Scripts are written for the whole island. On a smaller one, x positions between the old left
-// edge and the palm are squeezed onto the sand that is left, so every episode still fits.
+// Scripts are written for the whole island. On a smaller one, the whole beach (left edge to right
+// edge) is squeezed onto the sand that is left, in the same order, so every episode still fits and
+// nothing ends up in the sea or piled on top of something else.
+const SAND_RIGHT = SHORE.right - 10;
 function islandX(x) {
   const d = W.island.damage;
   if (!(d > 0) || typeof x !== 'number') return x;
-  const L = ISLAND.x - ISLAND.rx, P = PALM_BASE.x - 6, edge = Math.min(shoreX(d) + 7, P - 4);
-  if (x < L - 12 || x >= P) return x;  // out at sea, or right of the palm: unchanged
-  return edge + clamp((x - L) / (P - L), 0, 1) * (P - edge);
+  const L = ISLAND.x - ISLAND.rx, edge = Math.min(shoreX(d) + 7, SAND_RIGHT - 8);
+  if (x < L - 12 || x > SAND_RIGHT) return x;  // out at sea: unchanged
+  return edge + clamp((x - L) / (SAND_RIGHT - L), 0, 1) * (SAND_RIGHT - edge);
+}
+// A spot on the sand: x moved off the sea onto the beach that is left (for things set down
+// relative to something else, such as a hole dug in front of him).
+function onSand(x, margin = 3) {
+  const d = W.island.damage;
+  if (!(d > 0.05)) return x;
+  const e = shoreX(d) + margin;
+  return x < e && x > ISLAND.x - SHORE.surfRx ? e : x;
 }
 
 // A band of open sea from the painting (the columns left of the island, rows around it),
@@ -129,8 +139,10 @@ function settleOnShore() {
   an.sunk = d > 0.05 && an.x < shoreX(d) + 1 ? 1 : 0;
   if (!(d > 0.05)) return;
   const e = shoreX(d);
-  if (f.state === 'rest' && f.x < e + 4) { f.x = Math.max(islandX(f.x), e + 6); f.y = GROUND - restHeight(f); f.water = null; }
-  if (g.x < e + 6 && g.x > ISLAND.x - SHORE.surfRx) g.x = e + 8;
+  if (f.state === 'rest' && f.x < e + 4) { f.x = islandX(102); f.y = GROUND - restHeight(f); f.water = null; }
+  if (g.x < e + 6 && g.x > ISLAND.x - SHORE.surfRx) g.x = islandX(157);
+  // never standing on Forest
+  if (f.state === 'rest' && Math.abs(g.x - f.x) < 9) g.x = f.x + 12 < SAND_RIGHT ? f.x + 12 : f.x - 12;
 }
 
 /* ------------------------------------------------------------------ weather */
@@ -193,4 +205,313 @@ function drawSprout(ctx, C) {
       ell(ctx, sway * 0.5 + 1.3 * l, -4 * s - 0.6, 1.4 * l, 0.6 * l, green, 0.5);
     }
   }, 1.2));
+}
+
+/* ------------------------------------------------------------- everyday props */
+// The fishing rod in Wilson's hand: up and forward from the hand, with a line to a float in the sea.
+function drawRod(ctx, C) {
+  const p = W.props.rod;
+  if (p.state !== 'held') return;
+  const h = W.wilson.rig.armR.e, d = W.wilson.rig.front ? 1 : W.wilson.rig.d || 1;
+  const tip = { x: h.x + d * 15 * Math.cos(0.95), y: h.y - 15 * Math.sin(0.95) };
+  inked(ctx, () => line(ctx, h.x - d * 1.5, h.y + 1.2, tip.x, tip.y, 0.55, '#6b4a2a'));
+  if (INK) return;
+  const night = W.time === 'night', lineCol = night ? 'rgba(220,230,255,0.55)' : 'rgba(255,255,255,0.75)';
+  if (p.cast) {
+    const bob = { x: p.cast.x, y: p.cast.y + Math.sin(W.t * 2.6) * 0.35 + p.bite * 2.2 };
+    ctx.strokeStyle = lineCol; ctx.lineWidth = 0.18; ctx.beginPath(); ctx.moveTo(tip.x, tip.y);
+    ctx.quadraticCurveTo((tip.x + bob.x) / 2, Math.max(tip.y, bob.y) + 4 - p.bite * 4, bob.x, bob.y); ctx.stroke();
+    if (p.bite < 0.8) { ell(ctx, bob.x, bob.y - 0.5, 0.9, 0.9, '#e2401f'); ell(ctx, bob.x, bob.y + 0.2, 0.9, 0.45, '#ffffff'); }
+    else ell(ctx, bob.x, bob.y - 1, 2.2, 0.5, C.foam);
+  } else {
+    ctx.strokeStyle = lineCol; ctx.lineWidth = 0.18; ctx.beginPath(); ctx.moveTo(tip.x, tip.y); ctx.lineTo(tip.x, tip.y + 6); ctx.stroke();
+  }
+}
+// The cigarette: white paper with a tan filter and a glowing tip. In his hand it points forward
+// from his fingers (filter end towards his mouth); thrown, it tumbles. The tip glows brighter as he draws on it.
+function cigEnds() {
+  const p = W.props.cig;
+  if (p.state === 'held') {
+    const h = W.wilson.rig.armR.e, d = W.wilson.rig.d || 1, L = 1.3 * WILSON_SCALE;
+    return { a: { x: h.x - d * L * 0.9, y: h.y - 0.4 }, b: { x: h.x + d * L, y: h.y - 0.6 } };
+  }
+  const c = Math.cos(p.rot), s = Math.sin(p.rot), L = 1.2 * WILSON_SCALE;
+  return { a: { x: p.x - c * L, y: p.y - s * L }, b: { x: p.x + c * L, y: p.y + s * L } };
+}
+function cigGlow() {
+  const g = W.wilson, p = W.props.cig;
+  if (!p.lit) return 0;
+  if (p.state === 'held' && g.anim === 'smoke') { const c = (g.at % SMOKE_T) / SMOKE_T; return c > 0.2 && c < 0.45 ? 1 : 0.45; }
+  return 0.45;
+}
+function drawCig(ctx, C) {
+  const p = W.props.cig;
+  if (p.state === 'hidden') return;
+  const { a, b } = cigEnds(), f = { x: lerp(a.x, b.x, 0.3), y: lerp(a.y, b.y, 0.3) };
+  inked(ctx, () => { line(ctx, a.x, a.y, b.x, b.y, 0.62, nc('#f4f1ea')); line(ctx, a.x, a.y, f.x, f.y, 0.62, nc('#c98a4a')); });
+  if (INK || !p.lit) return;
+  const k = cigGlow(), e = { x: lerp(a.x, b.x, 0.97), y: lerp(a.y, b.y, 0.97) };
+  ctx.globalAlpha = 0.25 + 0.35 * k; ell(ctx, e.x, e.y, 1.1 + 0.6 * k, 1.1 + 0.6 * k, '#ffb050'); ctx.globalAlpha = 1;
+  ell(ctx, e.x, e.y, 0.36, 0.36, k > 0.8 ? '#fff0a0' : '#ff6a1a');
+}
+// A cigarette in a crab's mouth (drawn in the crab's own space, see drawCrab): where its tip is.
+const CRAB_CIG = { a: [0.5, 0.9], b: [4.4, -0.3] };
+function crabCigTip(a) { return { x: a.x + CRAB_CIG.b[0] * PROP_SCALE, y: a.y + CRAB_CIG.b[1] * PROP_SCALE + crabSink(a) * 14 }; }
+// Smoke: a thin wisp off a lit tip, a cloud breathed out after each drag, coughed-up puffs, and the crab's smoke rings.
+function updateCig(dt) {
+  const p = W.props.cig, g = W.wilson, cb = W.animals.crab;
+  if (p.lit && p.state !== 'hidden' && rnd() < dt * 4) { const e = cigEnds().b; fx('smoke', e); }
+  if (p.state === 'held' && g.anim === 'smoke') {
+    const c = (g.at % SMOKE_T) / SMOKE_T, m = g.rig.mouth || g.rig.nose, d = g.rig.d || 1;
+    if (c > 0.55 && c < 0.85 && rnd() < dt * 14) fx('exhale', { x: m.x + d * 1.2, y: m.y, vx: d * 9 });
+  }
+  if (g.anim === 'cough' && rnd() < dt * 5) { const m = g.rig.mouth || g.rig.nose, d = g.rig.d || 1; fx('exhale', { x: m.x + d * 1.2, y: m.y + 0.5, vx: d * 16 }); }
+  if (cb.visible && cb.cig && crabSink(cb) < 0.6) {
+    if (rnd() < dt * 3) { const e = crabCigTip(cb); fx('exhale', { x: e.x, y: e.y, vx: 2 }); }
+    cb.ring = (cb.ring || 0) - dt;
+    if (cb.ring <= 0 && cb.puff) { cb.ring = 1.1; fx('ring', { x: cb.x + 1.2 * PROP_SCALE, y: cb.y - 0.2 * PROP_SCALE }); }
+  }
+}
+// A fish (silver-blue with an orange fin), an old boot, a paperback, all small things drawn around their centre.
+function drawSmallProps(ctx, C) {
+  const night = W.time === 'night';
+  const at = p => {
+    if (p.state === 'held') { const h = W.wilson.rig.armR.e; return { x: h.x, y: h.y + (p.kind === 'book' ? -1 : 2) }; }
+    return { x: p.x, y: p.y };
+  };
+  const f = W.props.fish;
+  if (f.state !== 'hidden') {
+    // held, it is a hand's length (smaller than his head); eaten, it loses a bite at a time from the
+    // head end until only the bones are left
+    const held = f.state === 'held', hf = held ? heldFood(f) : null, a = held ? hf : at(f), n = f.bites || 0;
+    const wig = Math.sin(W.t * 18) * (held && !hf.eating && !f.cooked ? 0.35 : 0.04);
+    inked(ctx, () => scaled(ctx, a.x, a.y, () => {
+      if (held && hf.eating) ctx.scale(hf.d, 1); else ctx.rotate((held ? Math.PI / 2 : 0) + wig);
+      const ck = f.cooked || 0, bone = '#efe6d4';
+      if (n >= 5) {   // the skeleton
+        shape(ctx, mixHex('#8fb4d6', '#8a4a1c', ck), c => { c.moveTo(2.6, 0); c.lineTo(4.2, -1.4); c.lineTo(4.2, 1.4); c.closePath(); });
+        line(ctx, -2.2, 0, 2.8, 0, 0.3, bone);
+        for (let i = 0; i < 4; i++) { const x = -1 + i * 0.9; line(ctx, x, -0.9, x + 0.3, 0.9, 0.18, bone); }
+        ell(ctx, -2.4, 0, 0.9, 0.8, bone); if (!INK) ell(ctx, -2.5, -0.2, 0.25, 0.25, C.ink);
+        return;
+      }
+      bitten(ctx, biteRow(n, -3, 1.2, 0, 0.35), 1.05, () => {
+        shape(ctx, mixHex(night ? '#5f7896' : '#8fb4d6', '#8a4a1c', ck), c => { c.moveTo(2.6, 0); c.lineTo(4.2, -1.4); c.lineTo(4.2, 1.4); c.closePath(); });
+        ell(ctx, 0, 0, 2.8, 1.25, mixHex(night ? '#7d95b0' : '#b8d2ea', '#c8792e', ck));
+        if (INK) return;
+        if (n < 2) ell(ctx, -1.6, -0.3, 0.32, 0.32, C.ink);
+        line(ctx, 0.2, -1.1, 1.2, -1.6, 0.4, '#f08a3a');
+      });
+    }, held ? PROP_SCALE * 0.6 : PROP_SCALE));
+  }
+  const b = W.props.boot;
+  if (b.state !== 'hidden') {
+    const a = at(b);
+    inked(ctx, () => scaled(ctx, a.x, a.y, () => {
+      ctx.rotate(b.state === 'held' ? 0.9 : 0);
+      const leather = night ? '#3e2c22' : '#5e3f2a';
+      shape(ctx, leather, c => { c.moveTo(-1.6, -2.6); c.lineTo(0.6, -2.6); c.lineTo(0.8, 0); c.lineTo(3, 0.6); c.lineTo(3, 1.8); c.lineTo(-1.8, 1.8); c.closePath(); });
+      if (!INK) { line(ctx, -1.8, 1.6, 3, 1.6, 0.4, '#2a1c14'); ell(ctx, 2.6, -0.2, 0.5, 0.35, '#4f9a3c'); }
+    }));
+  }
+  const k = W.props.book;
+  if (k.state !== 'hidden') {
+    const a = at(k);
+    inked(ctx, () => scaled(ctx, a.x, a.y, () => {
+      shape(ctx, '#2f6fae', c => { c.moveTo(-2.6, -0.6); c.lineTo(0, 0.2); c.lineTo(2.6, -0.6); c.lineTo(2.6, 0.5); c.lineTo(0, 1.3); c.lineTo(-2.6, 0.5); c.closePath(); });
+      if (INK) return;
+      shape(ctx, '#fbf6e6', c => { c.moveTo(-2.4, -1.4); c.lineTo(0, -0.6); c.lineTo(2.4, -1.4); c.lineTo(2.4, -0.4); c.lineTo(0, 0.3); c.lineTo(-2.4, -0.4); c.closePath(); });
+      line(ctx, 0, -0.6, 0, 0.3, 0.15, '#9a8f78');
+    }));
+  }
+}
+// A campfire: a ring of stones, crossed driftwood logs with bark and pale cut ends, and layered
+// flames that flicker over a glowing bed of embers (size 0..1). It lights up the sand at night.
+function drawFire(ctx, C) {
+  const p = W.props.fire;
+  if (p.state === 'hidden' || p.size <= 0) return;
+  const s = ease(clamp(p.size, 0, 1)) * (p.big || 1), t = W.t, night = W.time === 'night';   // big: a bonfire
+  if (!INK) {
+    ctx.fillStyle = rad(ctx, p.x, p.y - 2, 0, p.x, p.y - 2, (night ? 26 : 12) * s, [[0, `rgba(255,170,70,${night ? 0.5 : 0.25})`], [1, 'rgba(255,170,70,0)']]);
+    ctx.fillRect(p.x - 26 * Math.max(1, s), p.y - 28 * Math.max(1, s), 52 * Math.max(1, s), 40 * Math.max(1, s));
+  }
+  const stone = night ? '#5d5a66' : '#9b8f7d';
+  const pebble = (x, y, rx, ry, col) => {
+    if (INK) { ell(ctx, x, y, rx, ry, col); return; }
+    const g = ctx.createRadialGradient(x - rx * 0.35, y - ry * 0.45, 0, x, y, rx * 1.1);
+    g.addColorStop(0, lit(col, 0.3)); g.addColorStop(0.6, col); g.addColorStop(1, dim(col, 0.45));
+    ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, TAU); ctx.fill();
+    ctx.strokeStyle = 'rgba(30,24,20,0.45)'; ctx.lineWidth = 0.12; ctx.stroke();
+  };
+  const ring = () => scaled(ctx, p.x, p.y, () => {
+    // the stones at the back, the scorched bed, the logs, then the stones in front
+    for (let i = 0; i < 7; i++) {
+      const a = Math.PI * (1.05 + i * 0.15), x = Math.cos(a) * 4.2, y = Math.sin(a) * 1.1 + 0.3;
+      pebble(x, y, 0.9, 0.55, i % 2 ? stone : lit(stone, 0.1));
+    }
+    if (!INK) { const g = ctx.createRadialGradient(0, 0.1, 0, 0, 0.1, 3.4); g.addColorStop(0, night ? '#3a1c10' : '#2a1a12'); g.addColorStop(1, 'rgba(40,26,18,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(0, 0.1, 3.6, 1, 0, 0, TAU); ctx.fill(); }
+    else ell(ctx, 0, 0.1, 3.3, 0.9, '#000');
+    for (const [x1, y1, x2, y2] of [[-3.2, 0.3, 3, -1.3], [-3, -1.3, 3.2, 0.2]]) {
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = INK ? INK.col : lin(ctx, 0, y1 - 0.5, 0, y1 + 0.5, [[0, '#a8794a'], [0.5, '#6e4826'], [1, '#3a2412']]);
+      ctx.lineWidth = 0.95 + (INK ? 2 * INK.w : 0); ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+      if (!INK) {
+        ctx.strokeStyle = 'rgba(30,18,8,0.55)'; ctx.lineWidth = 0.1; for (let k = 0.15; k < 0.9; k += 0.18) { const xx = x1 + (x2 - x1) * k, yy = y1 + (y2 - y1) * k; ctx.beginPath(); ctx.moveTo(xx - 0.15, yy - 0.4); ctx.lineTo(xx + 0.15, yy + 0.4); ctx.stroke(); }
+        ell(ctx, x2, y2, 0.42, 0.47, '#e2c08e'); ell(ctx, x2, y2, 0.2, 0.22, '#a77a4a');
+        // the burning middle of each log glows
+        const mx = (x1 + x2) / 2, my = (y1 + y2) / 2, gg = ctx.createRadialGradient(mx, my, 0, mx, my, 1.6); gg.addColorStop(0, 'rgba(255,120,30,0.8)'); gg.addColorStop(1, 'rgba(255,80,20,0)');
+        ctx.fillStyle = gg; ctx.beginPath(); ctx.ellipse(mx, my, 1.6, 0.6, Math.atan2(y2 - y1, x2 - x1), 0, TAU); ctx.fill();
+      }
+    }
+    for (let i = 0; i < 6; i++) {
+      const a = Math.PI * (0.08 + i * 0.17), x = Math.cos(a) * 4.3, y = Math.sin(a) * 1.3 + 0.45;
+      pebble(x, y, 1, 0.62, i % 2 ? stone : lit(stone, 0.12));
+    }
+  }, 1.6 * (1 + ((p.big || 1) - 1) * 0.35));
+  if (INK) { ring(); return; }
+  ring();
+  // the flames: many thin tongues, each licking up and swaying on its own clock, laid on with light
+  // (additive) so where they overlap they burn white-yellow, over a glowing bed of embers
+  scaled(ctx, p.x, p.y - 0.9, () => {
+    ctx.save();
+    const bed = ctx.createRadialGradient(0, 0.4, 0, 0, 0.4, 3 * s);
+    bed.addColorStop(0, 'rgba(255,230,140,0.95)'); bed.addColorStop(0.4, `rgba(255,${120 + Math.round(40 * Math.sin(t * 7))},30,0.85)`); bed.addColorStop(1, 'rgba(160,30,10,0)');
+    ctx.fillStyle = bed; ctx.beginPath(); ctx.ellipse(0, 0.5, 3 * s, 0.9, 0, 0, TAU); ctx.fill();
+    const N = 11;
+    for (let i = 0; i < N; i++) {
+      const u = i / (N - 1) - 0.5, seed = i * 1.618, life = (t * (1.4 + (i % 3) * 0.35) + seed) % 1;
+      const h = (5.6 - Math.abs(u) * 5.4) * s * (0.75 + 0.35 * Math.sin(t * (7 + i) + seed)) * (1 - life * 0.25);
+      const bx = u * 3.6 * s, w = (0.85 - Math.abs(u) * 0.5) * s, sway = Math.sin(t * (5 + i * 0.7) + seed * 3) * 0.6 * s;
+      const g = ctx.createLinearGradient(0, 0, 0, -h);
+      g.addColorStop(0, 'rgba(255,214,90,0.9)'); g.addColorStop(0.3, 'rgba(255,140,30,0.85)'); g.addColorStop(0.7, 'rgba(225,60,15,0.6)'); g.addColorStop(1, 'rgba(150,20,5,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(bx - w, 0.2);
+      ctx.bezierCurveTo(bx - w * 1.1, -h * 0.35, bx + sway * 0.4 - w * 0.5, -h * 0.65, bx + sway, -h);
+      ctx.bezierCurveTo(bx + sway * 0.4 + w * 0.5, -h * 0.6, bx + w * 1.1, -h * 0.3, bx + w, 0.2); ctx.closePath(); ctx.fill();
+    }
+    // the hot heart of it, yellow-white low down, laid on with light
+    ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 5; i++) {
+      const u = i / 4 - 0.5, h = (3.2 - Math.abs(u) * 2.4) * s * (0.8 + 0.25 * Math.sin(t * (11 + i) + i)), bx = u * 2 * s, w = 0.5 * s, sw = Math.sin(t * 8 + i * 2) * 0.3 * s;
+      const g = ctx.createLinearGradient(0, 0, 0, -h); g.addColorStop(0, 'rgba(255,240,170,0.5)'); g.addColorStop(0.6, 'rgba(255,190,80,0.25)'); g.addColorStop(1, 'rgba(255,150,40,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(bx - w, 0); ctx.quadraticCurveTo(bx - w, -h * 0.6, bx + sw, -h); ctx.quadraticCurveTo(bx + w, -h * 0.6, bx + w, 0); ctx.closePath(); ctx.fill();
+    }
+    ctx.globalCompositeOperation = 'source-over';
+    // sparks drifting up
+    for (let i = 0; i < 6; i++) {
+      const life = (t * 0.7 + i / 6) % 1, x = Math.sin(i * 7.3 + t * 2) * 1.6 * s * life + (i - 2.5) * 0.4 * s, y = -1 - life * 9 * s;
+      ctx.fillStyle = `rgba(255,${200 - Math.round(life * 120)},80,${(1 - life) * 0.9})`; ctx.beginPath(); ctx.arc(x, y, 0.16, 0, TAU); ctx.fill();
+    }
+    ctx.restore();
+  }, 1.6);
+  if (Math.random() < 0.08 * s) fx('smoke', { x: p.x + (Math.random() - 0.5) * 2, y: p.y - 5 });
+}
+
+/* ------------------------------------------------------------------- tide */
+const tideCache = { key: null };
+function lowTideLayer(cx, rx) {
+  const a = art(), im = a.backdropImg; if (!im.complete || !im.naturalWidth) return null;
+  const key = W.time + '|' + cx.toFixed(1) + '|' + rx.toFixed(1) + '|' + a.k;
+  if (tideCache.key === key) return tideCache;
+  const S = 4, k = a.k, ry = SHORE.ry, cy = SHORE.cy;
+  const X0 = cx - rx - 16, X1 = cx + rx + 16, Y0 = cy - ry - 16, Y1 = cy + ry + 14;
+  const w = Math.ceil((X1 - X0) * S), h = Math.ceil((Y1 - Y0) * S);
+  const mk = () => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.setTransform(S, 0, 0, S, -X0 * S, -Y0 * S); return [c, g]; };
+  // the band: soft on the sea side, tucked just under the painted beach on the inside
+  const [m, g] = mk();
+  g.filter = `blur(${2.2 * S}px)`; g.fillStyle = '#000';
+  g.beginPath(); g.ellipse(cx, cy + 0.6, rx + 8.5, ry + 5.2, 0, 0, TAU); g.fill();
+  g.globalCompositeOperation = 'destination-out'; g.filter = `blur(${0.8 * S}px)`;
+  g.beginPath(); g.ellipse(cx, cy, rx - 1.5, ry - 0.8, 0, 0, TAU); g.fill();
+  // filled with the painting's own sand colour (averaged from a patch left of the palm), with a fine grain
+  const px = a.island.cx - a.island.rx * 0.62, py = a.island.cy + a.island.rx * 0.01, pw = a.island.rx * 0.36, ph = a.island.rx * 0.09;
+  const one = document.createElement('canvas'); one.width = one.height = 1;
+  const og = one.getContext('2d', { willReadFrequently: true }); og.drawImage(im, px, py, pw, ph, 0, 0, 1, 1);
+  const [r, gg, b] = og.getImageData(0, 0, 1, 1).data;
+  const [c, cg] = mk();
+  cg.fillStyle = `rgb(${r},${gg},${b})`; cg.fillRect(X0, Y0, X1 - X0, Y1 - Y0);
+  for (let i = 0; i < 1400; i++) { const u = (Math.sin(i * 12.9898) * 43758.5453 % 1 + 1) % 1, v = (Math.sin(i * 78.233) * 12543.11 % 1 + 1) % 1; cg.fillStyle = i % 2 ? 'rgba(255,255,255,0.10)' : 'rgba(60,40,20,0.10)'; cg.fillRect(X0 + u * (X1 - X0), Y0 + v * (Y1 - Y0), 0.25, 0.18); }
+  // wet: darker and a little cooler, wettest at the water's edge
+  cg.globalCompositeOperation = 'multiply';
+  const wet = cg.createRadialGradient(cx, cy, rx * 0.95, cx, cy, rx + 9);
+  wet.addColorStop(0, W.time === 'night' ? '#b8bccc' : '#d8c8b4'); wet.addColorStop(1, W.time === 'night' ? '#8a92aa' : '#a8a0a0');
+  cg.save(); cg.translate(cx, cy); cg.scale(1, (ry + 5) / (rx + 8.5)); cg.translate(-cx, -cy); cg.fillStyle = wet; cg.fillRect(X0, Y0 - 100, X1 - X0, Y1 - Y0 + 200); cg.restore();
+  cg.globalCompositeOperation = 'destination-in'; cg.setTransform(1, 0, 0, 1, 0, 0); cg.drawImage(m, 0, 0);
+  return Object.assign(tideCache, { key, canvas: c, X0, Y0, w: X1 - X0, h: Y1 - Y0 });
+}
+// Low tide: the sea draws back and leaves a band of wet sand around the island, with the surf further out.
+function drawLowTide(ctx, t) {
+  if (W.tide !== 'low') return;
+  const xs = W.island.damage > 0.05 ? shoreX(W.island.damage) : ISLAND.x - ISLAND.rx;
+  const cx = (xs + SHORE.right) / 2, rx = (SHORE.right - xs) / 2, night = W.time === 'night';
+  ctx.save();
+  // Wet sand: the painting's own sand, darkened where the sea has just left it, fading out softly
+  // towards the water (made once per scene and kept).
+  const L = lowTideLayer(cx, rx);
+  if (L) ctx.drawImage(L.canvas, L.X0, L.Y0, L.w, L.h);
+  // a few pebbles left behind by the sea
+  for (let i = 0; i < 9; i++) {
+    const u = Math.PI * (0.62 + i * 0.09) + (i % 2) * Math.PI * 0.95;
+    ell(ctx, cx + Math.cos(u) * (rx + 5), SHORE.cy + Math.sin(u) * (SHORE.ry + 3.5), 0.7, 0.35, night ? '#4a4a5a' : '#9a8668');
+  }
+  ctx.restore();
+  // the surf, broken up so it laps rather than outlines
+  ctx.lineWidth = 0.55;
+  for (let i = 0; i < 60; i++) {
+    const u0 = (i / 60) * TAU, u1 = ((i + 0.7) / 60) * TAU, lap = 0.8 * Math.sin(t * 1.5) + 0.4 * Math.sin(u0 * 7 + t * 2.5);
+    const a = 0.25 + 0.35 * (0.5 + 0.5 * Math.sin(u0 * 5 + t * 1.2));
+    ctx.strokeStyle = night ? `rgba(220,232,255,${a})` : `rgba(255,255,255,${a + 0.15})`;
+    ctx.beginPath();
+    ctx.ellipse(cx, SHORE.cy + 0.6, rx + 10 + lap, SHORE.ry + 6 + lap * 0.3, 0, u0, u1); ctx.stroke();
+  }
+}
+
+/* --------------------------------------------------------------- visitors */
+// Passers-by that come and go on their own, whatever Wilson is doing: a gull crossing the sky,
+// a dolphin leaping far out, a plane far too high up to see him. Independent of the episodes,
+// so the same activity looks a little different every time.
+let visitorTimer = 12;
+const VISITORS = [
+  { kind: 'gull', weight: 3 }, { kind: 'dolphin', weight: 2, night: false }, { kind: 'plane', weight: 1 }
+];
+function spawnVisitor() {
+  const night = W.time === 'night';
+  const pool = VISITORS.filter(v => !(night && v.night === false));
+  let r = Math.random() * pool.reduce((a, v) => a + v.weight, 0), v = pool[0];
+  for (const o of pool) { r -= o.weight; if (r <= 0) { v = o; break; } }
+  const dir = Math.random() < 0.5 ? -1 : 1, x0 = dir > 0 ? view.left - 15 : view.right + 15;
+  if (v.kind === 'gull') W.visitors.push({ kind: 'gull', x: x0, y: lerp(view.top + 12, HORIZON - 25, Math.random()), dir, vx: dir * lerp(14, 22, Math.random()), phase: 0, k: lerp(0.6, 1.1, Math.random()), life: 60 });
+  if (v.kind === 'plane') W.visitors.push({ kind: 'plane', x: x0, y: view.top + 8 + Math.random() * 14, dir, vx: dir * 9, life: 90 });
+  if (v.kind === 'dolphin') {
+    const x = lerp(view.left + 20, ISLAND.x - ISLAND.rx - 20, Math.random());
+    W.visitors.push({ kind: 'dolphin', x0: x, x, y: HORIZON + 14, dir, t: 0, hops: 2 + Math.floor(Math.random() * 2), k: 0.55, water: HORIZON + 14.5, ang: 0, phase: 0, life: 6 });
+  }
+}
+function updateVisitors(dt) {
+  visitorTimer -= dt;
+  if (visitorTimer <= 0) { visitorTimer = lerp(18, 45, Math.random()); if (W.visitors.length < 3) spawnVisitor(); }
+  for (let i = W.visitors.length - 1; i >= 0; i--) {
+    const v = W.visitors[i]; v.life -= dt;
+    if (v.kind === 'gull' || v.kind === 'plane') { v.x += v.vx * dt; v.phase = (v.phase || 0) + dt * 11; if (v.kind === 'gull') v.y += Math.sin(W.t * 1.3 + i) * dt * 2; }
+    if (v.kind === 'dolphin') {
+      v.t += dt; v.phase += dt * 12;
+      const hop = v.t / 1.1, n = Math.floor(hop), f = hop - n;
+      v.x = v.x0 + v.dir * hop * 9; const py = v.y;
+      v.y = v.water + 2 - Math.sin(f * Math.PI) * 6; v.ang = Math.cos(f * Math.PI) * -0.9;
+      if ((py - v.water) * (v.y - v.water) < 0) fx('splash', { x: v.x, y: v.water });
+      if (n >= v.hops) v.life = 0;
+    }
+    if (v.life <= 0 || v.x < view.left - 40 || v.x > view.right + 40) W.visitors.splice(i, 1);
+  }
+}
+function drawVisitors(ctx, C) {
+  for (const v of W.visitors) {
+    if (v.kind === 'gull') drawGull(ctx, C, v);
+    else if (v.kind === 'dolphin') drawDolphin(ctx, C, v);
+    else if (v.kind === 'plane') {
+      const col = W.time === 'night' ? '#8a93a8' : '#e8ecf2', d = v.dir;
+      ell(ctx, v.x, v.y, 3.2, 0.55, col); line(ctx, v.x - d * 0.4, v.y, v.x - d * 1.6, v.y + 1.4, 0.5, col); line(ctx, v.x - d * 2.6, v.y, v.x - d * 3.2, v.y - 1.1, 0.4, col);
+      if (W.time === 'night' && Math.sin(W.t * 6) > 0.6) ell(ctx, v.x + d * 0.4, v.y + 0.5, 0.35, 0.35, '#ff5050');
+      else if (W.time !== 'night') { ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 0.4; ctx.beginPath(); ctx.moveTo(v.x - d * 3, v.y); ctx.lineTo(v.x - d * 30, v.y + 0.3); ctx.stroke(); }
+    }
+  }
 }

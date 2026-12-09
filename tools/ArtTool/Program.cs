@@ -161,7 +161,7 @@ internal static class Program
         // Close pin holes inside the crown so the filled background never shows through solid leaves.
         alpha = CloseHoles(alpha, bw, bh);
 
-        var hole = Dilate(alpha.Select(v => v > 0.01f).ToArray(), bw, bh, 3);
+        var hole = Dilate(alpha.Select(v => v > 0.01f).ToArray(), bw, bh, Math.Max(3, view.W / 400));
         Inpaint(bg, bx0, by0, bw, bh, hole);
         var sprite = Extract(view, bg, bx0, by0, bw, bh, alpha);
 

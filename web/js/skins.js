@@ -79,11 +79,16 @@ function drawPalmArt(ctx) {
   const a = art(), p = a.palm;
   if (!p.img.complete || !p.img.naturalWidth) return;
   const k = a.k, o = a.pivot;
-  ctx.save(); ctx.translate(o.x, o.y); ctx.rotate(palmAngle());
+  // felled (fall), chopped up and gone (gone), or growing back from the stump (grow): see forester.js
+  if (W.palm.gone) return;
+  const g = W.palm.grow ?? 1; if (g <= 0.01) return;
+  ctx.save(); ctx.translate(o.x, o.y + palmFall().drop); ctx.rotate(palmAngle()); if (g !== 1) ctx.scale(g, g);
   // A parched palm (drought): fronds go straw-coloured and droop a little.
   const dry = W.palm.dry;
   if (dry > 0) { ctx.filter = `sepia(${0.85 * dry}) saturate(${1 - 0.35 * dry}) brightness(${1 + 0.06 * dry})`; ctx.scale(1, 1 - 0.035 * dry); }
   ctx.drawImage(p.img, (p.x - p.px) / k, (p.y - p.py) / k, p.w / k, p.h / k);
+  ctx.filter = 'none';
+  if ((W.palm.notch || 0) > 0) drawNotch(ctx);
   ctx.restore();
 }
 // The coconut from the art. Size in world units comes from the art's scale.
@@ -107,7 +112,7 @@ const SKINS = {
   },
   fresh: {
     id: 'fresh', label: 'Fresh', lowRes: false, fps: 30, particleAlpha: true, font: '"Segoe UI", system-ui, sans-serif',
-    ink() { return 0.42; },
+    ink() { return 0.26; },   // a fine line, like the painted art, not a thick cartoon outline
     light(ctx, v) {
       ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
       const night = W.time === 'night';

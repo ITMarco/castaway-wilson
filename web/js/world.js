@@ -1,16 +1,28 @@
 'use strict';
 /* Castaway Wilson - world: reset, episode scheduling, simulation */
 // How high a prop's centre sits above the sand when it lies there.
-function restHeight(p) { return p.kind === 'shell' ? 1 : p.kind === 'ball' ? 3.4 * PROP_SCALE : p.kind === 'stick' ? 0.6 : coconutHalfHeight(); }
+const REST_HEIGHT = { shell: 1, ball: 3.4 * PROP_SCALE, stick: 0.6, fish: 1.2, boot: 2.2, book: 0.6, fire: 0, rangerboat: 0, sapling: 0, rod: 0, cig: 0.3, phone: 0.5, sprout: 0, bird: 2, button: 1, cutlery: 0, hat: 0, crate: 0, sandwich: 1.2, dinghy: 0 };
+function restHeight(p) { return REST_HEIGHT[p.kind] ?? coconutHalfHeight(); }
 function resetWorld() {
   const P = W.props;
   Object.assign(P.coconut, { state: 'palm', rot: 0 });
   Object.assign(P.shell, { state: 'hidden' });
   Object.assign(P.hole, { state: 'hidden', size: 0 });
-  W.animals.gull.visible = false; W.animals.crab.visible = false; W.animals.crab.snap = 0; W.animals.dolphin.visible = false;
+  W.animals.gull.visible = false; W.animals.crab.visible = false; W.animals.crab.snap = 0; W.animals.crab.cig = false; Object.assign(P.cig, { state: 'hidden', lit: 0 }); Object.assign(P.phone, { state: 'hidden', screen: null, zoom: 0, progress: 0, rot: 0 }); W.animals.dolphin.visible = false;
+  Object.assign(W.animals.hog, { visible: false, pose: 'stand', cutlery: false, eyes: 'open' });
+  for (const k of ['cutlery', 'bird', 'spit', 'button', 'lifeboat', 'hat']) Object.assign(P[k], { state: 'hidden', cooked: 0, eaten: 0, sink: 0, far: 0 });
+  Object.assign(W.wilson, { fat: 0, under: 0, ride: null, y: GROUND, popped: false, flush: 0 }); P.fish.cooked = 0;
+  Object.assign(P.crate, { state: 'hidden', chute: 0, open: false }); Object.assign(P.sandwich, { state: 'hidden', bites: 0 }); P.bird.bites = 0; P.fish.bites = 0;
+  Object.assign(P.dinghy, { state: 'hidden', chute: 0, packed: true, inflate: 0, hose: false, tow: false, drape: false, bitten: false, rot: 0, sink: 0, water: null });
+  Object.assign(W.animals.plane, { visible: false }); Object.assign(W.animals.shark, { visible: false, bite: 0, ang: 0, front: false });
   P.forest.rot = 0; P.forest.water = null;
-  W.bubbles = {}; W.palm.shake = 0; W.palm.dry = 0;
+  resetSky(); W.ship.speed = null;
+  W.bubbles = {}; W.palm.shake = 0; W.palm.dry = 0; Object.assign(W.palm, { fall: 0, grow: 1, gone: false, notch: 0 });
+  Object.assign(W.animals.poseidon, { visible: false, rise: 0, reach: 0, wag: 0, hold: false }); Object.assign(W.animals.mermaids, { visible: false, view: 0, peek: 0, dive: 0 });
+  Object.assign(W.animals.ranger, { visible: false, pose: 'stand', carry: null, boat: false }); P.rangerboat.state = 'hidden'; P.sapling.state = 'hidden'; P.fire.big = 1;
   Object.assign(P.stick, { state: 'hidden' });
+  if (W.wilson.hatBefore != null) W.hat = W.wilson.hatBefore;
+  W.outfit = null; W.change = null; W.changeFrom = null; Object.assign(W.wilson, { away: false, hatBefore: null, expr: null, exprUntil: null });
   Object.assign(W.weather, { rain: 0, dark: 0, flash: 0, glare: 0 });
   // What earlier stories left behind.
   W.island.damage = Number(W.state.island_damage) || 0;
@@ -18,34 +30,83 @@ function resetWorld() {
   settleOnShore();
 }
 
-let current = null, director = null;
+let current = null, director = null, firstScene = true;
 
 // Scene setup block of an episode: positions of fixed props for this story.
 function applyScene(scene) {
   const props = (scene && scene.props) || {};
   if (props.forest) { W.props.forest.x = islandX(props.forest.x); W.props.forest.state = props.forest.hidden ? 'hidden' : 'rest'; }
   if (props.anvil) { W.anvil.x = islandX(props.anvil.x); W.anvil.sunk = 0; }
+  if (scene && scene.hat) W.hat = scene.hat;
 }
-// The time of day is settled at the start of each episode.
+// What the clock says the scene should show (see isNight and currentTide).
+function desiredTime() { return isNight() && ART.night ? 'night' : 'day'; }
 function applyTime() {
-  W.time = isNight() && ART.night ? 'night' : 'day';
+  W.time = desiredTime();
   const a = art();
   HORIZON = a.horizonY; PALM_BASE.x = a.base.x;
 }
-// Play one episode. Picking another before it ends (N key) undoes what it changed so far.
-function playEpisode(ep) {
-  if (current) abandonEpisode();
-  current = ep;
-  applyTime();
+// A fresh scene: the time of day and the tide catch up with the clock, a new hat, props in place.
+function setupScene(ep) {
+  applyTime(); W.tide = currentTide();
   resetWorld();
   W.hat = pickHat();
   applyScene(ep.scene);
-  beginEpisode();
-  director = sequence([...ep.script, { do: 'wait', for: 2 }]);
-  showCard(ep);
+}
+// After an everyday activity (or one cut short): put away what it left lying about.
+// Wilson stays where he is, and so does Forest.
+const EVERYDAY_PROPS = ['rod', 'fish', 'boot', 'book', 'fire'];
+function tidyWorld() {
+  resetWorld();
+  for (const k of EVERYDAY_PROPS) Object.assign(W.props[k], { state: 'hidden', size: 0, cast: null, bite: 0 });
+}
+
+/* ---------------------------------------------------------- what plays next */
+// Two kinds of episode take turns, like the old screensavers did:
+//   everyday ("kind": "everyday")  short bits of island life (fishing, a nap, a stroll). They follow on
+//                                  from wherever Wilson is, without a title card, and chain loosely.
+//   specials (everything else)    the stories. After a run of everyday activities (see EVERYDAY_RUN
+//                                  in story.js) the scheduler drops one in, with a title card.
+// A scene change (the clock has turned to night, the tide has turned) always fades through black;
+// a special sometimes does anyway (FADE_CHANCE), and "fade": true on an episode always does.
+const FADE_CHANCE = 0.35, FADE_TIME = 1.1;
+let fadeTarget = 0;
+const call = fn => ({ update() { fn(); return true; } });
+const until = fn => ({ update() { return fn(); } });
+function playEpisode(ep, opts = {}) {
+  if (current) { abandonEpisode(); tidyWorld(); }
+  current = ep;
+  const everyday = ep.kind === 'everyday';
+  const sceneChange = desiredTime() !== W.time || currentTide() !== W.tide;
+  const fresh = firstScene || !everyday || sceneChange;
+  const fade = !firstScene && !opts.now && (sceneChange || ep.fade || (!everyday && Math.random() < FADE_CHANCE));
+  firstScene = false;
+  const start = () => {
+    if (fresh) {
+      setupScene(ep);
+      // an everyday activity after a fade picks up Wilson somewhere new
+      if (everyday && !ep.script.some(b => b.do === 'place')) {
+        const g = W.wilson;
+        if (W.time === 'night' && rnd() < 0.6) { g.x = islandX(157); g.dir = -1; setAnim(g, 'sleep', true); }
+        else { g.x = islandX(lerp(130, 195, rnd())); g.dir = rnd() < 0.5 ? -1 : 1; setAnim(g, 'idle', true); }
+        updateWilson(0);
+      }
+    }
+    beginEpisode();
+    if (!everyday) showCard(ep);
+  };
+  const steps = [];
+  if (fade) steps.push(call(() => { fadeTarget = 1; }), until(() => W.fade >= 1));
+  steps.push(call(start));
+  steps.push(call(() => { fadeTarget = 0; }));   // (also lifts a fade-out the last episode ended on)
+  steps.push(sequence(ep.script));
+  steps.push(everyday ? build({ do: 'wait', for: 0.4 }) : build({ do: 'wait', for: 2 }));
+  if (everyday) steps.push(call(tidyWorld));
+  let i = 0;
+  director = { update(dt) { while (i < steps.length) { if (!steps[i].update(dt)) return false; i++; dt = 0; } return true; } };
 }
 // Let the scheduler choose what happens next on the island (see story.js).
-function nextEpisode() { applyTime(); playEpisode(pickEpisode()); }
+function nextEpisode() { playEpisode(pickEpisode()); }
 
 /* ----------------------------------------------------------- simulate */
 function updateWorld(dt) {
@@ -65,6 +126,7 @@ function updateWorld(dt) {
       const h = W.wilson.rig.armR.e; p.x = h.x; p.y = h.y - restHeight(p) + 0.8;
     } else if (W.animals[p.state]) {
       const a = W.animals[p.state]; p.x = a.x; p.y = a.y + (p.kind === 'ball' ? 6.5 : 3.5) * PROP_SCALE;
+      if (p.kind === 'phone' && p.state === 'dolphin') phoneOnDolphin(p, a);
     } else if (p.state === 'float') {
       p.y += Math.sin(W.t * 2.4) * 0.03;
     }
@@ -77,7 +139,7 @@ function updateWorld(dt) {
   else if (cb.state === 'fall') { cb.vy += G * dt; cb.y += cb.vy * dt; if (cb.y >= GROUND - 1.5) { cb.y = GROUND - 1.5; cb.state = 'free'; } }
   if (cb.snap > 0 && cb.state !== 'nose') cb.snap = Math.max(0, cb.snap - dt);
   // tears while he cries
-  if (W.wilson.anim === 'cry' && Math.random() < dt * 9) {
+  if ((W.wilson.anim === 'cry' && Math.random() < dt * 9) || (W.wilson.anim === 'sadSit' && Math.random() < dt * 0.7)) {
     const h = W.wilson.rig.head, d = W.wilson.rig.d || 1;
     fx('tear', { x: h.x + d * (0.8 + Math.random() * 1.5) * WILSON_SCALE, y: h.y + 0.5 * WILSON_SCALE, vx: d * (6 + Math.random() * 10) });
   }
@@ -88,8 +150,18 @@ function updateWorld(dt) {
   }
   updateWeather(dt);
   updateShore(dt);
+  updateFeast(dt);
+  updateAirdrop(dt);
+  updateCig(dt);
+  updateSky(dt);
+  updateForester(dt); updateChange(dt); updateMermaids(dt); updateExpression(dt);
+  updateVisitors(dt);
+  W.fade = fadeTarget > W.fade ? Math.min(fadeTarget, W.fade + dt / FADE_TIME) : Math.max(fadeTarget, W.fade - dt / FADE_TIME);
   // background life
-  W.ship.x += dt * 2.5; if (W.ship.x > view.right + 200) W.ship.x = view.left - 40;
+  // A near ship sails past faster and then is gone; the far one keeps going round.
+  W.ship.x += dt * (W.ship.speed ?? (W.ship.near ? 9 : 2.5));   // "speed" set by a story (ship, tweak)
+  if (W.ship.near && W.ship.x > view.right + 40) { W.ship.near = 0; W.ship.x = view.left - 160; }
+  if (W.ship.x > view.right + 200) W.ship.x = view.left - 40;
   updateParts(dt);
 }
 

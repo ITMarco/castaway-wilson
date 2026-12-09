@@ -1,0 +1,29 @@
+# Where we are
+
+A running list of what is done and what is next, so work can pick up after a break.
+
+## Done (December 2026)
+
+- Upscaled backgrounds: the 3072px day scene and the matching night scene, calibrated in
+  `art/art.json` (rebuild with `./make-art.ps1`).
+- Painted mermaids from Marco's example (`art/source/mermaid.png`, rebuild with
+  `./tools/make-mermaids.ps1`): copper hair and violet tail, blonde and sea-teal, dark and gold.
+- Binocular view shows the painting itself, magnified.
+- Palm cut-out and the gap it leaves when chopped down, on the new art.
+- Poseidon repainted: shaded torso and arms, hair in strands, gold crown and trident.
+- Campfire repainted (flame tongues, hot heart, sparks, shaded stones and logs).
+- Forester and his launch repainted; finer outlines on all engine-drawn props.
+- New everyday episode: Green Thumb (the thought that sprouts something).
+- New episode: The Rematch (the crab returns; plays once pinches >= 1).
+- Gull and ship repainted.
+
+## Next
+
+1. Polish pass, painted standard for everything the engine still draws flat:
+   Forest's sparkles,
+   flung clothes in the costume change, the low-tide band (check it at night too).
+2. The night backdrop is still 1536px. When Marco has an upscaled night picture, drop it in
+   `art/source/night.jpg` and recalibrate the night block of `art/art.json`.
+3. More of the Crab Saga from docs/episodes.md (the theft, the war, the peace treaty).
+4. Painted art from Marco makes the biggest difference. Any character can be cut the same way as
+   the mermaid (a PNG, even on a checkerboard): Poseidon, the forester, the dolphin.

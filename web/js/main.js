@@ -89,14 +89,20 @@ function render() {
   // Backdrop: Marco's scene, a ship, glints on the water and the swaying palm.
   const at = sk.lowRes ? Math.floor(t * 4) / 4 : t;  // the pixel look animates in steps
   drawBackdrop(ctx, v);
+  drawPalmHole(ctx);
   drawFlood(ctx, at);
+  drawLowTide(ctx, at);
   drawShip(ctx, C);
+  drawMermaidsWorld(ctx);
+  drawVisitors(ctx, C);
   drawGlints(ctx, C, at, sk);
+  drawChange(ctx);
   drawPalm(ctx, C);
   if (sk.lowRes) { quantize(lctx, low.width, low.height, true); ctx.setTransform(v.s, 0, 0, v.s, -v.left * v.s, -v.top * v.s); }
   // Cast and props: cartoon sprites with outlines.
   drawHole(ctx, C);
   drawSprout(ctx, C);
+  drawFire(ctx, C);
   drawAnvil(ctx, C);
   const fo = W.props.forest;
   if (fo.state !== 'hidden') {
@@ -109,10 +115,35 @@ function render() {
       drawForest(ctx, C);
     }
   }
-  const g = W.wilson;
-  shadow(ctx, C, sk, g.x + g.pose.dx * WILSON_SCALE, GROUND + 0.5, 11 - Math.min(4, g.pose.lift * 1.5));
+  drawSpit(ctx, C);
+  const hog = W.animals.hog; if (hog.visible) drawHog(ctx, C, hog);
+  const sk2 = W.animals.shark; if (sk2.visible && !sk2.front) drawShark(ctx, C, sk2);
+  drawCrate(ctx, C);
+  const g = W.wilson, wet = wilsonWet();
+  if (!wet) shadow(ctx, C, sk, g.x + g.pose.dx * WILSON_SCALE, GROUND + 0.5, 11 - Math.min(4, g.pose.lift * 1.5));
+  // in the sea only the part of him above the water shows, in a ring of foam
+  if (wet) { ctx.save(); ctx.beginPath(); ctx.rect(v.left, v.top, v.vw, SEA_Y - v.top); ctx.clip(); }
+  drawPoseidonWorld(ctx, 'body');
   drawWilson(ctx, C);
+  drawPoseidonWorld(ctx, 'arm');
+  drawCutlery(ctx, C);
+  if (wet) { ctx.restore(); if (!g.ride && g.under < 0.9) { ctx.globalAlpha = 0.75; ell(ctx, g.x, SEA_Y, 8, 1.2, C.foam); ctx.globalAlpha = 1; } }
+  drawSapling(ctx, C);
+  if (W.animals.ranger.visible && !W.animals.ranger.boat) drawRanger(ctx, C, W.animals.ranger);
+  drawLifeboat(ctx, C);
+  drawDinghy(ctx, C);
+  const rg = W.animals.ranger; if (rg.visible && rg.boat) drawRanger(ctx, C, rg);
+  drawRangerBoat(ctx, C);
+  if (sk2.visible && sk2.front) drawShark(ctx, C, sk2);   // round the front of the boat, or leaping at it
+  drawSandwich(ctx, C);
+  drawFloatingHat(ctx, C);
+  drawBird(ctx, C);
+  drawButton(ctx, C);
   drawStick(ctx, C);
+  drawRod(ctx, C);
+  drawCig(ctx, C);
+  drawPhone(ctx, C);
+  drawSmallProps(ctx, C);
   for (const key of ['coconut', 'shell']) {
     const p = W.props[key];
     if (p.state !== 'hidden' && p.state !== 'palm') drawCoconut(ctx, C, p.x, p.y, p.rot, p.kind);
@@ -120,10 +151,16 @@ function render() {
   const cb = W.animals.crab; if (cb.visible) drawCrab(ctx, C, cb, t);
   const dp = W.animals.dolphin; if (dp.visible) drawDolphin(ctx, C, dp);
   const gl = W.animals.gull; if (gl.visible) drawGull(ctx, C, gl);
+  const pl = W.animals.plane; if (pl.visible) drawPlane(ctx, C, pl);
   drawParts(ctx, C, sk);
   drawWeatherTint(ctx);
+  drawFlung(ctx);
+  drawBinoView(ctx);
+  drawSky(ctx, C);
   drawBubbles(ctx, C, t, sk);
   sk.light(ctx, v, t);
+  drawPhoneZoom(ctx, C);
+  if (W.fade > 0) { ctx.fillStyle = `rgba(0,0,0,${ease(W.fade)})`; ctx.fillRect(v.left, v.top, v.vw, v.vh); }
 
   if (sk.lowRes) {
     quantize(lctx, low.width, low.height, false);
@@ -135,10 +172,17 @@ function render() {
 
 /* ------------------------------------------------------------- loop */
 let last = performance.now(), acc = 0;
+// Frames per second and the time a frame takes to draw, shown with the island state (I).
+const FPS = { n: 0, t: 0, fps: 0, ms: 0, msAcc: 0, frames: 0,
+  track(dt) { this.t += dt; this.n++; if (this.t >= 1) { this.fps = this.n / this.t; this.ms = this.frames ? this.msAcc / this.frames : 0; this.t = 0; this.n = 0; this.msAcc = 0; this.frames = 0; } },
+  draw(ms) { this.msAcc += ms; this.frames++; }
+};
 function frame(now) {
-  const dt = Math.min(0.1, (now - last) / 1000); last = now; acc += dt;
+  // The story runs on real time, however slowly frames are drawn: a slow frame is caught up in
+  // steps of at most 0.05 s (only a stall of over half a second, such as a hidden window, is skipped).
+  const dt = Math.min(0.5, (now - last) / 1000); last = now; acc += dt; FPS.track(dt);
   const step = 1 / (PREVIEW ? 10 : SKINS[skinId].fps); // the Control Panel preview runs slower
-  if (acc >= step) { const d = Math.min(acc, 0.1) * SPEED; acc = 0; let r = d; while (r > 0) { updateWorld(Math.min(r, 0.05)); r -= 0.05; } render(); }
+  if (acc >= step) { const d = acc * SPEED; acc = 0; let r = d; while (r > 0) { updateWorld(Math.min(r, 0.05)); r -= 0.05; } const t0 = performance.now(); render(); FPS.draw(performance.now() - t0); }
   requestAnimationFrame(frame);
 }
 
@@ -169,8 +213,10 @@ function drawInfo() {
   if (info.classList.contains('off')) return;
   const v = W.state, mode = SAVES ? 'saved' : PREVIEW ? 'preview, not saved' : 'test mode, not saved';
   const rows = Object.keys(v).map(k => `${k}: <b>${v[k]}</b>`).join('<br>');
-  const eps = EPISODES.map(ep => { const w = whyNot(ep); return `${ep === current ? '&#9654; ' : ''}${ep.id} <i>${w || 'may play'}</i> (${story.played[ep.id] || 0}x)`; }).join('<br>');
-  info.innerHTML = `<b>Island state</b> (${mode}, ${story.episodes} episodes)<br>${rows}<br><br><b>Episodes</b><br>${eps}`;
+  const eps = EPISODES.map(ep => { const w = whyNot(ep); return `${ep === current ? '&#9654; ' : ''}${ep.kind === 'everyday' ? '&middot; ' : ''}${ep.id} <i>${w || 'may play'}</i> (${story.played[ep.id] || 0}x)`; }).join('<br>');
+  const f = facts(), world = Object.keys(f).map(k => `${k}: <b>${f[k]}</b>`).join(' · ');
+  info.innerHTML = `<b>Speed</b> ${FPS.fps.toFixed(0)} fps, a frame takes ${FPS.ms.toFixed(1)} ms to draw (${SKINS[skinId].label} look)<br><br><b>World</b><br>${world}<br>everyday run: ${sinceSpecial} of ${runLength || '?'} before a story<br><br>` +
+    `<b>Island state</b> (${mode}, ${story.episodes} episodes)<br>${rows}<br><br><b>Episodes</b><br>${eps}`;
 }
 function toggleInfo() { info.classList.toggle('off'); drawInfo(); }
 setInterval(drawInfo, 500);
@@ -222,8 +268,9 @@ if (firstEp) playEpisode(firstEp); else nextEpisode();
 updateWilson(0);
 // Dev aid: ?skip=12 starts 12 seconds into the episode.
 for (let r = clamp(Number(params.get('skip')) || 0, 0, 600); r > 0; r -= 0.05) updateWorld(Math.min(r, 0.05));
-showUI();
-requestAnimationFrame(frame);
+// Dev aid: ?poses=1 shows every pose side by side instead of an episode (js/poses.js).
+if (params.get('poses')) startPoseSheet(params.get('poses'));
+else { showUI(); requestAnimationFrame(frame); }
 
 // Exposed for tinkering from the dev console.
 window.castaway = {
