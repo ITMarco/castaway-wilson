@@ -112,7 +112,7 @@ const SKINS = {
   },
   fresh: {
     id: 'fresh', label: 'Fresh', lowRes: false, fps: 30, particleAlpha: true, font: '"Segoe UI", system-ui, sans-serif',
-    ink() { return 0.42; },
+    ink() { return 0.26; },   // a fine line, like the painted art, not a thick cartoon outline
     light(ctx, v) {
       ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
       const night = W.time === 'night';
