@@ -23,14 +23,22 @@ internal static class Program
                 break;
 
             default:
+                Updater.CleanupOldFiles();
                 Application.Run(new SettingsForm(settings));
                 break;
         }
     }
 
-    /// <summary>One borderless window per monitor; any of them asking to exit closes all.</summary>
+    /// <summary>
+    /// One borderless window per monitor; any of them asking to exit closes all.
+    /// Meanwhile a newer release is downloaded in the background (at most once a day), and it is
+    /// installed once the windows have closed, so the next run is the new version.
+    /// </summary>
     private static void RunFullScreen(Settings settings)
     {
+        Updater.CleanupOldFiles();
+        _ = Task.Run(() => Updater.CheckAndDownloadInBackgroundAsync(settings));
+
         var forms = Screen.AllScreens.Select(screen => new ScreensaverForm(settings, screen)).ToList();
         foreach (var form in forms)
         {
@@ -39,5 +47,22 @@ internal static class Program
         }
 
         Application.Run();
+
+        foreach (var form in forms)
+        {
+            form.Dispose();
+        }
+
+        if (settings.AutoUpdate)
+        {
+            try
+            {
+                Updater.TryApplyStaged();
+            }
+            catch (UpdateException)
+            {
+                // Folder not writable: the settings dialog explains it when the user checks for updates.
+            }
+        }
     }
 }

@@ -18,6 +18,12 @@ internal sealed class Settings
 
     public static readonly string[] TimeOfDayOptions = ["auto", "day", "night"];
 
+    /// <summary>Check GitHub for a newer release once a day and install it when the screensaver closes.</summary>
+    public bool AutoUpdate { get; set; } = true;
+
+    /// <summary>When the last automatic update check ran (UTC).</summary>
+    public DateTime LastUpdateCheck { get; set; } = DateTime.MinValue;
+
     /// <summary>
     /// WebView2 needs a writable data folder. A .scr can run from System32, where the default
     /// location next to the executable is not writable, so it is always set explicitly.
@@ -39,6 +45,10 @@ internal sealed class Settings
         settings.Skin = key.GetValue(nameof(Skin)) as string == "fresh" ? "fresh" : "pixel";
         settings.PixelRows = key.GetValue(nameof(PixelRows)) is int rows && rows is 180 or 360 ? rows : 360;
         settings.TimeOfDay = key.GetValue(nameof(TimeOfDay)) is string time && TimeOfDayOptions.Contains(time) ? time : "auto";
+        settings.AutoUpdate = key.GetValue(nameof(AutoUpdate)) is not int auto || auto != 0;
+        settings.LastUpdateCheck = key.GetValue(nameof(LastUpdateCheck)) is long ticks && ticks > 0 && ticks <= DateTime.MaxValue.Ticks
+            ? new DateTime(ticks, DateTimeKind.Utc)
+            : DateTime.MinValue;
         return settings;
     }
 
@@ -48,5 +58,13 @@ internal sealed class Settings
         key.SetValue(nameof(Skin), Skin, RegistryValueKind.String);
         key.SetValue(nameof(PixelRows), PixelRows, RegistryValueKind.DWord);
         key.SetValue(nameof(TimeOfDay), TimeOfDay, RegistryValueKind.String);
+        key.SetValue(nameof(AutoUpdate), AutoUpdate ? 1 : 0, RegistryValueKind.DWord);
+    }
+
+    /// <summary>Saves only the check time, so a background check never overwrites choices made meanwhile.</summary>
+    public void SaveLastUpdateCheck()
+    {
+        using var key = Registry.CurrentUser.CreateSubKey(RegistryPath);
+        key.SetValue(nameof(LastUpdateCheck), LastUpdateCheck.Ticks, RegistryValueKind.QWord);
     }
 }

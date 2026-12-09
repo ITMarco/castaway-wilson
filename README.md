@@ -56,6 +56,19 @@ Requirements: .NET 8 SDK, Windows 10 or 11 (the WebView2 Runtime ships with both
 
 Output goes to `dist/`. Right-click `CastawayWilson.scr` and choose **Install**, keeping the `web` folder next to it. Settings (skin, pixel resolution, time of day) are stored in `HKCU\Software\CastawayWilson`.
 
+## Updates and releases
+
+The screensaver updates itself from [GitHub Releases](https://github.com/ITMarco/castaway-wilson/releases). While it runs it checks the latest release at most once a day; if that is newer, it downloads `CastawayWilson-<version>-win-x64.zip` in the background, checks it against GitHub's SHA-256 digest, and swaps the new files in when the screensaver closes, so the next run is the new version. The settings dialog shows the version and has **Check now** and **Install**, plus a checkbox to turn automatic updates off. The update needs write access to the folder the `.scr` is in (not `C:\Windows\System32`) and a public repository, since it reads the releases without signing in.
+
+To publish a release, push a version tag; `.github/workflows/release.yml` builds the package and creates the release:
+
+```powershell
+git tag v1.1.0
+git push origin v1.1.0
+```
+
+`./build.ps1 -Version 1.1.0 -Zip` builds the same package locally.
+
 ## Write an episode
 
 Add a file to `web/episodes/`, then add a `<script>` line for it in `web/index.html`. The object passed to `castawayEpisode` is plain JSON:

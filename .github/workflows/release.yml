@@ -1,0 +1,43 @@
+# Builds the screensaver and publishes it as a GitHub release when a version tag is pushed:
+#   git tag v1.1.0; git push origin v1.1.0
+# The release asset CastawayWilson-<version>-win-x64.zip is what the built-in auto-updater downloads.
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*.*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Build and package
+        shell: pwsh
+        run: ./build.ps1 -Version '${{ github.ref_name }}' -Zip
+
+      - name: Publish release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          $zip = Get-ChildItem dist -Filter 'CastawayWilson-*-win-x64.zip' | Select-Object -First 1
+          if (-not $zip) { throw 'No release package was built.' }
+          gh release view $env:TAG *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $env:TAG $zip.FullName --clobber
+          }
+          else {
+            gh release create $env:TAG $zip.FullName --title "Castaway Wilson $env:TAG" --generate-notes
+          }
+          if ($LASTEXITCODE -ne 0) { throw "gh failed with exit code $LASTEXITCODE." }

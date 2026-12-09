@@ -10,6 +10,11 @@ internal sealed class SettingsForm : Form
     private readonly RadioButton _fresh = new() { Text = "Fresh (smooth, lighting, parallax)", AutoSize = true };
     private readonly ComboBox _resolution = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 200 };
     private readonly ComboBox _timeOfDay = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 200 };
+    private readonly CheckBox _autoUpdate = new() { Text = "Check for updates daily and install them automatically", AutoSize = true };
+    private readonly Button _checkNow = new() { Text = "Check now", AutoSize = true };
+    private readonly Button _install = new() { AutoSize = true, Visible = false };
+    private readonly LinkLabel _updateStatus = new() { AutoSize = true, MaximumSize = new Size(360, 0), Margin = new Padding(3, 6, 3, 3) };
+    private ReleaseInfo? _release;
 
     public SettingsForm(Settings settings)
     {
@@ -32,6 +37,11 @@ internal sealed class SettingsForm : Form
         _timeOfDay.SelectedIndex = Math.Max(0, Array.IndexOf(Settings.TimeOfDayOptions, settings.TimeOfDay));
         _pixel.CheckedChanged += (_, _) => _resolution.Enabled = _pixel.Checked;
         _resolution.Enabled = _pixel.Checked;
+        _autoUpdate.Checked = settings.AutoUpdate;
+        _checkNow.Click += async (_, _) => await CheckForUpdateAsync();
+        _install.Click += async (_, _) => await InstallUpdateAsync();
+        _updateStatus.LinkClicked += (_, _) => OpenInBrowser(_release?.PageUrl ?? Updater.ReleasesPage);
+        SetStatus($"Version {Updater.CurrentVersion}.", link: false);
 
         var preview = new Button { Text = "Preview", AutoSize = true };
         var ok = new Button { Text = "OK", AutoSize = true, DialogResult = DialogResult.OK };
@@ -52,6 +62,12 @@ internal sealed class SettingsForm : Form
         layout.Controls.Add(_resolution);
         layout.Controls.Add(new Label { Text = "Time of day", AutoSize = true, Font = new Font(Font, FontStyle.Bold), Margin = new Padding(3, 12, 3, 3) });
         layout.Controls.Add(_timeOfDay);
+        layout.Controls.Add(new Label { Text = "Updates", AutoSize = true, Font = new Font(Font, FontStyle.Bold), Margin = new Padding(3, 12, 3, 3) });
+        layout.Controls.Add(_autoUpdate);
+        var updateButtons = new FlowLayoutPanel { FlowDirection = FlowDirection.LeftToRight, AutoSize = true, Margin = Padding.Empty };
+        updateButtons.Controls.AddRange([_checkNow, _install]);
+        layout.Controls.Add(updateButtons);
+        layout.Controls.Add(_updateStatus);
         layout.Controls.Add(buttons);
         Controls.Add(layout);
     }
@@ -61,6 +77,93 @@ internal sealed class SettingsForm : Form
         _settings.Skin = _fresh.Checked ? "fresh" : "pixel";
         _settings.PixelRows = _resolution.SelectedIndex == 1 ? 180 : 360;
         _settings.TimeOfDay = Settings.TimeOfDayOptions[Math.Max(0, _timeOfDay.SelectedIndex)];
+        _settings.AutoUpdate = _autoUpdate.Checked;
+    }
+
+    private async Task CheckForUpdateAsync()
+    {
+        _checkNow.Enabled = false;
+        _install.Visible = false;
+        SetStatus("Checking GitHub...", link: false);
+        try
+        {
+            _release = await Updater.CheckAsync();
+            if (!_release.IsNewer)
+            {
+                SetStatus($"Version {Updater.CurrentVersion} is the latest. Wilson remains stranded, but up to date.", link: false);
+            }
+            else if (!_release.HasPackage)
+            {
+                SetStatus($"Version {_release.Version} is out, but has no installer package yet. Release page", link: true);
+            }
+            else
+            {
+                _install.Text = $"Install {_release.Version}";
+                _install.Visible = true;
+                SetStatus($"Version {_release.Version} is available (you have {Updater.CurrentVersion}). What's new", link: true);
+            }
+        }
+        catch (UpdateException ex)
+        {
+            SetStatus(ex.Message + " Release page", link: true);
+        }
+        finally
+        {
+            _checkNow.Enabled = true;
+        }
+    }
+
+    private async Task InstallUpdateAsync()
+    {
+        if (_release is null)
+        {
+            return;
+        }
+
+        _install.Enabled = false;
+        _checkNow.Enabled = false;
+        SetStatus($"Downloading {_release.Version}...", link: false);
+        try
+        {
+            await Updater.DownloadAsync(_release);
+            var installed = await Task.Run(() => Updater.TryApplyStaged());
+            _install.Visible = false;
+            SetStatus(installed is null
+                ? "Nothing to install."
+                : $"Installed {installed}. Close this window; the screensaver uses the new version from its next start.", link: false);
+        }
+        catch (UpdateException ex)
+        {
+            _install.Enabled = true;
+            SetStatus(ex.Message + " Release page", link: true);
+        }
+        finally
+        {
+            _checkNow.Enabled = true;
+        }
+    }
+
+    /// <summary>Shows a status line; with <paramref name="link"/>, its last two words open the release page.</summary>
+    private void SetStatus(string text, bool link)
+    {
+        _updateStatus.Text = text;
+        _updateStatus.Links.Clear();
+        if (link)
+        {
+            var words = text.Split(' ');
+            var linkText = string.Join(' ', words[^2..]);
+            _updateStatus.Links.Add(text.Length - linkText.Length, linkText.Length);
+        }
+    }
+
+    private static void OpenInBrowser(string url)
+    {
+        if (!url.StartsWith("https://github.com/", StringComparison.OrdinalIgnoreCase))
+        {
+            url = Updater.ReleasesPage;
+        }
+
+        Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
     }
 
     private static void StartPreview()
