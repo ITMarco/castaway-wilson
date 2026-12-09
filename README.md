@@ -28,9 +28,10 @@ Open `web/index.html` directly (no build step, no web server needed).
 | T | Toggle pixel / fresh look |
 | D | Time of day: auto (night from 19:00 to 7:00), day, night |
 | R | Toggle pixel resolution (640x360 / 320x180) |
-| N | Next episode |
+| N | Next episode (the scheduler picks it) |
+| I | Island state: what the island remembers, and which episodes may play now or why not |
 
-URL options: `?skin=pixel|fresh`, `?res=360|180`, `?time=auto|day|night`, `?zoom=0.66` (how close the island is, see `SCENE_SCALE`), `?hat=hair|headband|coconut|sunhat|captain` (fix Wilson's headwear instead of picking one per episode), `?scr=1` (screensaver mode: no UI, any input exits), and for writing episodes `?speed=4` (fast-forward), `?ep=1` (start with that episode) and `?skip=12` (start 12 seconds in).
+URL options: `?skin=pixel|fresh`, `?res=360|180`, `?time=auto|day|night`, `?zoom=0.66` (how close the island is, see `SCENE_SCALE`), `?hat=hair|headband|coconut|sunhat|captain` (fix Wilson's headwear instead of picking one per episode), `?scr=1` (screensaver mode: no UI, any input exits), and for writing episodes `?speed=4` (fast-forward), `?ep=x-marks-the-spot` or `?ep=1` (start with that episode, whatever its requirements), `?state=fresh` (a brand-new island), `?state=crabs:hostile,island_damage:50` (start with these values set), `?state=reset` (wipe the saved island state for good) and `?skip=12` (start 12 seconds in).
 
 ## Change the scene art
 
@@ -89,7 +90,6 @@ castawayEpisode({
 | `anim` | `anim`, `for` | See `ANIMS` in `web/js/wilson.js` |
 | `say`, `think` | `who`, `kind` (`zzz`, `grawlix`, `speech`), `icon`, `text`, `for` | `who: "forest"` lets the volleyball speak |
 
-A `think` bubble is a comic cloud with a trail of shrinking puffs. It is built to act in a scene later: the bubble object exposes `box` (where the cloud is), `free = { x, y }` lets it drift loose from Wilson's head to that spot, and `rain` (a chance per frame, such as 0.5) makes it rain on whatever is under it.
 | `dig` | `with` (`hands`), `for` | Creates and grows a hole in front of Wilson |
 | `pickup`, `put` | `what`, `on` | Props: `coconut` (the one from the painted palm), `shell` |
 | `drop` | `what`, `from` (anchor or `sky`), `onto`, `time` | Ballistic arc that always hits its target |
@@ -99,9 +99,34 @@ A `think` bubble is a comic cloud with a trail of shrinking puffs. It is built t
 | `fx` | `kind` (`bonk`, `dust`, `feathers`), `at` | |
 | `show`, `hide`, `wait` | | |
 | `together`, `then` | list of blocks | Run in parallel / in sequence |
+| `set` | `values` | Change the island's state: `{ "do": "set", "values": { "crabs": "hostile", "bonks": { "add": 1 } } }` |
+| `if` | a condition, `then`, `else` | `{ "if": { "pinches": ">0" }, "then": [...], "else": [...] }` |
+
+A `think` bubble is a comic cloud with a trail of shrinking puffs. It is built to act in a scene later: the bubble object exposes `box` (where the cloud is), `free = { x, y }` lets it drift loose from Wilson's head to that spot, and `rain` (a chance per frame, such as 0.5) makes it rain on whatever is under it.
 
 Anchors usable in `at`, `onto`, `from` and paths: `wilson.head`, `wilson.nose`, `palm.top`, `anvil`, `hole`, any prop or animal name.
 
+### The island remembers
+
+Episodes leave things behind. `W.state` holds the island's memory (a damaged island, an angry crab, how often Wilson has been bonked); the keys and their starting values are listed in `STATE_DEFAULTS` in `web/js/story.js`, and an episode may add its own. `set` blocks change it, `if` blocks and `requires` read it. The state is saved (in the browser's local storage, which the `.scr` keeps in its own WebView2 folder) when an episode finishes, so an episode cut short by the screensaver closing leaves no trace and simply happens again later. With `?ep=` or `?state=` in the URL, and in the Control Panel preview, nothing is saved.
+
+A condition is an object whose tests must all pass: a value (`"crabs": "hostile"`), a list of allowed values (`"weight": ["overweight", "enormous"]`), a comparison (`"island_damage": ">0"`, `"palm": "!=missing"`), or what has played before (`"played": "crab-theft"`, `"unplayed": [...]`).
+
+### What plays next
+
+The scheduler in `web/js/story.js` picks the next episode at random, by `weight`, from those that may play now. Episode fields it reads, all optional:
+
+| Field | Meaning |
+| --- | --- |
+| `weight` | How likely it is picked, compared with the others that may play (default 1) |
+| `time` | `day` or `night`: only then |
+| `requires` | A condition that must hold |
+| `once` | Plays only once, ever |
+| `saga`, `part`, `sagaTitle` | A story told in order: part 2 waits for part 1, each part plays once, and two parts of one saga never play back to back |
+| `rest` | Sit out this many episodes after playing (default 2) |
+
+Press I in the browser to see the state and why each episode may or may not play.
+
 ## Planned
 
-Shovel digging, more animals, a weighted random episode picker, and a small in-browser episode editor.
+Shovel digging, more animals, the story episodes from `docs/episodes.md`, and a small in-browser episode editor.

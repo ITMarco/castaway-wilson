@@ -133,6 +133,14 @@ castawayEpisode({
       "at": "wilson.head"
     },
     {
+      "do": "set",
+      "values": {
+        "bonks": {
+          "add": 1
+        }
+      }
+    },
+    {
       "do": "anim",
       "anim": "dazed",
       "for": 2.2
@@ -309,6 +317,14 @@ castawayEpisode({
               "do": "fx",
               "kind": "bonk",
               "at": "wilson.head"
+            },
+            {
+              "do": "set",
+              "values": {
+                "bonks": {
+                  "add": 1
+                }
+              }
             }
           ]
         }
