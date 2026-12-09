@@ -29,7 +29,10 @@ const ANIMS = {
   dig: t => { const s = Math.sin(t * 13); return { hip: 6.5, legL: 0.55, legR: -0.45, lean: 1.0, armL: 0.5 + 0.55 * s, armR: 0.5 - 0.55 * s, head: -0.2, mouth: 'smile' }; },
   stare: t => ({ eyes: (t > 1.1 && t < 1.24) ? 'closed' : 'open', armL: 0.12, armR: 0.12 }),
   shrug: t => { const k = Math.sin(clamp(t / 1.2, 0, 1) * Math.PI); return { armL: 0.12 + 1.0 * k, armR: 0.12 + 1.0 * k, lift: 0.6 * k, head: 0.12 * k }; },
-  nod: t => ({ head: -0.25 * Math.abs(Math.sin(t * 5)), armL: 0.12, armR: 0.1, mouth: 'flat' })
+  nod: t => ({ head: -0.25 * Math.abs(Math.sin(t * 5)), armL: 0.12, armR: 0.1, mouth: 'flat' }),
+  // sitting and sobbing (tears come from world.js), and sitting happily rocking
+  cry: t => Object.assign({}, SIT, { lean: 0.22 + 0.05 * Math.sin(t * 9), armL: 1.6, armR: 1.7 + 0.08 * Math.sin(t * 9), head: -0.35 + 0.06 * Math.sin(t * 9), eyes: 'closed', mouth: 'o' }),
+  happy: t => Object.assign({}, SIT, { lean: -0.1 + 0.08 * Math.sin(t * 2.4), armL: 0.5, armR: 0.6, head: 0.15 + 0.05 * Math.sin(t * 2.4), mouth: 'smile' })
 };
 
 function setAnim(g, name, hard) {

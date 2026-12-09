@@ -144,17 +144,23 @@ const W = {
   t: 0,
   time: 'day',          // the scene being shown: 'day' or 'night'
   wilson: { x: 157, y: GROUND, dir: -1, anim: 'sleep', at: 0, pose: null, from: null, blend: 1, walkPhase: 0, rig: null },
-  palm: { shake: 0, amt: 0, sway: 0 },
+  palm: { shake: 0, amt: 0, sway: 0, dry: 0 },   // dry: 0 green .. 1 parched (drought)
+  island: { damage: 0 },                          // how much of the island the sea has taken, 0..100 (as drawn)
+  weather: { rain: 0, dark: 0, flash: 0, glare: 0 },        // a downpour over the whole scene, and how dark the sky is
   props: {
     coconut: { kind: 'coconut', state: 'palm', x: 0, y: 0, vx: 0, vy: 0, rot: 0 },
     shell: { kind: 'shell', state: 'hidden', x: 0, y: 0, vx: 0, vy: 0, rot: 0 },
     hole: { kind: 'hole', state: 'hidden', x: 0, y: GROUND, size: 0 },
-    forest: { kind: 'ball', state: 'rest', x: 102, y: GROUND - 3.4 * PROP_SCALE, rot: 0 }
+    forest: { kind: 'ball', state: 'rest', x: 102, y: GROUND - 3.4 * PROP_SCALE, rot: 0 },
+    stick: { kind: 'stick', state: 'hidden', x: 0, y: 0, vx: 0, vy: 0, rot: 0 },
+    sprout: { kind: 'sprout', state: 'hidden', x: 0, y: GROUND, size: 0 }
   },
   anvil: { x: 132, y: 131 },
   animals: {
     gull: { kind: 'gull', visible: false, x: 0, y: 0, dir: 1, phase: 0, state: 'free' },
-    crab: { kind: 'crab', visible: false, x: 0, y: 0, dir: 1, phase: 0, state: 'free', vy: 0, snap: 0 }
+    crab: { kind: 'crab', visible: false, x: 0, y: 0, dir: 1, phase: 0, state: 'free', vy: 0, snap: 0 },
+    // water: the sea's surface where it swims (set by the move block); it is drawn only above it
+    dolphin: { kind: 'dolphin', visible: false, x: 0, y: 0, dir: 1, phase: 0, state: 'free', water: null, ang: 0 }
   },
   bubbles: {},
   parts: [],

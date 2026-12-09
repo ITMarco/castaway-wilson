@@ -11,6 +11,7 @@ const DAY_COLORS = {
   gull: '#ffffff', gullDark: '#9aa6b4', beak: '#f5a83a',
   crab: '#e2401f', crabDark: '#9c2a14',
   rock: '#bba483', rockDark: '#8a7458', ball: '#f4efe2', ballSeam: '#8f8a80', paint: '#c42a1e',
+  dolphin: '#6d8fb3', dolphinDark: '#4a6a8f', dolphinBelly: '#dfe8f0',
   bubble: '#ffffff', star: '#ffd84a', ship: '#2c3440', shipLight: '#ffe9a0', foam: '#ffffff', glint: '#fff8dc'
 };
 // At night everything the moon lights is pulled towards the sky's navy.
@@ -79,6 +80,9 @@ function drawPalmArt(ctx) {
   if (!p.img.complete || !p.img.naturalWidth) return;
   const k = a.k, o = a.pivot;
   ctx.save(); ctx.translate(o.x, o.y); ctx.rotate(palmAngle());
+  // A parched palm (drought): fronds go straw-coloured and droop a little.
+  const dry = W.palm.dry;
+  if (dry > 0) { ctx.filter = `sepia(${0.85 * dry}) saturate(${1 - 0.35 * dry}) brightness(${1 + 0.06 * dry})`; ctx.scale(1, 1 - 0.035 * dry); }
   ctx.drawImage(p.img, (p.x - p.px) / k, (p.y - p.py) / k, p.w / k, p.h / k);
   ctx.restore();
 }
