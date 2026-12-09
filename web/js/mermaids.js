@@ -76,60 +76,186 @@ function drawMerRock(ctx, x, y, k, t) {
 // The sea god, risen from the water to his waist, facing +x: sea-green skin, a great white beard
 // and mane, a gold crown and trident, and a face like thunder. Origin at the waterline; about 110
 // units tall at k = 1. hand: where his near hand is, in his own units (null: on his hip).
+// Painted rather than outlined: soft light from the upper left, shaded muscle, strands in the hair.
+
+// A soft round patch of light or shade.
+function glow(ctx, x, y, rx, ry, col, a) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(1, ry / rx);
+  const g = ctx.createRadialGradient(0, 0, 0, 0, 0, rx); g.addColorStop(0, col); g.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.globalAlpha = a; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, rx, 0, TAU); ctx.fill(); ctx.restore();
+}
+// A tapered limb from a to b, width wa to wb, lit on one side.
+function limb(ctx, a, b, wa, wb, col, dk) {
+  const dx = b.x - a.x, dy = b.y - a.y, l = Math.hypot(dx, dy) || 1, nx = -dy / l, ny = dx / l;
+  ctx.beginPath();
+  ctx.moveTo(a.x + nx * wa / 2, a.y + ny * wa / 2); ctx.lineTo(b.x + nx * wb / 2, b.y + ny * wb / 2);
+  ctx.arc(b.x, b.y, wb / 2, Math.atan2(ny, nx), Math.atan2(ny, nx) + Math.PI);
+  ctx.lineTo(a.x - nx * wa / 2, a.y - ny * wa / 2);
+  ctx.arc(a.x, a.y, wa / 2, Math.atan2(-ny, -nx), Math.atan2(-ny, -nx) + Math.PI);
+  const g = ctx.createLinearGradient(a.x + nx * wa / 2, a.y + ny * wa / 2, a.x - nx * wa / 2, a.y - ny * wa / 2);
+  g.addColorStop(0, dk); g.addColorStop(0.55, col); g.addColorStop(0.85, lit(col, 0.18)); g.addColorStop(1, col);
+  ctx.fillStyle = g; ctx.fill();
+}
+// A bent arm along points pts, w thick: one seamless stroke in shadow, a lit stroke over it offset
+// towards the light (upper left), and a thin highlight.
+function arm(ctx, pts, w, col, dk) {
+  const path = (ox, oy) => { ctx.beginPath(); pts.forEach((q, i) => i ? ctx.lineTo(q.x + ox, q.y + oy) : ctx.moveTo(q.x + ox, q.y + oy)); };
+  ctx.lineCap = ctx.lineJoin = 'round';
+  path(0, 0); ctx.strokeStyle = 'rgba(10,30,30,0.45)'; ctx.lineWidth = w + 0.8; ctx.stroke();
+  path(0, 0); ctx.strokeStyle = dk; ctx.lineWidth = w; ctx.stroke();
+  path(-w * 0.12, -w * 0.12); ctx.strokeStyle = col; ctx.lineWidth = w * 0.72; ctx.stroke();
+  path(-w * 0.26, -w * 0.26); ctx.strokeStyle = lit(col, 0.28); ctx.globalAlpha = 0.55; ctx.lineWidth = w * 0.18; ctx.stroke(); ctx.globalAlpha = 1;
+}
+// Hair: a soft mass, then strands over it.
+function hairMass(ctx, build, top, bot) {
+  ctx.beginPath(); build(ctx);
+  ctx.fillStyle = lin(ctx, 0, top, 0, bot, [[0, nc('#fbfbf6')], [0.6, nc('#e4e6e2')], [1, nc('#b9c0c2')]]); ctx.fill();
+  ctx.strokeStyle = 'rgba(80,90,95,0.35)'; ctx.lineWidth = 0.5; ctx.stroke();
+}
+function strands(ctx, list, t) {
+  ctx.lineCap = 'round';
+  list.forEach(([x0, y0, cx, cy, x1, y1, w], i) => {
+    const sw = Math.sin(t * 2.2 + i * 1.7) * 0.8;
+    ctx.strokeStyle = i % 3 === 0 ? 'rgba(150,160,165,0.55)' : i % 3 === 1 ? 'rgba(255,255,255,0.8)' : 'rgba(200,206,206,0.6)';
+    ctx.lineWidth = w || 0.7; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo(cx + sw, cy, x1 + sw * 1.4, y1); ctx.stroke();
+  });
+}
+function drawTrident(ctx, x, top, bot) {
+  const gold = nc('#e2b23a');
+  // the shaft: a round gold rod
+  const g = ctx.createLinearGradient(x - 1.4, 0, x + 1.4, 0); g.addColorStop(0, nc('#7a5512')); g.addColorStop(0.45, nc('#f3d27a')); g.addColorStop(1, nc('#8c6418'));
+  ctx.fillStyle = g; ctx.fillRect(x - 1.3, top, 2.6, bot - top);
+  // the head: three barbed prongs on a crossbar
+  const head = c => {
+    c.moveTo(x - 10, top + 2); c.lineTo(x - 10.6, top - 12); c.lineTo(x - 13, top - 9); c.lineTo(x - 10.4, top - 17); c.lineTo(x - 8, top - 9.5); c.lineTo(x - 8.4, top - 2);
+    c.quadraticCurveTo(x - 4, top + 1, x - 1.4, top - 1); c.lineTo(x - 1.4, top - 18); c.lineTo(x - 3.6, top - 15); c.lineTo(x, top - 25); c.lineTo(x + 3.6, top - 15); c.lineTo(x + 1.4, top - 18); c.lineTo(x + 1.4, top - 1);
+    c.quadraticCurveTo(x + 4, top + 1, x + 8.4, top - 2); c.lineTo(x + 8, top - 9.5); c.lineTo(x + 10.4, top - 17); c.lineTo(x + 13, top - 9); c.lineTo(x + 10.6, top - 12); c.lineTo(x + 10, top + 2);
+    c.quadraticCurveTo(x, top + 7, x - 10, top + 2); c.closePath();
+  };
+  ctx.beginPath(); head(ctx);
+  ctx.fillStyle = lin(ctx, x - 12, top - 24, x + 12, top + 6, [[0, lit(gold, 0.35)], [0.45, gold], [1, dim(gold, 0.45)]]); ctx.fill();
+  ctx.strokeStyle = nc('#6b4a10'); ctx.lineWidth = 0.6; ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,250,220,0.7)'; ctx.lineWidth = 0.5;
+  ctx.beginPath(); ctx.moveTo(x - 0.5, top - 20); ctx.lineTo(x - 0.5, top - 3); ctx.moveTo(x - 9.6, top - 13); ctx.lineTo(x - 9.2, top - 2); ctx.stroke();
+  ctx.fillStyle = nc('#3aa6c8'); ctx.beginPath(); ctx.ellipse(x, top + 2.4, 1.6, 1.3, 0, 0, TAU); ctx.fill();
+  glow(ctx, x - 0.4, top + 2, 0.8, 0.6, '#ffffff', 0.9);
+}
 function drawPoseidon(ctx, x, y, k, dir, p, part, handAt) {
-  const skin = nc('#5fae9e'), skinDk = nc('#3d7f72'), white = nc('#f4f4f0'), gold = nc('#e8b830'), t = W.t;
+  const skin = nc('#62b3a2'), skinDk = nc('#2f6e63'), skinLt = nc('#a6e0cf'), t = W.t;
   const rise = ease(clamp(p.rise ?? 1, 0, 1)), dy = (1 - rise) * 120;
   scaled(ctx, x, y, () => {
     ctx.scale(dir, 1); ctx.translate(0, dy);
-    if (part === 'arm') { inked(ctx, () => poseidonArm(ctx, p, handAt, skin)); return; }
-    inked(ctx, () => {
-      // the trident in his far hand, then the far arm holding it
-      line(ctx, -30, 20, -30, -112, 2.4, nc('#c98f1e'));
-      shape(ctx, gold, c => { c.moveTo(-40, -112); c.lineTo(-40, -124); c.lineTo(-38, -120); c.quadraticCurveTo(-36, -110, -31.2, -110); c.lineTo(-31.2, -130); c.lineTo(-30, -126); c.lineTo(-28.8, -130); c.lineTo(-28.8, -110); c.quadraticCurveTo(-24, -110, -22, -120); c.lineTo(-20, -124); c.lineTo(-20, -112); c.quadraticCurveTo(-24, -105, -30, -104); c.quadraticCurveTo(-36, -105, -40, -112); c.closePath(); });
-      line(ctx, -18, -50, -26, -34, 9, skinDk); line(ctx, -26, -34, -30, -52, 8, skinDk); ell(ctx, -30, -53, 5, 4.5, skinDk);
-      // the mane behind his head
-      shape(ctx, dim(white, 0.08), c => { c.moveTo(-6, -92); for (let i = 0; i < 6; i++) { const yy = -88 + i * 9, sw = Math.sin(t * 2 + i) * 1.5; c.quadraticCurveTo(-22 + sw, yy + 2, -14 + sw, yy + 6); } c.lineTo(-4, -40); c.closePath(); });
-      // the torso, chest and belly, rising out of the water
-      shape(ctx, lin(ctx, -24, -60, 24, 0, [[0, lit(skin, 0.15)], [0.6, skin], [1, skinDk]]), c => { c.moveTo(-17, 4); c.quadraticCurveTo(-21, -22, -24, -48); c.quadraticCurveTo(-22, -60, -6, -62); c.lineTo(10, -62); c.quadraticCurveTo(26, -58, 24, -44); c.quadraticCurveTo(20, -22, 18, 4); c.closePath(); });
-      if (!INK) { curve(ctx, 0.8, skinDk, c => { c.moveTo(2, -44); c.quadraticCurveTo(10, -38, 20, -42); }); curve(ctx, 0.8, skinDk, c => { c.moveTo(-14, -44); c.quadraticCurveTo(-6, -38, 0, -42); }); for (let i = 0; i < 3; i++) curve(ctx, 0.6, skinDk, c => { c.moveTo(-2, -30 + i * 8); c.lineTo(8, -30 + i * 8); }); }
-      // neck and head
-      rect(ctx, -4, -72, 12, 12, skin);
-      ell(ctx, 2, -80, 13, 14, skin);
-      ell(ctx, 15, -78, 4.5, 3.2, skin);               // a big nose
-      // the beard: a great white wavy fall over his chest
-      shape(ctx, white, c => { c.moveTo(-6, -76); c.quadraticCurveTo(-8, -60, -4, -46); for (let i = 0; i < 4; i++) { const xx = -2 + i * 5, sw = Math.sin(t * 2.4 + i) * 0.8; c.quadraticCurveTo(xx + 1 + sw, -38 + (i % 2) * 3, xx + 4, -44); } c.quadraticCurveTo(20, -56, 15, -72); c.quadraticCurveTo(8, -68, 2, -70); c.closePath(); });
-      // the crown
-      shape(ctx, lin(ctx, 0, -104, 0, -90, [[0, lit(gold, 0.3)], [1, dim(gold, 0.2)]]), c => { c.moveTo(-10, -90); c.lineTo(-11, -100); c.lineTo(-7, -95); c.lineTo(-4, -106); c.lineTo(0, -96); c.lineTo(4, -108); c.lineTo(8, -96); c.lineTo(12, -104); c.lineTo(13, -94); c.lineTo(14, -90); c.closePath(); });
-    });
-    if (!INK) {
-      // the angry face: a brow like a thundercloud, a glaring eye, a scowl in the beard
-      ell(ctx, 4, -101, 1.6, 1.6, nc('#3aa0e0')); ell(ctx, 10, -98.5, 1.2, 1.2, nc('#e04040'));
-      ell(ctx, 8.5, -82, 3, 2.6, '#ffffff'); ell(ctx, 10, -81.4, 1.3, 1.5, '#1a0e08'); ell(ctx, 10.4, -81.9, 0.4, 0.4, '#ffffff');
-      line(ctx, 2.5, -88.5, 14, -84, 3, nc('#e6e6e0')); line(ctx, 2.5, -88.5, 14, -84, 1, '#3a3a36');
-      curve(ctx, 1.2, '#5a2018', c => { c.moveTo(8, -67); c.quadraticCurveTo(12, -70, 16, -67); });
-      ell(ctx, -3, -79, 3, 3.6, dim(skin, 0.1));     // his ear, in the mane
-    }
+    if (part === 'arm') { poseidonArm(ctx, p, handAt, skin, skinDk); return; }
+    // the mane, flowing back behind his head and shoulders
+    const sway = Math.sin(t * 1.6) * 1.2;
+    hairMass(ctx, c => { c.moveTo(4, -96); c.bezierCurveTo(-14, -100, -24 + sway, -88, -22 + sway, -70); c.bezierCurveTo(-26 + sway, -58, -20 + sway, -48, -26 + sway * 1.3, -38); c.bezierCurveTo(-16, -42, -10, -50, -6, -56); c.lineTo(2, -70); c.closePath(); }, -100, -38);
+    strands(ctx, [[0, -95, -16, -94, -20, -76], [-4, -92, -20, -84, -22, -64], [-6, -86, -18, -70, -24, -46], [-8, -80, -16, -64, -20, -42], [-2, -90, -12, -80, -16, -60, 1], [-10, -74, -22, -60, -25, -40], [-4, -84, -14, -70, -12, -54]], t);
+    // the trident in his far hand, and the far arm holding it, hanging down beside him
+    drawTrident(ctx, -31, -110, 22);
+    const farS = dim(skin, 0.16), farD = dim(skinDk, 0.15);
+    arm(ctx, [{ x: -21, y: -55 }, { x: -27.5, y: -37 }, { x: -31, y: -23 }], 9, farS, farD);
+    ctx.beginPath(); ctx.ellipse(-31, -21, 4.4, 3.8, 0.2, 0, TAU);
+    ctx.fillStyle = lin(ctx, -35, -24, -27, -18, [[0, farS], [1, farD]]); ctx.fill();
+    ctx.strokeStyle = 'rgba(20,40,40,0.35)'; ctx.lineWidth = 0.4; for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(-29.2, -22.6 + i * 1.5, 1.1, -1.3, 1.3); ctx.stroke(); }
+    // the torso: a trapezius sloping to big round shoulders, a V down to the waist
+    const torso = c => {
+      c.moveTo(-15, 6); c.bezierCurveTo(-16, -6, -18, -16, -20, -26); c.bezierCurveTo(-22, -34, -23, -40, -24, -45);
+      c.bezierCurveTo(-29, -47, -30, -56, -25, -60); c.bezierCurveTo(-21, -63, -15, -63, -10, -64); c.quadraticCurveTo(-4, -66, 0, -68);
+      c.lineTo(9, -68); c.quadraticCurveTo(14, -65, 20, -63); c.bezierCurveTo(26, -62, 31, -58, 30.5, -52); c.bezierCurveTo(30, -47, 28, -45, 26, -44);
+      c.bezierCurveTo(24, -36, 22, -26, 20, -16); c.bezierCurveTo(19, -8, 17, -2, 16, 6); c.closePath();
+    };
+    ctx.beginPath(); torso(ctx);
+    ctx.fillStyle = lin(ctx, -26, -64, 28, 6, [[0, lit(skin, 0.14)], [0.5, skin], [1, skinDk]]); ctx.fill();
+    ctx.save(); ctx.beginPath(); torso(ctx); ctx.clip();
+    // the shoulders, round and lit; the chest in two broad planes with a shadow beneath
+    glow(ctx, -22, -56, 7, 6, skinLt, 0.6); glow(ctx, 24, -55, 6.5, 6, lit(skin, 0.1), 0.45);
+    glow(ctx, -6, -51, 12, 7, skinLt, 0.5); glow(ctx, 13, -51, 11, 6.5, skinLt, 0.3);
+    ctx.strokeStyle = 'rgba(25,70,62,0.35)'; ctx.lineWidth = 2.4; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-17, -45); ctx.quadraticCurveTo(-7, -39, 2.5, -43); ctx.moveTo(5, -43); ctx.quadraticCurveTo(14, -39, 24, -45); ctx.stroke();
+    ctx.strokeStyle = 'rgba(25,70,62,0.18)'; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(4, -44); ctx.lineTo(4, -6); ctx.stroke();                         // the line down his middle
+    ctx.beginPath(); ctx.moveTo(-6, -30); ctx.quadraticCurveTo(4, -28, 14, -30); ctx.moveTo(-5, -19); ctx.quadraticCurveTo(4, -17, 13, -19); ctx.stroke();
+    glow(ctx, -24, -24, 4, 22, skinLt, 0.45);                                                        // light down his side
+    glow(ctx, 24, -18, 7, 28, skinDk, 0.55);                                                         // shade on the far side
+    ctx.restore();
+    ctx.strokeStyle = 'rgba(15,45,40,0.4)'; ctx.lineWidth = 0.5; ctx.beginPath(); torso(ctx); ctx.stroke();
+    // neck and head
+    ctx.fillStyle = lin(ctx, -4, -74, 10, -60, [[0, skin], [1, skinDk]]); ctx.fillRect(-4, -74, 13, 13);
+    ctx.beginPath(); ctx.ellipse(3, -81, 12.5, 14, 0, 0, TAU);
+    const hg = ctx.createRadialGradient(-1, -88, 2, 3, -81, 16); hg.addColorStop(0, skinLt); hg.addColorStop(0.5, skin); hg.addColorStop(1, skinDk);
+    ctx.fillStyle = hg; ctx.fill();
+    // the big nose, the cheek flushed with rage
+    ctx.beginPath(); ctx.moveTo(12, -84); ctx.quadraticCurveTo(20.5, -80, 18.5, -75.5); ctx.quadraticCurveTo(15, -74, 12.5, -76); ctx.closePath();
+    ctx.fillStyle = lin(ctx, 12, -84, 19, -75, [[0, skin], [1, skinDk]]); ctx.fill();
+    glow(ctx, 16.5, -79.5, 1.5, 1, '#ffffff', 0.4);
+    glow(ctx, 9, -76, 4.5, 3, '#c0504a', 0.45);
+    // the mane over his crown and his ear, then the beard: a great white fall over his chest
+    hairMass(ctx, c => { c.moveTo(-9, -84); c.bezierCurveTo(-9, -96, 2, -98, 12, -93); c.quadraticCurveTo(6, -92, 1, -88); c.quadraticCurveTo(-3, -80, -3, -72); c.quadraticCurveTo(-8, -74, -9, -84); c.closePath(); }, -98, -72);
+    const bs = t * 2.4;
+    hairMass(ctx, c => {
+      c.moveTo(-4, -75); c.bezierCurveTo(-8, -62, -6, -50, -2, -42);
+      for (let i = 0; i < 4; i++) { const xx = -2 + i * 5.5, sw = Math.sin(bs + i) * 0.8; c.quadraticCurveTo(xx + 1.5 + sw, -34 + (i % 2) * 3, xx + 5 + sw * 0.5, -41 - (i % 2)); }
+      c.bezierCurveTo(22, -52, 20, -64, 17, -72); c.quadraticCurveTo(13, -69, 9, -70); c.quadraticCurveTo(4, -73, -4, -75); c.closePath();
+    }, -75, -34);
+    strands(ctx, [[0, -72, -2, -58, 1, -42], [4, -71, 4, -56, 6, -40], [8, -70, 9, -55, 11, -41], [12, -70, 14, -56, 15, -42], [15, -70, 19, -58, 19, -46], [2, -66, 2, -54, 3.5, -44, 1], [10, -66, 11, -54, 13, -44, 1]], t);
+    // the moustache, the scowl beneath it
+    ctx.fillStyle = nc('#f6f6f2'); ctx.beginPath(); ctx.moveTo(6, -72.5); ctx.quadraticCurveTo(12, -76, 18, -72); ctx.quadraticCurveTo(20, -68, 17, -66.5); ctx.quadraticCurveTo(13, -70, 9, -68.5); ctx.quadraticCurveTo(6, -68, 6, -72.5); ctx.fill();
+    ctx.strokeStyle = 'rgba(90,100,104,0.5)'; ctx.lineWidth = 0.4; ctx.stroke();
+    ctx.fillStyle = nc('#3a1410'); ctx.beginPath(); ctx.moveTo(10, -66.5); ctx.quadraticCurveTo(13.5, -68.6, 17, -66.2); ctx.quadraticCurveTo(13.5, -66.8, 10, -66.5); ctx.fill();
+    // the glaring eye under a brow like a thundercloud
+    ctx.fillStyle = '#fbfbf7'; ctx.beginPath(); ctx.moveTo(5.5, -82); ctx.quadraticCurveTo(9, -85, 13, -82.5); ctx.quadraticCurveTo(9, -79.5, 5.5, -82); ctx.fill();
+    ctx.fillStyle = nc('#1d6f8c'); ctx.beginPath(); ctx.arc(10.2, -82.3, 1.5, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#0b0b0b'; ctx.beginPath(); ctx.arc(10.4, -82.3, 0.75, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(10.8, -82.9, 0.35, 0, TAU); ctx.fill();
+    ctx.strokeStyle = nc('#22403b'); ctx.lineWidth = 0.6; ctx.beginPath(); ctx.moveTo(5.2, -82); ctx.quadraticCurveTo(9, -85.6, 13.4, -82.6); ctx.stroke();
+    ctx.fillStyle = nc('#eef0ec'); ctx.beginPath(); ctx.moveTo(2, -89); ctx.quadraticCurveTo(8, -90, 15, -84.5); ctx.quadraticCurveTo(10, -85.5, 4, -86); ctx.quadraticCurveTo(1, -86.5, 2, -89); ctx.fill();
+    ctx.strokeStyle = 'rgba(90,100,104,0.6)'; ctx.lineWidth = 0.4; ctx.stroke();
+    glow(ctx, 9, -87.5, 4, 1.4, skinDk, 0.5);   // the furrow
+    // the crown: a gold band with five points and a sea-blue stone
+    const gold = nc('#e2b23a');
+    const crown = c => { c.moveTo(-9, -91); c.lineTo(-10.5, -101); c.lineTo(-6, -95.5); c.lineTo(-3.5, -107); c.lineTo(0.5, -96.5); c.lineTo(4.5, -109); c.lineTo(8, -96.5); c.lineTo(12, -105); c.lineTo(13, -95); c.lineTo(14.5, -90); c.quadraticCurveTo(3, -88, -9, -91); c.closePath(); };
+    ctx.beginPath(); crown(ctx);
+    ctx.fillStyle = lin(ctx, -10, -108, 14, -89, [[0, lit(gold, 0.4)], [0.5, gold], [1, dim(gold, 0.4)]]); ctx.fill();
+    ctx.strokeStyle = nc('#6b4a10'); ctx.lineWidth = 0.5; ctx.stroke();
+    ctx.fillStyle = dim(gold, 0.25); ctx.beginPath(); ctx.moveTo(-9, -91); ctx.quadraticCurveTo(3, -88, 14.5, -90); ctx.lineTo(14, -93); ctx.quadraticCurveTo(3, -91, -9.4, -93.5); ctx.closePath(); ctx.fill();
+    for (const [px, py] of [[-10.5, -101], [-3.5, -107], [4.5, -109], [12, -105]]) { ctx.fillStyle = lit(gold, 0.3); ctx.beginPath(); ctx.arc(px, py, 0.9, 0, TAU); ctx.fill(); }
+    ctx.fillStyle = nc('#3aa6c8'); ctx.beginPath(); ctx.ellipse(3, -94.5, 1.8, 1.4, 0, 0, TAU); ctx.fill(); glow(ctx, 2.5, -95, 0.9, 0.7, '#ffffff', 0.9);
+    ctx.strokeStyle = 'rgba(255,250,220,0.75)'; ctx.lineWidth = 0.4; ctx.beginPath(); ctx.moveTo(-3.5, -105); ctx.lineTo(-4.5, -97); ctx.moveTo(4.5, -107); ctx.lineTo(4, -97.5); ctx.stroke();
     // the water he rises from: streams running off him while he comes up
-    if (!INK && rise < 0.999 && rise > 0.02) { ctx.globalAlpha = 0.7; for (let i = 0; i < 5; i++) { const xx = -16 + i * 8; line(ctx, xx, -50 + ((t * 40 + i * 13) % 40), xx + 0.5, -40 + ((t * 40 + i * 13) % 40), 1.2, '#e8f6ff'); } ctx.globalAlpha = 1; }
+    if (rise < 0.999 && rise > 0.02) { ctx.globalAlpha = 0.7; for (let i = 0; i < 5; i++) { const xx = -16 + i * 8; line(ctx, xx, -50 + ((t * 40 + i * 13) % 40), xx + 0.5, -40 + ((t * 40 + i * 13) % 40), 1.2, '#e8f6ff'); } ctx.globalAlpha = 1; }
+    // a soft wet sheen where the water meets him
+    glow(ctx, 0, 4, 26, 4, '#e8f6ff', 0.35);
   }, k);
 }
 // His near arm, drawn after Wilson so it can reach across him: on his hip, wagging a finger, or
 // reaching for the binoculars; and what he holds.
-function poseidonArm(ctx, p, H, skin) {
-  const S = { x: 16, y: -54 };
+function poseidonArm(ctx, p, H, skin, skinDk) {
+  const S = { x: 21, y: -55 };
+  skinDk = skinDk || dim(skin, 0.35);
   let h = H;
-  if (!h) { const w = p.wag || 0; h = w > 0.01 ? { x: 30, y: -86 + Math.sin(W.t * 14) * 2 * w } : { x: 22, y: -22 }; }
+  const wag = p.wag || 0;
+  if (!h) h = wag > 0.01 ? { x: 30, y: -86 + Math.sin(W.t * 14) * 2 * wag } : { x: 22, y: -22 };
   const mx = (S.x + h.x) / 2, my = (S.y + h.y) / 2, dx = h.x - S.x, dy = h.y - S.y, l = Math.hypot(dx, dy) || 1;
-  const bend = Math.max(0, 40 - l) * 0.5, e = { x: mx + dy / l * bend, y: my - dx / l * bend * -1 };
-  line(ctx, S.x, S.y, e.x, e.y, 9, skin); line(ctx, e.x, e.y, h.x, h.y, 8, skin);
-  ell(ctx, h.x, h.y, 5, 4.5, skin);
-  if (p.wag > 0.01 && !H) line(ctx, h.x + 1, h.y - 3, h.x + 2 + Math.sin(W.t * 14) * 1.5, h.y - 10, 2.2, skin);   // the finger
-  if (p.hold && !INK) drawBinocs(ctx, h.x + 2, h.y - 2, 3.2);
+  const bend = Math.max(0, 40 - l) * 0.5, e = { x: mx + dy / l * bend, y: my + dx / l * bend };
+  arm(ctx, [S, e, h], 9, skin, skinDk);
+  // the hand: a fist, with a finger up when he wags it
+  ctx.beginPath(); ctx.ellipse(h.x, h.y, 4.6, 4, Math.atan2(dy, dx), 0, TAU);
+  const hg = ctx.createRadialGradient(h.x - 1.5, h.y - 1.5, 0.5, h.x, h.y, 5); hg.addColorStop(0, lit(skin, 0.2)); hg.addColorStop(1, skinDk);
+  ctx.fillStyle = hg; ctx.fill(); ctx.strokeStyle = 'rgba(10,30,30,0.4)'; ctx.lineWidth = 0.5; ctx.stroke();
+  if (wag > 0.01 && !H) arm(ctx, [{ x: h.x + 1, y: h.y - 2.5 }, { x: h.x + 2 + Math.sin(W.t * 14) * 1.5, y: h.y - 10 }], 2.3, skin, skinDk);
+  else { ctx.strokeStyle = 'rgba(10,30,30,0.45)'; ctx.lineWidth = 0.4; for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(h.x + 1.5, h.y - 1.8 + i * 1.6, 1.1, -1.2, 1.2); ctx.stroke(); } }
+  if (p.hold) drawBinocs(ctx, h.x + 2, h.y - 2, 3.2);
 }
-// A pair of binoculars on their own (in his hand).
+// A pair of binoculars on their own (in his hand): two black barrels with a sheen, blue lenses.
 function drawBinocs(ctx, x, y, k) {
   ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
-  for (const yy of [-0.9, 0.9]) { ctx.fillStyle = '#2b2f35'; ctx.fillRect(-1.6, yy - 0.8, 3.4, 1.6); ctx.strokeStyle = '#08090b'; ctx.lineWidth = 0.25; ctx.strokeRect(-1.6, yy - 0.8, 3.4, 1.6); ctx.fillStyle = '#5d86a8'; ctx.beginPath(); ctx.ellipse(1.8, yy, 0.3, 0.8, 0, 0, TAU); ctx.fill(); }
+  for (const yy of [-0.9, 0.9]) {
+    const g = ctx.createLinearGradient(0, yy - 0.8, 0, yy + 0.8); g.addColorStop(0, '#5a6068'); g.addColorStop(0.35, '#2b2f35'); g.addColorStop(1, '#0d0f12');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(-1.6, yy - 0.8, 3.4, 1.6, 0.35); ctx.fill();
+    ctx.fillStyle = '#16181c'; ctx.fillRect(1.2, yy - 0.85, 0.5, 1.7);
+    const lg = ctx.createRadialGradient(1.75, yy - 0.3, 0.05, 1.8, yy, 0.8); lg.addColorStop(0, '#cfe8ff'); lg.addColorStop(0.4, '#5d86a8'); lg.addColorStop(1, '#1a2a3a');
+    ctx.fillStyle = lg; ctx.beginPath(); ctx.ellipse(1.8, yy, 0.3, 0.75, 0, 0, TAU); ctx.fill();
+  }
   ctx.fillStyle = '#1b1d21'; ctx.fillRect(-0.3, -0.3, 1, 0.6);
   ctx.restore();
 }
