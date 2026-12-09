@@ -98,10 +98,10 @@ function limb(ctx, a, b, wa, wb, col, dk) {
 }
 // A bent arm along points pts, w thick: one seamless stroke in shadow, a lit stroke over it offset
 // towards the light (upper left), and a thin highlight.
-function arm(ctx, pts, w, col, dk) {
+function paintLimb(ctx, pts, w, col, dk) {
   const path = (ox, oy) => { ctx.beginPath(); pts.forEach((q, i) => i ? ctx.lineTo(q.x + ox, q.y + oy) : ctx.moveTo(q.x + ox, q.y + oy)); };
   ctx.lineCap = ctx.lineJoin = 'round';
-  path(0, 0); ctx.strokeStyle = 'rgba(10,30,30,0.45)'; ctx.lineWidth = w + 0.8; ctx.stroke();
+  path(0, 0); ctx.strokeStyle = 'rgba(10,20,20,0.45)'; ctx.lineWidth = w + Math.min(0.8, w * 0.14); ctx.stroke();
   path(0, 0); ctx.strokeStyle = dk; ctx.lineWidth = w; ctx.stroke();
   path(-w * 0.12, -w * 0.12); ctx.strokeStyle = col; ctx.lineWidth = w * 0.72; ctx.stroke();
   path(-w * 0.26, -w * 0.26); ctx.strokeStyle = lit(col, 0.28); ctx.globalAlpha = 0.55; ctx.lineWidth = w * 0.18; ctx.stroke(); ctx.globalAlpha = 1;
@@ -153,7 +153,7 @@ function drawPoseidon(ctx, x, y, k, dir, p, part, handAt) {
     // the trident in his far hand, and the far arm holding it, hanging down beside him
     drawTrident(ctx, -31, -110, 22);
     const farS = dim(skin, 0.16), farD = dim(skinDk, 0.15);
-    arm(ctx, [{ x: -21, y: -55 }, { x: -27.5, y: -37 }, { x: -31, y: -23 }], 9, farS, farD);
+    paintLimb(ctx, [{ x: -21, y: -55 }, { x: -27.5, y: -37 }, { x: -31, y: -23 }], 9, farS, farD);
     ctx.beginPath(); ctx.ellipse(-31, -21, 4.4, 3.8, 0.2, 0, TAU);
     ctx.fillStyle = lin(ctx, -35, -24, -27, -18, [[0, farS], [1, farD]]); ctx.fill();
     ctx.strokeStyle = 'rgba(20,40,40,0.35)'; ctx.lineWidth = 0.4; for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(-29.2, -22.6 + i * 1.5, 1.1, -1.3, 1.3); ctx.stroke(); }
@@ -237,12 +237,12 @@ function poseidonArm(ctx, p, H, skin, skinDk) {
   if (!h) h = wag > 0.01 ? { x: 30, y: -86 + Math.sin(W.t * 14) * 2 * wag } : { x: 22, y: -22 };
   const mx = (S.x + h.x) / 2, my = (S.y + h.y) / 2, dx = h.x - S.x, dy = h.y - S.y, l = Math.hypot(dx, dy) || 1;
   const bend = Math.max(0, 40 - l) * 0.5, e = { x: mx + dy / l * bend, y: my + dx / l * bend };
-  arm(ctx, [S, e, h], 9, skin, skinDk);
+  paintLimb(ctx, [S, e, h], 9, skin, skinDk);
   // the hand: a fist, with a finger up when he wags it
   ctx.beginPath(); ctx.ellipse(h.x, h.y, 4.6, 4, Math.atan2(dy, dx), 0, TAU);
   const hg = ctx.createRadialGradient(h.x - 1.5, h.y - 1.5, 0.5, h.x, h.y, 5); hg.addColorStop(0, lit(skin, 0.2)); hg.addColorStop(1, skinDk);
   ctx.fillStyle = hg; ctx.fill(); ctx.strokeStyle = 'rgba(10,30,30,0.4)'; ctx.lineWidth = 0.5; ctx.stroke();
-  if (wag > 0.01 && !H) arm(ctx, [{ x: h.x + 1, y: h.y - 2.5 }, { x: h.x + 2 + Math.sin(W.t * 14) * 1.5, y: h.y - 10 }], 2.3, skin, skinDk);
+  if (wag > 0.01 && !H) paintLimb(ctx, [{ x: h.x + 1, y: h.y - 2.5 }, { x: h.x + 2 + Math.sin(W.t * 14) * 1.5, y: h.y - 10 }], 2.3, skin, skinDk);
   else { ctx.strokeStyle = 'rgba(10,30,30,0.45)'; ctx.lineWidth = 0.4; for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(h.x + 1.5, h.y - 1.8 + i * 1.6, 1.1, -1.2, 1.2); ctx.stroke(); } }
   if (p.hold) drawBinocs(ctx, h.x + 2, h.y - 2, 3.2);
 }

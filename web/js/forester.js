@@ -142,15 +142,24 @@ function drawRanger(ctx, C, r) {
   inked(ctx, () => scaled(ctx, r.x, r.y, () => {
     ctx.scale(r.dir || 1, 1); ctx.translate(0, -bob);
     const leg = (a, col) => { const k = { x: Math.sin(a) * 7.5, y: -15 + Math.cos(a) * 7.5 }, f = { x: k.x + Math.sin(a * 0.4) * 7, y: k.y + 7.2 };
-      line(ctx, 0, -15, k.x, k.y, 3.9, col); line(ctx, k.x, k.y, f.x, f.y, 3.4, col);
+      if (INK) { line(ctx, 0, -15, k.x, k.y, 3.9, col); line(ctx, k.x, k.y, f.x, f.y, 3.4, col); }
+      else paintLimb(ctx, [{ x: 0, y: -15 }, k, f], 3.7, col, dim(col, 0.3));
       shape(ctx, boot, c => blob(c, [[f.x - 1.6, f.y - 1.4], [f.x + 1.4, f.y - 1.4], [f.x + 3, f.y - 0.2], [f.x + 3, f.y + 0.7], [f.x - 1.7, f.y + 0.7]])); };
     const arm = (a, bend, col, front) => { const s = { x: 0.6, y: -26 }, e = { x: s.x + Math.sin(a) * 5.4, y: s.y + Math.cos(a) * 5.4 }, h = { x: e.x + Math.sin(a + bend) * 5, y: e.y + Math.cos(a + bend) * 5 };
-      line(ctx, s.x, s.y, e.x, e.y, 2.6, col); line(ctx, e.x, e.y, h.x, h.y, 2.3, col); ell(ctx, h.x, h.y, 1.3, 1.3, skin); return h; };
+      if (INK) { line(ctx, s.x, s.y, e.x, e.y, 2.6, col); line(ctx, e.x, e.y, h.x, h.y, 2.3, col); }
+      else paintLimb(ctx, [s, e, h], 2.5, col, dim(col, 0.3));
+      if (INK) ell(ctx, h.x, h.y, 1.3, 1.3, skin);
+      else { const g = ctx.createRadialGradient(h.x - 0.4, h.y - 0.4, 0.1, h.x, h.y, 1.4); g.addColorStop(0, lit(skin, 0.15)); g.addColorStop(1, dim(skin, 0.25)); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(h.x, h.y, 1.3, 0, TAU); ctx.fill(); }
+      return h; };
     leg(-sw, dim(olive, 0.15));
     const farHand = arm(far, farBend, dim(khaki, 0.12));
     leg(sw, olive);
     // body: shirt, belt, badge, pocket
     shape(ctx, lin(ctx, -4, -28, 4, -15, [[0, lit(khaki, 0.15)], [1, dim(khaki, 0.15)]]), c => blob(c, [[-3.4, -15], [-3.8, -24], [-2.6, -28.4], [2.4, -28.4], [3.8, -25], [3.6, -15]]));
+    if (!INK) { ctx.save(); ctx.beginPath(); blob(ctx, [[-3.4, -15], [-3.8, -24], [-2.6, -28.4], [2.4, -28.4], [3.8, -25], [3.6, -15]]); ctx.clip();
+      glow(ctx, -2.2, -25, 2.6, 3.5, lit(khaki, 0.3), 0.6); glow(ctx, 3.4, -20, 2.4, 6, dim(khaki, 0.4), 0.6);
+      ctx.strokeStyle = 'rgba(60,45,20,0.4)'; ctx.lineWidth = 0.2; ctx.beginPath(); ctx.moveTo(0.4, -28); ctx.lineTo(0.2, -16.4); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-3.2, -20.5); ctx.quadraticCurveTo(-1, -19.6, 1.5, -21); ctx.stroke(); ctx.restore(); }
     rect(ctx, -3.7, -16.4, 7.4, 1.5, n('#4a3020'));
     if (!INK) { rect(ctx, 0.8, -16.2, 1.2, 1.1, '#d8b040'); star(ctx, 1.6, -23.5, 0.9, '#f0c840'); curve(ctx, 0.25, dim(khaki, 0.3), c => { c.moveTo(-2, -24); c.lineTo(-0.2, -24); c.lineTo(-0.2, -21.6); c.lineTo(-2, -21.6); }); }
     // head: neck, face, ear, nose, moustache, eye
@@ -203,15 +212,28 @@ function drawRangerBoat(ctx, C) {
   inked(ctx, () => scaled(ctx, p.x, p.y + Math.sin(W.t * 2.2) * 0.3, () => {
     ctx.scale(p.dir || 1, 1);
     const hull = n('#3f7a3a');
-    shape(ctx, lin(ctx, 0, -5, 0, 3, [[0, lit(hull, 0.2)], [0.55, hull], [1, dim(hull, 0.35)]]), c => { c.moveTo(-12, -4.4); c.lineTo(11, -4.8); c.quadraticCurveTo(14.5, -4.6, 12.5, -1); c.quadraticCurveTo(10, 2.6, 5, 3); c.lineTo(-11, 3); c.closePath(); });
-    rect(ctx, -12, -5.2, 23.5, 1, n('#f1ead8'));
-    // the outboard motor at the back
-    shape(ctx, n('#2c2f36'), c => blob(c, [[-15.6, -7.4], [-12.4, -7.6], [-12.2, -3.6], [-15.4, -3.6]]));
+    const hullPath = c => { c.moveTo(-12, -4.4); c.lineTo(11, -4.8); c.quadraticCurveTo(14.5, -4.6, 12.5, -1); c.quadraticCurveTo(10, 2.6, 5, 3); c.lineTo(-11, 3); c.closePath(); };
+    shape(ctx, lin(ctx, 0, -5, 0, 3, [[0, lit(hull, 0.25)], [0.5, hull], [1, dim(hull, 0.45)]]), hullPath);
+    if (!INK) {
+      // planks, a sheen along the side, wet dark waterline, a few scuffs
+      ctx.save(); ctx.beginPath(); hullPath(ctx); ctx.clip();
+      ctx.strokeStyle = 'rgba(15,35,15,0.35)'; ctx.lineWidth = 0.18;
+      for (const yy of [-2.6, -0.8, 1]) { ctx.beginPath(); ctx.moveTo(-12, yy); ctx.quadraticCurveTo(4, yy + 0.4, 14, yy - 1 + (yy + 3) * 0.2); ctx.stroke(); }
+      glow(ctx, 0, -3.4, 12, 0.9, '#ffffff', 0.35);
+      ctx.fillStyle = 'rgba(10,25,20,0.45)'; ctx.fillRect(-13, 1.6, 30, 2);
+      ctx.fillStyle = 'rgba(240,235,210,0.35)'; for (const [sx, sy] of [[-7, -2], [2, -1.2], [7.5, -2.4]]) { ctx.beginPath(); ctx.ellipse(sx, sy, 0.5, 0.18, 0.2, 0, TAU); ctx.fill(); }
+      ctx.restore();
+    }
+    shape(ctx, lin(ctx, 0, -5.4, 0, -4.2, [[0, n('#fffaf0')], [1, n('#cfc6ae')]]), c => { c.rect(-12, -5.3, 23.5, 1.05); });
+    // the outboard motor at the back: a cowling with a sheen, the leg into the water
+    shape(ctx, lin(ctx, -15.6, -7.6, -12.2, -3.6, [[0, n('#5a5f6a')], [0.5, n('#2c2f36')], [1, n('#121418')]]), c => blob(c, [[-15.6, -7.4], [-12.4, -7.6], [-12.2, -3.6], [-15.4, -3.6]]));
+    if (!INK) { ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.fillRect(-15.1, -7.1, 0.5, 2.6); ctx.fillStyle = n('#d84a2a'); ctx.fillRect(-15.5, -5.4, 3.2, 0.45); }
     line(ctx, -14, -3.6, -14, 2.6, 0.8, n('#2c2f36'));
     // flag on a pole at the bow, with a little tree
     line(ctx, 9.5, -5, 9.5, -15, 0.45, n('#6b4a2a'));
-    shape(ctx, n('#f6f0e0'), c => { c.moveTo(9.7, -15); c.lineTo(15, -13.4); c.lineTo(9.7, -11.6); c.closePath(); });
-    if (!INK) { ell(ctx, 11.8, -13.6, 1, 1, n('#3f8a3a')); line(ctx, 11.8, -13, 11.8, -12.1, 0.35, n('#6b4a2a')); ell(ctx, -2, -3.6, 9, 0.5, 'rgba(255,255,255,0.25)'); }
+    const fl = Math.sin(W.t * 6) * 0.4;
+    shape(ctx, lin(ctx, 9.7, -15, 15, -12, [[0, n('#fbf6e8')], [1, n('#d9d0b8')]]), c => { c.moveTo(9.7, -15); c.quadraticCurveTo(12.4, -14.6 + fl, 15, -13.4 + fl); c.quadraticCurveTo(12.4, -12.6 + fl, 9.7, -11.6); c.closePath(); });
+    if (!INK) { ell(ctx, 11.8, -13.6 + fl * 0.5, 1, 1, n('#3f8a3a')); line(ctx, 11.8, -13 + fl * 0.5, 11.8, -12.1 + fl * 0.5, 0.35, n('#6b4a2a')); }
   }));
   ctx.restore();
   if (!INK) { ctx.globalAlpha = 0.7; ell(ctx, p.x, SEA_Y + 0.4, 18 * PROP_SCALE * 0.75, 1.1, C.foam); ctx.globalAlpha = 1; }
