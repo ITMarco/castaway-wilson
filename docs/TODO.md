@@ -11,14 +11,17 @@ A running list of what is done and what is next, so work can pick up after a bre
 - Binocular view shows the painting itself, magnified.
 - Palm cut-out and the gap it leaves when chopped down, on the new art.
 - Poseidon repainted: shaded torso and arms, hair in strands, gold crown and trident.
+- Campfire repainted (flame tongues, hot heart, sparks, shaded stones and logs).
+- Forester and his launch repainted; finer outlines on all engine-drawn props.
+- New everyday episode: Green Thumb (the thought that sprouts something).
 
 ## Next
 
 1. Polish pass, painted standard for everything the engine still draws flat:
-   fire and bonfire, the forester and his boat, gull, dolphin, plane, ship, Forest's sparkles,
+   gull, dolphin, plane, ship, Forest's sparkles,
    flung clothes in the costume change, the low-tide band (check it at night too).
 2. The night backdrop is still 1536px. When Marco has an upscaled night picture, drop it in
    `art/source/night.jpg` and recalibrate the night block of `art/art.json`.
-3. Backlog stories: a thought that sprouts something; the crab rematch.
+3. Backlog story: the crab rematch.
 4. Painted art from Marco makes the biggest difference. Any character can be cut the same way as
    the mermaid (a PNG, even on a checkerboard): Poseidon, the forester, the dolphin.
