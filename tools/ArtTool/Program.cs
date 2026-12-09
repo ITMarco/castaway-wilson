@@ -141,7 +141,7 @@ internal static class Program
         int sx = seed[0] - bx0, sy = seed[1] - by0;
         for (var y = Math.Max(0, sy - 3); y < Math.Min(bh, sy + 4); y++)
             for (var x = Math.Max(0, sx - 3); x < Math.Min(bw, sx + 4); x++)
-                if (a0[y * bw + x] > 0.5f) { core[y * bw + x] = true; queue.Enqueue((x, y)); }
+                if (a0[y * bw + x] > 0.35f) { core[y * bw + x] = true; queue.Enqueue((x, y)); }
         while (queue.Count > 0)
         {
             var (x, y) = queue.Dequeue();
@@ -151,17 +151,17 @@ internal static class Program
                     int nx = x + ox, ny = y + oy;
                     if (nx < 0 || ny < 0 || nx >= bw || ny >= bh) continue;
                     var k = ny * bw + nx;
-                    if (core[k] || a0[k] <= 0.5f) continue;
+                    if (core[k] || a0[k] <= 0.35f) continue;
                     core[k] = true; queue.Enqueue((nx, ny));
                 }
         }
-        var near = Dilate(core, bw, bh, 2);
+        var near = Dilate(core, bw, bh, Math.Max(2, view.W / 600));
         var alpha = new float[bw * bh];
         for (var k = 0; k < alpha.Length; k++) alpha[k] = core[k] ? 1f : near[k] ? a0[k] : 0f;
         // Close pin holes inside the crown so the filled background never shows through solid leaves.
         alpha = CloseHoles(alpha, bw, bh);
 
-        var hole = Dilate(alpha.Select(v => v > 0.01f).ToArray(), bw, bh, 3);
+        var hole = Dilate(alpha.Select(v => v > 0.01f).ToArray(), bw, bh, Math.Max(3, view.W / 400));
         Inpaint(bg, bx0, by0, bw, bh, hole);
         var sprite = Extract(view, bg, bx0, by0, bw, bh, alpha);
 

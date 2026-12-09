@@ -259,7 +259,7 @@ function palmHole() {
   if (palmHoles[key] !== undefined) return palmHoles[key];
   const im = a.backdropImg, sp = a.palm.img;
   if (!im.complete || !im.naturalWidth || !sp.complete || !sp.naturalWidth) return null;
-  const p = a.palm, M = 70, x0 = Math.max(0, p.x - M), y0 = Math.max(0, p.y), x1 = Math.min(a.size[0], p.x + p.w + M), y1 = Math.min(a.size[1], p.y + p.h);
+  const p = a.palm, M = Math.round(p.w * 1.15), x0 = Math.max(0, p.x - M), y0 = Math.max(0, p.y), x1 = Math.min(a.size[0], p.x + p.w + M), y1 = Math.min(a.size[1], p.y + p.h);
   const w = x1 - x0, h = y1 - y0;
   const c = document.createElement('canvas'); c.width = w; c.height = h;
   const g = c.getContext('2d', { willReadFrequently: true });
@@ -268,42 +268,54 @@ function palmHole() {
   // the mask: where the palm sprite has paint (grown a few pixels), above its pivot
   const mc = document.createElement('canvas'); mc.width = w; mc.height = h;
   const mg = mc.getContext('2d', { willReadFrequently: true }); mg.drawImage(sp, p.x - x0, p.y - y0, p.w, p.h);
-  const ma = mg.getImageData(0, 0, w, h).data, mask = new Uint8Array(w * h), G = 7;
+  const ma = mg.getImageData(0, 0, w, h).data, mask = new Uint8Array(w * h), G = Math.round(7 * a.size[0] / 1536);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (ma[(y * w + x) * 4 + 3] > 2) {
     for (let dy = -G; dy <= G; dy++) for (let dx = -G; dx <= G; dx++) { const yy = y + dy, xx = x + dx; if (yy >= 0 && yy < h && xx >= 0 && xx < w) mask[yy * w + xx] = 1; }
+  }
+  // and stray tips of fronds left in the sky (too thin and faint to make it into the sprite): any
+  // greenish or brownish pixel in the palm's box above the horizon
+  const hz = a.horizon - y0 - 2;
+  for (let y = 0; y < Math.min(h, hz); y++) for (let x = Math.max(0, p.x - x0 - 8); x < Math.min(w, p.x - x0 + p.w + 8); x++) {
+    const i = (y * w + x) * 4;
+    if (Math.max(d[i], d[i + 1]) - d[i + 2] > -6 && d[i + 2] < 215) {
+      for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) { const yy = y + dy, xx = x + dx; if (yy >= 0 && yy < h && xx >= 0 && xx < w) mask[yy * w + xx] = 1; }
+    }
   }
   const pyCut = p.py - y0;   // below the pivot the trunk foot stays: it is the stump
   for (let y = Math.max(0, pyCut - 2); y < h; y++) for (let x = 0; x < w; x++) mask[y * w + x] = 0;
   const avg = (y, xa, xb) => { let r = 0, gg = 0, b = 0, n = 0;
     for (let yy = Math.max(0, y - 3); yy <= Math.min(h - 1, y + 3); yy++) for (let x = Math.max(0, xa); x < Math.min(w, xb); x++) { const i = yy * w + x; if (mask[i]) continue; r += d[i * 4]; gg += d[i * 4 + 1]; b += d[i * 4 + 2]; n++; }
     return n ? [r / n, gg / n, b / n] : null; };
-  // per row: carry on the painting from the left across the gap (so the sky keeps its gradient and
-  // the sea its waves), fading into what is on the right of the gap towards its far end
+  // per row: carry on the painting from the left across the gap, as one patch shifted along (so the
+  // sky keeps its clouds and the sea its waves, with no smearing), and nudged in colour so it meets the
+  // painting on both sides of the gap without a seam. In the sky the whole span is replaced, which
+  // also takes out stray frond tips too faint for the sprite.
+  let fMin = w, lMax = -1;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (mask[y * w + x]) { if (x < fMin) fMin = x; if (x > lMax) lMax = x; }
+  const Sg = Math.min(lMax - fMin + 12, fMin - 4), src0 = new Uint8ClampedArray(d);
+  const at = (x, y, ch) => src0[(y * w + clamp(x, 0, w - 1)) * 4 + ch];
+  const spans = [], dL = [], dR = [];
   for (let y = 0; y < h; y++) {
     let first = -1, last = -1;
     for (let x = 0; x < w; x++) if (mask[y * w + x]) { if (first < 0) first = x; last = x; }
-    if (first < 0) continue;
-    const span = last - first + 1, S = span + 6;
-    if (y + y0 < a.horizon - 3) {
-      // the sky: a smooth blend of what lies well to each side (copying would smear the clouds)
-      const L = avg(y, first - 40, first - 4) || avg(y, last + 4, last + 40), R = avg(y, last + 4, last + 40) || L;
-      if (!L) continue;
-      for (let x = first; x <= last; x++) {
-        const i = y * w + x; if (!mask[i]) continue;
-        const u = (x - first) / Math.max(1, span - 1), nz = (seeded(x * 7 + y * 13) - 0.5) * 4;
-        for (let ch = 0; ch < 3; ch++) d[i * 4 + ch] = L[ch] * (1 - u) + R[ch] * u + nz;
-      }
-      continue;
+    spans.push([first, last]);
+    const l = [0, 0, 0], r = [0, 0, 0];
+    if (first >= 0) for (let ch = 0; ch < 3; ch++) for (let q = 1; q <= 4; q++) {
+      l[ch] += (at(first - q, y, ch) - at(first - q - Sg, y, ch)) / 4;
+      r[ch] += (at(last + q, y, ch) - at(last + q - Sg, y, ch)) / 4;
     }
-    const fromL = [], fromR = [];
+    const cap = v => clamp(v, -18, 18); dL.push(l.map(cap)); dR.push(r.map(cap));
+  }
+  // smooth the colour nudges up and down, so a cloud edge on one row does not stripe the fill
+  const sm = arr => arr.map((v, y) => { const o = [0, 0, 0]; let n = 0; for (let q = -12; q <= 12; q++) { const yy = y + q; if (yy < 0 || yy >= h || spans[yy][0] < 0) continue; for (let ch = 0; ch < 3; ch++) o[ch] += arr[yy][ch]; n++; } return n ? o.map(v => v / n) : v; });
+  const DL = sm(dL), DR = sm(dR);
+  for (let y = 0; y < h; y++) {
+    const [first, last] = spans[y]; if (first < 0) continue;
+    const sky = y + y0 < a.horizon - 3, span = last - first + 2;
     for (let x = first; x <= last; x++) {
-      let a = x - S; while (a < 0) a += 9; let b = x + S; while (b >= w) b -= 9;
-      fromL.push(y * w + a); fromR.push(y * w + b);
-    }
-    for (let x = first; x <= last; x++) {
-      const i = y * w + x; if (!mask[i]) continue;
-      const k = x - first, u = ease(clamp(k / span, 0, 1)), a = fromL[k], b = fromR[k];
-      for (let ch = 0; ch < 3; ch++) d[i * 4 + ch] = d[a * 4 + ch] * (1 - u) + d[b * 4 + ch] * u;
+      const i = y * w + x; if (!sky && !mask[i]) continue;
+      const u = (x - first + 1) / span;
+      for (let ch = 0; ch < 3; ch++) d[i * 4 + ch] = at(x - Sg, y, ch) + DL[y][ch] * (1 - u) + DR[y][ch] * u;
     }
   }
   // soften the filled part (a few box blur passes inside the mask)
