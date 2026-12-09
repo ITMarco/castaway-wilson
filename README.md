@@ -6,6 +6,56 @@ The island, sea, sky and palm are Marco's painted day and night scenes. Wilson i
 
 Inspired by the 1990s screensaver genre, with original characters, art and stories.
 
+**[The stories](#the-stories)** · **[Write your own story](CONTRIBUTING.md)** · [Story bible](docs/episodes.md) · [Where we are](docs/TODO.md) · [Run it](#run-it-in-a-browser) · [Build the screensaver](#build-the-windows-screensaver)
+
+![Wilson daydreaming on his island](docs/screenshots/day-thought.jpg)
+
+## The stories
+
+The island runs on two kinds of episode. **Specials** are proper stories with a title card. **Everyday** activities are short bits of island life that play in between, two to five at a time, and pick up wherever Wilson happens to be. The island remembers what happened, so one story can unlock (or ruin) the next. The id in brackets is what you pass to `testwilson.ps1 -Episode` or `?ep=` to watch it straight away.
+
+### Specials
+
+| Story | What happens |
+| --- | --- |
+| **The Coconut Economy** (`coconut-economy`) | Wilson dreams of a coconut, shakes the palm, kicks the palm, gives up, and gets one on the head anyway. He finally cracks it on his anvil, just as a gull swoops in and leaves with the profits. He goes to bed grumpy, and the sky drops a shell on him for good measure. |
+| **X Marks the Spot** (`x-marks-the-spot`) | A dream of buried treasure, a shovel from nowhere, a promising hole. The treasure is a crab, and it would like a word with Wilson's nose. Forest has no comment. |
+| **The Drought** (`the-drought`) | The island is parched, so Wilson wishes for rain. His thought cloud obliges, then keeps obliging until the downpour washes half the island into the sea. Be careful what you think about. |
+| **After the Rain** (`the-sun-returns`) | The sun comes out, the floodwater steams away and the island is whole again. Wilson takes full credit. Plays only once the island is damaged. |
+| **Shovelling the Sea** (`shovel-the-sea`) | Wilson tries to fix the shrunken island by shovelling the ocean away. The ocean is unmoved. |
+| **Bailing Out** (`bail-out`) | Same problem, new strategy: a bucket. The odds remain roughly one Wilson against one ocean. |
+| **Sand by Moonlight** (`sand-by-moonlight`) | Night shift: digging up sand and throwing it back onto the beach, one heroic handful at a time. |
+| **Blame It on Forest** (`forest-kick`) | Still sore from his last bonk, Wilson takes it out on the nearest volleyball. A gull returns Forest, at speed, to Wilson's head. Plays when Wilson is grumpy. |
+| **A Friend at Sea** (`forest-dolphin`) | While Wilson naps, a crab rolls Forest out to sea. Tears, a broken heart, then a dolphin heads Forest back to shore. Best friends again. Plays after Blame It on Forest. |
+| **The Great Feast** (`the-great-feast`) | A starving Wilson catches a gull, a fish and a wild hog that brought its own knife and fork. He eats the lot, swells up, pops a button at a passing gull and sinks the rescue lifeboat with his own weight. He swims home thin again, just as another hog shows up. |
+| **Special Delivery** (`special-delivery`) | An old red biplane drops a crate of food and an inflatable dinghy. Wilson eats first, blows the boat up by mouth until his head matches the plane, sleeps it off and paddles to freedom. A shark takes a bite out of the plan. |
+| **The Wi-Fi Connection** (`wifi-connection`) | A smartphone washes ashore with 1% battery. Wilson wades out until he finds Wi-Fi, types an SOS, and the phone starts installing 247 updates. Day becomes night becomes day. The phone dies, goes in the sea, and a dolphin catches it and watches videos. |
+| **Timber!** (`timber`) | Wilson chops down his only palm for one enormous signal fire. Rescue arrives: a forester, who gives him a talking-to, plants a new palm on the stump and sails off without him. |
+| **Dressed for the Job** (`dressed-for-the-job`) | The campfire gets ideas. Wilson ducks behind the palm, limbs and laundry fly out both sides, and out steps a fully equipped firefighter with a bucket. Job done, quick change back. |
+| **Mermaid Sighting** (`mermaid-sighting`) | Wilson's binoculars find a rock full of lovely mermaids far out at sea. Then the sea god rises into the view and glares down the lenses. A moment later he rises next to the island for real and confiscates the binoculars. |
+| **Happy New Year** (`happy-new-year`) | A ship passes close by at night. Wilson fires his rescue flare, which spells HAPPY NEW YEAR across the sky. The ship cheerfully fires the greeting back and sails on. |
+
+### Everyday life
+
+| Activity | What happens |
+| --- | --- |
+| **A Stroll** (`stroll`) | A walk around the island. It does not take long. |
+| **Ship Ahoy** (`ship-ahoy`) | A ship passes close by. Wilson waves, jumps and does jumping jacks. The ship does not notice, and sometimes that makes him hopping mad. Daytime only. |
+| **Forty Winks** (`nap`) | A nap under the palm. Nothing falls on him. Probably. |
+| **A Word with Forest** (`forest-chat`) | A heart-to-heart with the volleyball. Forest is a good listener. When Wilson is calm or happy. |
+| **Gone Fishing** (`fishing`) | Rod, line, patience. Sometimes dinner, sometimes an old boot. |
+| **Catch of the Day** (`cookout`) | Whatever got caught goes on the fire. Wilson is happiest while eating. |
+| **A Good Book** (`reading`) | A quiet read in the shade until a gull has opinions. Daytime only. |
+| **Treasure Hunting** (`beach-dig`) | Digging on hands and knees. The treasure is a shell. Again. |
+| **A Snack** (`coconut-snack`) | He shakes the palm for a coconut and eats it. One time in four it is delivered directly to his head first. |
+| **Keeping Fit** (`exercise`) | A workout on a beach that is twelve steps wide. Daytime only. |
+| **Stargazing** (`stargazing`) | Lying back under the night sky, thinking warm thoughts. Night only. |
+| **Smoke Break** (`smoke-break`) | Wilson lights up, enjoys it, then decides he hates it and throws it in the sea. A crab walks out of the water with it, blowing smoke rings. |
+| **Green Thumb** (`green-thumb`) | A daydream about rain makes a sprout pop up from the sand. He wants more, so the cloud pours on him instead, and a sprout pops up on his head. |
+| **The Rematch** (`crab-rematch`) | The nose-pinching crab is back. Wilson pounces and misses, changes behind the palm into a policeman to arrest it, and gets his police nose pinched. Only after a crab has pinched him before. |
+
+On top of all that, the island lives its own life: day and night follow the clock, the tide comes and goes, gulls, dolphins and planes pass by, and seasons and holidays come from the date. Want to add a story of your own? See **[CONTRIBUTING.md](CONTRIBUTING.md)**.
+
 ## How it fits together
 
 | Part | Folder | What it does |
@@ -57,6 +107,8 @@ Requirements: .NET 8 SDK, Windows 10 or 11 (the WebView2 Runtime ships with both
 Output goes to `dist/`. Right-click `CastawayWilson.scr` and choose **Install**, keeping the `web` folder next to it. Settings (skin, pixel resolution, time of day) are stored in `HKCU\Software\CastawayWilson`.
 
 ## Write an episode
+
+New here? [CONTRIBUTING.md](CONTRIBUTING.md) walks through adding a story step by step, with a ready-made prompt for an AI assistant. This section is the reference.
 
 Add a file to `web/episodes/`, then add a `<script>` line for it in `web/index.html`. The object passed to `castawayEpisode` is plain JSON:
 
