@@ -336,33 +336,72 @@ function drawFire(ctx, C) {
     ctx.fillRect(p.x - 26 * Math.max(1, s), p.y - 28 * Math.max(1, s), 52 * Math.max(1, s), 40 * Math.max(1, s));
   }
   const stone = night ? '#5d5a66' : '#9b8f7d';
-  inked(ctx, () => scaled(ctx, p.x, p.y, () => {
+  const pebble = (x, y, rx, ry, col) => {
+    if (INK) { ell(ctx, x, y, rx, ry, col); return; }
+    const g = ctx.createRadialGradient(x - rx * 0.35, y - ry * 0.45, 0, x, y, rx * 1.1);
+    g.addColorStop(0, lit(col, 0.3)); g.addColorStop(0.6, col); g.addColorStop(1, dim(col, 0.45));
+    ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, TAU); ctx.fill();
+    ctx.strokeStyle = 'rgba(30,24,20,0.45)'; ctx.lineWidth = 0.12; ctx.stroke();
+  };
+  const ring = () => scaled(ctx, p.x, p.y, () => {
+    // the stones at the back, the scorched bed, the logs, then the stones in front
     for (let i = 0; i < 7; i++) {
-      const a = Math.PI * (0.05 + i * 0.15), x = Math.cos(a) * 4.2, y = Math.sin(a) * 1.3 + 0.4;
-      ell(ctx, x, y, 0.95, 0.6, i % 2 ? stone : lit(stone, 0.12));
+      const a = Math.PI * (1.05 + i * 0.15), x = Math.cos(a) * 4.2, y = Math.sin(a) * 1.1 + 0.3;
+      pebble(x, y, 0.9, 0.55, i % 2 ? stone : lit(stone, 0.1));
     }
-    ell(ctx, 0, 0.1, 3.3, 0.9, night ? '#2a1a14' : '#4a3020');
+    if (!INK) { const g = ctx.createRadialGradient(0, 0.1, 0, 0, 0.1, 3.4); g.addColorStop(0, night ? '#3a1c10' : '#2a1a12'); g.addColorStop(1, 'rgba(40,26,18,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(0, 0.1, 3.6, 1, 0, 0, TAU); ctx.fill(); }
+    else ell(ctx, 0, 0.1, 3.3, 0.9, '#000');
     for (const [x1, y1, x2, y2] of [[-3.2, 0.3, 3, -1.3], [-3, -1.3, 3.2, 0.2]]) {
       ctx.lineCap = 'round';
-      ctx.strokeStyle = INK ? INK.col : lin(ctx, 0, y1 - 0.5, 0, y1 + 0.5, [[0, '#9a6b40'], [1, '#5a3a20']]);
+      ctx.strokeStyle = INK ? INK.col : lin(ctx, 0, y1 - 0.5, 0, y1 + 0.5, [[0, '#a8794a'], [0.5, '#6e4826'], [1, '#3a2412']]);
       ctx.lineWidth = 0.95 + (INK ? 2 * INK.w : 0); ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
-      if (!INK) { ell(ctx, x2, y2, 0.42, 0.47, '#e2c08e'); ell(ctx, x2, y2, 0.2, 0.22, '#a77a4a'); }
+      if (!INK) {
+        ctx.strokeStyle = 'rgba(30,18,8,0.55)'; ctx.lineWidth = 0.1; for (let k = 0.15; k < 0.9; k += 0.18) { const xx = x1 + (x2 - x1) * k, yy = y1 + (y2 - y1) * k; ctx.beginPath(); ctx.moveTo(xx - 0.15, yy - 0.4); ctx.lineTo(xx + 0.15, yy + 0.4); ctx.stroke(); }
+        ell(ctx, x2, y2, 0.42, 0.47, '#e2c08e'); ell(ctx, x2, y2, 0.2, 0.22, '#a77a4a');
+        // the burning middle of each log glows
+        const mx = (x1 + x2) / 2, my = (y1 + y2) / 2, gg = ctx.createRadialGradient(mx, my, 0, mx, my, 1.6); gg.addColorStop(0, 'rgba(255,120,30,0.8)'); gg.addColorStop(1, 'rgba(255,80,20,0)');
+        ctx.fillStyle = gg; ctx.beginPath(); ctx.ellipse(mx, my, 1.6, 0.6, Math.atan2(y2 - y1, x2 - x1), 0, TAU); ctx.fill();
+      }
     }
-    ell(ctx, 3.4, 0.6, 1, 0.62, stone);
-  }, 1.6 * (1 + ((p.big || 1) - 1) * 0.35)));
-  if (INK) return;
+    for (let i = 0; i < 6; i++) {
+      const a = Math.PI * (0.08 + i * 0.17), x = Math.cos(a) * 4.3, y = Math.sin(a) * 1.3 + 0.45;
+      pebble(x, y, 1, 0.62, i % 2 ? stone : lit(stone, 0.12));
+    }
+  }, 1.6 * (1 + ((p.big || 1) - 1) * 0.35));
+  if (INK) { ring(); return; }
+  ring();
+  // the flames: many thin tongues, each licking up and swaying on its own clock, laid on with light
+  // (additive) so where they overlap they burn white-yellow, over a glowing bed of embers
   scaled(ctx, p.x, p.y - 0.9, () => {
-    ell(ctx, 0, 0.6, 2.6 * s, 0.6, `rgba(255,${140 + Math.round(60 * Math.sin(t * 7))},40,0.8)`);
-    const layers = [['#c8321a', '#f06a28', 1], ['#f08a2a', '#ffc24a', 0.8], ['#ffd25a', '#fff6c0', 0.55]];
-    layers.forEach(([c0, c1, k], i) => {
-      const fl = Math.sin(t * (9 + i * 3) + i * 2) * 0.35, fl2 = Math.sin(t * (13 + i * 2) + i), h = 4.2 * k * s * (1 + fl * 0.3), w = 2.1 * k * s;
-      ctx.fillStyle = lin(ctx, 0, 0, 0, -h, [[0, c1], [1, c0]]);
-      ctx.beginPath(); ctx.moveTo(-w, 0);
-      ctx.quadraticCurveTo(-w * 1.05, -h * 0.45, -w * 0.35 + fl2 * 0.2, -h * 0.7);
-      ctx.quadraticCurveTo(-w * 0.2, -h * 0.85, fl * 0.7, -h);
-      ctx.quadraticCurveTo(w * 0.25, -h * 0.75, w * 0.45 - fl2 * 0.2, -h * 0.62);
-      ctx.quadraticCurveTo(w * 1.05, -h * 0.4, w, 0); ctx.closePath(); ctx.fill();
-    });
+    ctx.save();
+    const bed = ctx.createRadialGradient(0, 0.4, 0, 0, 0.4, 3 * s);
+    bed.addColorStop(0, 'rgba(255,230,140,0.95)'); bed.addColorStop(0.4, `rgba(255,${120 + Math.round(40 * Math.sin(t * 7))},30,0.85)`); bed.addColorStop(1, 'rgba(160,30,10,0)');
+    ctx.fillStyle = bed; ctx.beginPath(); ctx.ellipse(0, 0.5, 3 * s, 0.9, 0, 0, TAU); ctx.fill();
+    const N = 11;
+    for (let i = 0; i < N; i++) {
+      const u = i / (N - 1) - 0.5, seed = i * 1.618, life = (t * (1.4 + (i % 3) * 0.35) + seed) % 1;
+      const h = (5.6 - Math.abs(u) * 5.4) * s * (0.75 + 0.35 * Math.sin(t * (7 + i) + seed)) * (1 - life * 0.25);
+      const bx = u * 3.6 * s, w = (0.85 - Math.abs(u) * 0.5) * s, sway = Math.sin(t * (5 + i * 0.7) + seed * 3) * 0.6 * s;
+      const g = ctx.createLinearGradient(0, 0, 0, -h);
+      g.addColorStop(0, 'rgba(255,214,90,0.9)'); g.addColorStop(0.3, 'rgba(255,140,30,0.85)'); g.addColorStop(0.7, 'rgba(225,60,15,0.6)'); g.addColorStop(1, 'rgba(150,20,5,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(bx - w, 0.2);
+      ctx.bezierCurveTo(bx - w * 1.1, -h * 0.35, bx + sway * 0.4 - w * 0.5, -h * 0.65, bx + sway, -h);
+      ctx.bezierCurveTo(bx + sway * 0.4 + w * 0.5, -h * 0.6, bx + w * 1.1, -h * 0.3, bx + w, 0.2); ctx.closePath(); ctx.fill();
+    }
+    // the hot heart of it, yellow-white low down, laid on with light
+    ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 5; i++) {
+      const u = i / 4 - 0.5, h = (3.2 - Math.abs(u) * 2.4) * s * (0.8 + 0.25 * Math.sin(t * (11 + i) + i)), bx = u * 2 * s, w = 0.5 * s, sw = Math.sin(t * 8 + i * 2) * 0.3 * s;
+      const g = ctx.createLinearGradient(0, 0, 0, -h); g.addColorStop(0, 'rgba(255,240,170,0.5)'); g.addColorStop(0.6, 'rgba(255,190,80,0.25)'); g.addColorStop(1, 'rgba(255,150,40,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(bx - w, 0); ctx.quadraticCurveTo(bx - w, -h * 0.6, bx + sw, -h); ctx.quadraticCurveTo(bx + w, -h * 0.6, bx + w, 0); ctx.closePath(); ctx.fill();
+    }
+    ctx.globalCompositeOperation = 'source-over';
+    // sparks drifting up
+    for (let i = 0; i < 6; i++) {
+      const life = (t * 0.7 + i / 6) % 1, x = Math.sin(i * 7.3 + t * 2) * 1.6 * s * life + (i - 2.5) * 0.4 * s, y = -1 - life * 9 * s;
+      ctx.fillStyle = `rgba(255,${200 - Math.round(life * 120)},80,${(1 - life) * 0.9})`; ctx.beginPath(); ctx.arc(x, y, 0.16, 0, TAU); ctx.fill();
+    }
+    ctx.restore();
   }, 1.6);
   if (Math.random() < 0.08 * s) fx('smoke', { x: p.x + (Math.random() - 0.5) * 2, y: p.y - 5 });
 }
