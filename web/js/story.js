@@ -88,6 +88,8 @@ W.state = story.values;
 //   "time": "day"/"night", "tide": "high"/"low", "season": "winter"/"spring"/"summer"/"autumn",
 //   "holiday": "christmas"/"newyear"/"halloween"/"valentine"/"none", "month": 1..12
 // And "chance": 0.3 passes that often (use it in "if" blocks for variety, not in "requires").
+// "variant": "name" labels an "if" for testing: with ?variant=name in the URL that branch is taken
+// (and every other labelled one skipped) whatever its chance; without it, "variant" is ignored.
 // ?date=2026-12-24 pretends it is that day, to test holidays.
 function today() { const d = params.get('date'); return d && !isNaN(Date.parse(d)) ? new Date(d + 'T12:00') : new Date(); }
 function facts() {
@@ -113,7 +115,10 @@ function testValue(have, want) {
 }
 function conditionHolds(cond) {
   if (!cond) return true;
+  const forced = params.get('variant');
+  if (forced && cond.variant) { if (cond.variant !== forced) return false; cond = Object.assign({}, cond); delete cond.chance; }
   for (const key in cond) {
+    if (key === 'variant') continue;
     if (key === 'played') { if (!listOf(cond.played).every(id => story.played[id])) return false; continue; }
     if (key === 'unplayed') { if (listOf(cond.unplayed).some(id => story.played[id])) return false; continue; }
     if (key === 'chance') { if (Math.random() >= cond.chance) return false; continue; }

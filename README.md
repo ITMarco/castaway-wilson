@@ -67,6 +67,7 @@ The island runs on two kinds of episode. **Specials** are proper stories with a 
 | **Smoke Break** (`smoke-break`) | Wilson lights up, enjoys it, then decides he hates it and throws it in the sea. A crab walks out of the water with it, blowing smoke rings. |
 | **Green Thumb** (`green-thumb`) | A daydream about rain makes a sprout pop up from the sand. He wants more, so the cloud pours on him instead, and a sprout pops up on his head. |
 | **The Rematch** (`crab-rematch`) | The nose-pinching crab is back. Wilson pounces and misses, changes behind the palm into a policeman to arrest it, and gets his police nose pinched. Only after a crab has pinched him before. |
+| **Sleigh Bells** (`santa-claus`) | December nights only. Sleigh bells over the island, and Santa's sleigh crosses the sky. Usually a present floats down on a little parachute with a Santa hat in it, which Wilson then wears on and off all December. Sometimes Santa lands on the beach and takes him for a spin round the sky, and on the way back a big sack comes down on a parachute. Guess who is in the sack. And sometimes Santa just flies past. Naughty list? |
 
 On top of all that, the island lives its own life: day and night follow the clock, the tide comes and goes, gulls, dolphins and planes pass by, and seasons and holidays come from the date. Want to add a story of your own? See **[Make your own stories](#make-your-own-stories)**.
 

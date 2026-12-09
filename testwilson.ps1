@@ -20,7 +20,7 @@ param(
     [ValidateSet(
         'special-delivery', 'the-great-feast', 'the-drought', 'the-sun-returns', 'shovel-the-sea', 'bail-out', 'sand-by-moonlight', 'x-marks-the-spot',
         'coconut-economy', 'forest-kick', 'forest-dolphin',
-        'stroll', 'ship-ahoy', 'nap', 'forest-chat', 'fishing', 'cookout', 'reading', 'beach-dig', 'smoke-break', 'happy-new-year', 'wifi-connection', 'timber', 'dressed-for-the-job', 'mermaid-sighting', 'green-thumb', 'crab-rematch',
+        'stroll', 'ship-ahoy', 'nap', 'forest-chat', 'fishing', 'cookout', 'reading', 'beach-dig', 'smoke-break', 'happy-new-year', 'wifi-connection', 'timber', 'dressed-for-the-job', 'mermaid-sighting', 'green-thumb', 'crab-rematch', 'santa-claus',
         'coconut-snack', 'exercise', 'stargazing')]
     [string]$Episode,
 
@@ -33,7 +33,7 @@ param(
     [ValidateSet('fresh', 'pixel')]
     [string]$Skin = 'fresh',
 
-    [ValidateSet('hair', 'headband', 'coconut', 'sunhat', 'captain')]
+    [ValidateSet('hair', 'headband', 'coconut', 'sunhat', 'captain', 'santa')]
     [string]$Hat,
 
     [ValidateSet('high', 'low')]
@@ -42,6 +42,9 @@ param(
     # Dress him in this outfit wherever an episode has him change behind the palm.
     [ValidateSet('firefighter', 'doctor', 'chef', 'lifeguard', 'police', 'sailor')]
     [string]$Outfit,
+
+    # Take the story branches labelled with this variant (such as santa-claus: present, ride, none).
+    [string]$Variant,
 
     # Fast-forward, 0.25 to 8.
     [ValidateRange(0.25, 8)]
@@ -117,6 +120,7 @@ if ($Outfit) { $query.outfit = $Outfit }
 if ($Speed -ne 1) { $query.speed = $Speed.ToString([Globalization.CultureInfo]::InvariantCulture) }
 if ($Skip -gt 0) { $query.skip = $Skip }
 if ($Date) { $query.date = $Date }
+if ($Variant) { $query.variant = $Variant }
 if ($Zoom -gt 0) { $query.zoom = $Zoom.ToString([Globalization.CultureInfo]::InvariantCulture) }
 
 $qs = ($query.GetEnumerator() | ForEach-Object { "$($_.Key)=$([uri]::EscapeDataString([string]$_.Value))" }) -join '&'

@@ -178,7 +178,11 @@ const W = {
     // the air drop
     crate: { kind: 'crate', state: 'hidden', x: 0, y: GROUND, rot: 0, chute: 0, open: false },
     sandwich: { kind: 'sandwich', state: 'hidden', x: 0, y: 0, vx: 0, vy: 0, rot: 0, bites: 0 },
-    dinghy: { kind: 'dinghy', state: 'hidden', x: 0, y: GROUND, rot: 0, chute: 0, packed: true, inflate: 0, hose: false, bitten: false, dir: 1, seat: 0, sink: 0 }
+    dinghy: { kind: 'dinghy', state: 'hidden', x: 0, y: GROUND, rot: 0, chute: 0, packed: true, inflate: 0, hose: false, bitten: false, dir: 1, seat: 0, sink: 0 },
+    // Christmas (santa.js)
+    sleigh: { kind: 'sleigh', state: 'hidden', x: 0, y: 30, rot: 0, dir: -1, seat: 0, tilt: 0, phase: 0, cargo: true },
+    present: { kind: 'present', state: 'hidden', x: 0, y: GROUND, rot: 0, chute: 0, open: false, hat: 0 },
+    sack: { kind: 'sack', state: 'hidden', x: 0, y: GROUND, rot: 0, chute: 0, wiggle: 0, worn: false, empty: false }
   },
   anvil: { x: 132, y: 131 },
   animals: {
