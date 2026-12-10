@@ -66,8 +66,12 @@ function floodLayer(d) {
   g.globalCompositeOperation = 'destination-out';
   g.filter = `blur(${0.7 * S}px)`;
   g.beginPath(); g.ellipse(cx1, SHORE.cy, rx1 + 0.6, SHORE.ry + 0.6, 0, 0, TAU); g.fill();
-  g.filter = `blur(${5 * S}px)`;
-  g.fillRect(xs + 14, Y0 - 20, X1 - xs + 40, Y1 - Y0 + 40);
+  // (a gradient, not a blurred box: a blur thins out against the canvas edge and left a faint
+  // strip of sea across the back of the island, by the foot of the palm)
+  g.filter = 'none';
+  const fade = g.createLinearGradient(xs + 6, 0, xs + 22, 0);
+  fade.addColorStop(0, 'rgba(0,0,0,0)'); fade.addColorStop(1, '#000');
+  g.fillStyle = fade; g.fillRect(xs, Y0 - 20, X1 - xs + 40, Y1 - Y0 + 40);
   // and never past the rows of sea the band holds
   g.filter = 'none'; g.globalCompositeOperation = 'destination-in';
   const y0 = ISLAND.y - a.island.cy / k, bt = y0 + band.top / k, bb = bt + band.h / k;
@@ -91,19 +95,33 @@ function drawFlood(ctx, t) {
   // The new beach: wet sand along the edge, a turquoise shallow and a line of foam that laps.
   ctx.save();
   ctx.beginPath(); ctx.ellipse(cx1, SHORE.cy, rx1, SHORE.ry, 0, 0, TAU); ctx.clip();
-  ctx.strokeStyle = W.time === 'night' ? 'rgba(40,40,60,0.35)' : 'rgba(150,100,40,0.35)'; ctx.lineWidth = 3.2;
-  ctx.beginPath(); ctx.ellipse(cx1, SHORE.cy, rx1, SHORE.ry, 0, Math.PI * 0.5, Math.PI * 1.5); ctx.stroke();
+  // (fading out towards the back, where the painting's sand stops short of this oval and the stroke
+  // would show as a grey strip on the sea behind the palm)
+  const wet = W.time === 'night' ? 'rgba(40,40,60,' : 'rgba(150,100,40,'; ctx.lineWidth = 3.2;
+  for (let i = 0; i < 24; i++) {
+    const u0 = Math.PI * (0.5 + i / 24), u1 = Math.PI * (0.5 + (i + 1.05) / 24);
+    const f = clamp((Math.sin((u0 + u1) / 2) + 0.55) / 0.35, 0, 1); if (f <= 0) continue;
+    ctx.strokeStyle = wet + (0.35 * f) + ')';
+    ctx.beginPath(); ctx.ellipse(cx1, SHORE.cy, rx1, SHORE.ry, 0, u0, u1); ctx.stroke();
+  }
   ctx.restore();
   const foam = W.time === 'night' ? 'rgba(220,232,255,' : 'rgba(255,255,255,';
+  // round the front and the left end only, fading out before it gets behind the island, so it never
+  // runs across the foot of the palm or anything else standing at the back
   for (let pass = 0; pass < 2; pass++) {
-    ctx.beginPath();
+    ctx.lineWidth = pass ? 1.4 : 0.7;
+    let px = 0, py = 0;
     for (let i = 0; i <= 40; i++) {
       const u = Math.PI * 0.5 + (i / 40) * Math.PI;
       const lap = 0.9 + 0.7 * Math.sin(t * 1.7 + pass * 2.1) + 0.35 * Math.sin(u * 9 + t * 3 + pass);
       const x = cx1 + Math.cos(u) * (rx1 + lap + pass * 1.6), y = SHORE.cy + Math.sin(u) * (SHORE.ry + lap * 0.25 + pass * 0.5);
-      i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+      const f = clamp((y - (SHORE.cy - SHORE.ry * 0.6)) / (SHORE.ry * 0.35), 0, 1);
+      if (i && f > 0) {
+        ctx.strokeStyle = pass ? `rgba(120,220,230,${0.45 * f})` : foam + (0.85 * f) + ')';
+        ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(x, y); ctx.stroke();
+      }
+      px = x; py = y;
     }
-    ctx.strokeStyle = pass ? 'rgba(120,220,230,0.45)' : foam + '0.85)'; ctx.lineWidth = pass ? 1.4 : 0.7; ctx.stroke();
   }
 }
 
@@ -324,6 +342,20 @@ function drawSmallProps(ctx, C) {
       line(ctx, 0, -0.6, 0, 0.3, 0.15, '#9a8f78');
     }));
   }
+  // A ketchup sachet from the office canteen, found in his shirt pocket: squeezed flat as it empties.
+  const kp = W.props.ketchup;
+  if (kp.state !== 'hidden') {
+    const a = at(kp), sq = 1 - 0.55 * (kp.squeeze || 0);
+    inked(ctx, () => scaled(ctx, a.x, a.y, () => {
+      ctx.rotate(kp.state === 'held' ? -0.5 : kp.rot || 0);
+      shape(ctx, '#c8231c', c => { c.rect(-1.6, -1.1 * sq, 3.2, 2.2 * sq); });
+      if (INK) return;
+      for (const x of [-1.6, 1.6]) for (let i = 0; i < 4; i++) line(ctx, x, (-1.1 + i * 0.73) * sq, x - Math.sign(x) * 0.35, (-0.75 + i * 0.73) * sq, 0.12, '#8e140f');
+      ell(ctx, 0, 0, 0.75, 0.55 * sq, '#fbf3e4');
+      ell(ctx, 0, 0.02, 0.38, 0.3 * sq, '#d8382c');
+      line(ctx, -1.2, -0.75 * sq, 0.9, -0.75 * sq, 0.16, 'rgba(255,255,255,0.45)');
+    }, PROP_SCALE * 0.6));
+  }
 }
 // A campfire: a ring of stones, crossed driftwood logs with bark and pale cut ends, and layered
 // flames that flicker over a glowing bed of embers (size 0..1). It lights up the sand at night.
@@ -407,62 +439,56 @@ function drawFire(ctx, C) {
 }
 
 /* ------------------------------------------------------------------- tide */
+// Low tide is the painting's own beach, pushed outwards: a copy of the painted island, stretched about
+// its middle, shows round the outside of the real one. So the wider beach has the painting's sand, its
+// wet edge, its shallows and its surf, in its own brushwork, rather than a drawn ring. Only the front
+// and the ends: behind the island the painting is left alone, so nothing runs through the foot of the
+// palm, the grass or the rocks.
 const tideCache = { key: null };
+const TIDE_STRETCH = [1.1, 1.3];   // how much wider and deeper the beach is at low tide
+const TIDE_BACK = [8, 2.5];        // above the middle row it fades out: gone at [0], whole at [1]
 function lowTideLayer(cx, rx) {
   const a = art(), im = a.backdropImg; if (!im.complete || !im.naturalWidth) return null;
   const key = W.time + '|' + cx.toFixed(1) + '|' + rx.toFixed(1) + '|' + a.k;
   if (tideCache.key === key) return tideCache;
-  const S = 4, k = a.k, ry = SHORE.ry, cy = SHORE.cy;
-  const X0 = cx - rx - 16, X1 = cx + rx + 16, Y0 = cy - ry - 16, Y1 = cy + ry + 14;
+  const S = 4, k = a.k, ry = SHORE.ry, cy = SHORE.cy, [sx, sy] = TIDE_STRETCH, ox = ISLAND.x;
+  const X0 = cx - rx - 24, X1 = cx + rx + 24, Y0 = cy - ry - 12, Y1 = cy + ry * sy + 16;
   const w = Math.ceil((X1 - X0) * S), h = Math.ceil((Y1 - Y0) * S);
   const mk = () => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.setTransform(S, 0, 0, S, -X0 * S, -Y0 * S); return [c, g]; };
-  // the band: soft on the sea side, tucked just under the painted beach on the inside
+  // where it shows: out to past the stretched surf, fading into the real sea...
   const [m, g] = mk();
-  g.filter = `blur(${2.2 * S}px)`; g.fillStyle = '#000';
-  g.beginPath(); g.ellipse(cx, cy + 0.6, rx + 8.5, ry + 5.2, 0, 0, TAU); g.fill();
-  g.globalCompositeOperation = 'destination-out'; g.filter = `blur(${0.8 * S}px)`;
-  g.beginPath(); g.ellipse(cx, cy, rx - 1.5, ry - 0.8, 0, 0, TAU); g.fill();
-  // filled with the painting's own sand colour (averaged from a patch left of the palm), with a fine grain
-  const px = a.island.cx - a.island.rx * 0.62, py = a.island.cy + a.island.rx * 0.01, pw = a.island.rx * 0.36, ph = a.island.rx * 0.09;
-  const one = document.createElement('canvas'); one.width = one.height = 1;
-  const og = one.getContext('2d', { willReadFrequently: true }); og.drawImage(im, px, py, pw, ph, 0, 0, 1, 1);
-  const [r, gg, b] = og.getImageData(0, 0, 1, 1).data;
+  g.filter = `blur(${2.5 * S}px)`; g.fillStyle = '#000';
+  g.beginPath(); g.ellipse(cx, cy + 1, rx + (ISLAND.rx * (sx - 1)) + 9, ry * sy + 6, 0, 0, TAU); g.fill();
+  // ...but not over the real sand (a soft seam, sand on sand)...
+  g.globalCompositeOperation = 'destination-out'; g.filter = `blur(${1 * S}px)`;
+  g.beginPath(); g.ellipse(cx, cy, rx - 2.5, ry - 1.2, 0, 0, TAU); g.fill();
+  // ...and only round the front and the ends
+  g.filter = 'none'; g.globalCompositeOperation = 'destination-in';
+  const back = g.createLinearGradient(0, cy - TIDE_BACK[0], 0, cy - TIDE_BACK[1]);
+  back.addColorStop(0, 'rgba(0,0,0,0)'); back.addColorStop(1, '#000');
+  g.fillStyle = back; g.fillRect(X0, Y0, X1 - X0, Y1 - Y0);
+  // On a washed-away island the left end is the flood's new beach: the painting's old left end
+  // would be in the wrong place, so the stretched beach starts a little right of it.
+  if (W.island.damage > 0.05) {
+    const xs = cx - rx, lf = g.createLinearGradient(xs + 4, 0, xs + 22, 0);
+    lf.addColorStop(0, 'rgba(0,0,0,0)'); lf.addColorStop(1, '#000');
+    g.fillStyle = lf; g.fillRect(X0, Y0, X1 - X0, Y1 - Y0);
+  }
+  // the painting, stretched about the island's middle
   const [c, cg] = mk();
-  cg.fillStyle = `rgb(${r},${gg},${b})`; cg.fillRect(X0, Y0, X1 - X0, Y1 - Y0);
-  for (let i = 0; i < 1400; i++) { const u = (Math.sin(i * 12.9898) * 43758.5453 % 1 + 1) % 1, v = (Math.sin(i * 78.233) * 12543.11 % 1 + 1) % 1; cg.fillStyle = i % 2 ? 'rgba(255,255,255,0.10)' : 'rgba(60,40,20,0.10)'; cg.fillRect(X0 + u * (X1 - X0), Y0 + v * (Y1 - Y0), 0.25, 0.18); }
-  // wet: darker and a little cooler, wettest at the water's edge
-  cg.globalCompositeOperation = 'multiply';
-  const wet = cg.createRadialGradient(cx, cy, rx * 0.95, cx, cy, rx + 9);
-  wet.addColorStop(0, W.time === 'night' ? '#b8bccc' : '#d8c8b4'); wet.addColorStop(1, W.time === 'night' ? '#8a92aa' : '#a8a0a0');
-  cg.save(); cg.translate(cx, cy); cg.scale(1, (ry + 5) / (rx + 8.5)); cg.translate(-cx, -cy); cg.fillStyle = wet; cg.fillRect(X0, Y0 - 100, X1 - X0, Y1 - Y0 + 200); cg.restore();
-  cg.globalCompositeOperation = 'destination-in'; cg.setTransform(1, 0, 0, 1, 0, 0); cg.drawImage(m, 0, 0);
+  cg.translate(ox, cy); cg.scale(sx, sy); cg.translate(-ox, -cy);
+  cg.drawImage(im, ISLAND.x - a.island.cx / k, ISLAND.y - a.island.cy / k, a.size[0] / k, a.size[1] / k);
+  cg.setTransform(1, 0, 0, 1, 0, 0); cg.globalCompositeOperation = 'destination-in'; cg.drawImage(m, 0, 0);
   return Object.assign(tideCache, { key, canvas: c, X0, Y0, w: X1 - X0, h: Y1 - Y0 });
 }
-// Low tide: the sea draws back and leaves a band of wet sand around the island, with the surf further out.
+// Low tide: the sea draws back and the beach is wider all round the front, with a glint of the
+// water's edge sliding in and out.
 function drawLowTide(ctx, t) {
   if (W.tide !== 'low') return;
   const xs = W.island.damage > 0.05 ? shoreX(W.island.damage) : ISLAND.x - ISLAND.rx;
-  const cx = (xs + SHORE.right) / 2, rx = (SHORE.right - xs) / 2, night = W.time === 'night';
-  ctx.save();
-  // Wet sand: the painting's own sand, darkened where the sea has just left it, fading out softly
-  // towards the water (made once per scene and kept).
+  const cx = (xs + SHORE.right) / 2, rx = (SHORE.right - xs) / 2;
   const L = lowTideLayer(cx, rx);
   if (L) ctx.drawImage(L.canvas, L.X0, L.Y0, L.w, L.h);
-  // a few pebbles left behind by the sea
-  for (let i = 0; i < 9; i++) {
-    const u = Math.PI * (0.62 + i * 0.09) + (i % 2) * Math.PI * 0.95;
-    ell(ctx, cx + Math.cos(u) * (rx + 5), SHORE.cy + Math.sin(u) * (SHORE.ry + 3.5), 0.7, 0.35, night ? '#4a4a5a' : '#9a8668');
-  }
-  ctx.restore();
-  // the surf, broken up so it laps rather than outlines
-  ctx.lineWidth = 0.55;
-  for (let i = 0; i < 60; i++) {
-    const u0 = (i / 60) * TAU, u1 = ((i + 0.7) / 60) * TAU, lap = 0.8 * Math.sin(t * 1.5) + 0.4 * Math.sin(u0 * 7 + t * 2.5);
-    const a = 0.25 + 0.35 * (0.5 + 0.5 * Math.sin(u0 * 5 + t * 1.2));
-    ctx.strokeStyle = night ? `rgba(220,232,255,${a})` : `rgba(255,255,255,${a + 0.15})`;
-    ctx.beginPath();
-    ctx.ellipse(cx, SHORE.cy + 0.6, rx + 10 + lap, SHORE.ry + 6 + lap * 0.3, 0, u0, u1); ctx.stroke();
-  }
 }
 
 /* --------------------------------------------------------------- visitors */

@@ -156,7 +156,8 @@ const W = {
     coconut: { kind: 'coconut', state: 'palm', x: 0, y: 0, vx: 0, vy: 0, rot: 0 },
     shell: { kind: 'shell', state: 'hidden', x: 0, y: 0, vx: 0, vy: 0, rot: 0 },
     hole: { kind: 'hole', state: 'hidden', x: 0, y: GROUND, size: 0 },
-    forest: { kind: 'ball', state: 'rest', x: 102, y: GROUND - 3.4 * PROP_SCALE, rot: 0 },
+    // face, hair 0..1: how much of his painted face and his tuft of grass there is (see washed-up.js)
+    forest: { kind: 'ball', state: 'rest', x: 102, y: GROUND - 3.4 * PROP_SCALE, rot: 0, face: 1, hair: 1 },
     stick: { kind: 'stick', state: 'hidden', x: 0, y: 0, vx: 0, vy: 0, rot: 0 },
     sprout: { kind: 'sprout', state: 'hidden', x: 0, y: GROUND, size: 0 },
     // everyday life
@@ -183,7 +184,9 @@ const W = {
     // Christmas (santa.js)
     sleigh: { kind: 'sleigh', state: 'hidden', x: 0, y: 30, rot: 0, dir: -1, seat: 0, tilt: 0, phase: 0, cargo: true },
     present: { kind: 'present', state: 'hidden', x: 0, y: GROUND, rot: 0, chute: 0, open: false, hat: 0 },
-    sack: { kind: 'sack', state: 'hidden', x: 0, y: GROUND, rot: 0, chute: 0, wiggle: 0, worn: false, empty: false }
+    sack: { kind: 'sack', state: 'hidden', x: 0, y: GROUND, rot: 0, chute: 0, wiggle: 0, worn: false, empty: false },
+    // Forest's debut: a ketchup sachet from his shirt pocket
+    ketchup: { kind: 'ketchup', state: 'hidden', x: 0, y: 0, vx: 0, vy: 0, rot: 0 }
   },
   anvil: { x: 132, y: 131 },
   animals: {

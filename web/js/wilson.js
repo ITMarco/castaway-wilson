@@ -41,6 +41,9 @@ const ANIMS = {
   ouch: t => { const j = Math.sin(t * 30); return { armL: 0.9 + 0.5 * j, armR: 0.9 - 0.5 * j, lift: Math.abs(Math.sin(t * 8)) * 1.5, eyes: 'closed', mouth: 'o', lean: 0.05 }; },
   rubNose: t => ({ armR: 2.2 + 0.15 * Math.sin(t * 14), armL: 0.2, lean: 0.05, head: -0.1, eyes: 'closed', mouth: 'flat' }),
   startle: t => ({ lift: t < 0.2 ? t * 15 : 3 * Math.max(0, 1 - (t - 0.2) * 3), armL: 1.9, armR: 2.0, bendL: 0.7, bendR: 0.7, lean: -0.25, eyes: 'wide', mouth: 'o', head: 0.25 }),
+  // Forest's debut: patting his shirt and shorts for something useful, and painting a face, bent over
+  patPockets: t => ({ armL: 0.55 + 0.3 * Math.abs(Math.sin(t * 7)), bendL: 1.5, armR: 0.45 + 0.35 * Math.abs(Math.sin(t * 7 + 1.6)), bendR: 1.3, head: -0.35, lean: 0.08, mouth: 'flat' }),
+  paint: t => ({ lean: 0.75, hip: 8.5, legL: 0.35, legR: 0.1, kneeL: 0.5, kneeR: 0.35, head: -0.2, armL: 0.45, armR: 1.15 + 0.22 * Math.sin(t * 9), bendR: 0.35 + 0.2 * Math.sin(t * 13), mouth: 'smile' }),
   peek: t => ({ lean: 0.75, hip: 8.5, legL: 0.35, legR: 0.1, kneeL: 0.5, kneeR: 0.35, head: -0.25, armL: 0.5, armR: 0.4, eyes: 'open' }),
   // digging like a dog: on hands and knees, scooping sand back between his legs
   dig: t => { const s = Math.sin(t * 13); return { plant: false, hip: 4.4, legL: 0.12, legR: 0.02, kneeL: 1.7, kneeR: 1.62, lean: 1.3, armL: 0.35 + 0.55 * s, armR: 0.35 - 0.55 * s, bendL: 0.25, bendR: 0.25, head: 0.8, mouth: 'smile' }; },
