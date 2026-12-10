@@ -41,8 +41,9 @@ const pick = (name, options, fallback) => {
 const PIXEL_ROWS_OPTIONS = [180, 360];
 let PIXEL_ROWS = PIXEL_ROWS_OPTIONS.includes(Number(params.get('res'))) ? Number(params.get('res')) : 360;
 const SPEED = clamp(Number(params.get('speed')) || 1, 0.25, 8); // dev aid: ?speed=4
-// Time of day: auto follows the clock (night from 19:00 to 7:00), or force day or night.
-const TIME_OPTIONS = ['auto', 'day', 'night'];
+// Time of day: auto runs the island's own fast clock (see ISLAND_DAY), clock follows the real clock
+// (night from 19:00 to 7:00), or force day or night.
+const TIME_OPTIONS = ['auto', 'clock', 'day', 'night'];
 let timeMode = pick('time', TIME_OPTIONS, 'auto');
 
 /* ------------------------------------------------------------ primitives */
@@ -220,7 +221,17 @@ function currentTide() {
   const phase = (Date.now() / 3.6e6 % 12.42) / 12.42;
   return Math.cos(phase * TAU) < -0.5 ? 'low' : 'high';
 }
+// The island's own clock (time "auto"): it starts at day or night at random (NIGHT_CHANCE), and a day
+// lasts ISLAND_DAY minutes and a night ISLAND_NIGHT (each picked in that range), so about 65% of the
+// time is day. The scene changes over at the next story, through a fade, like any change of time.
+const NIGHT_CHANCE = 0.35, ISLAND_DAY = [10, 16], ISLAND_NIGHT = [5, 9];
+const islandClock = { night: Math.random() < NIGHT_CHANCE, until: 0 };
+function islandPhase(night) { const r = night ? ISLAND_NIGHT : ISLAND_DAY; return (r[0] + Math.random() * (r[1] - r[0])) * 60000; }
+islandClock.until = Date.now() + islandPhase(islandClock.night);
 function isNight() {
-  if (timeMode !== 'auto') return timeMode === 'night';
-  const h = new Date().getHours(); return h >= 19 || h < 7;
+  if (timeMode === 'day' || timeMode === 'night') return timeMode === 'night';
+  if (timeMode === 'clock') { const h = new Date().getHours(); return h >= 19 || h < 7; }
+  // a slow frame or a sleeping PC can skip a phase; the clock catches up a phase at a time
+  while (Date.now() >= islandClock.until) { islandClock.night = !islandClock.night; islandClock.until += islandPhase(islandClock.night); }
+  return islandClock.night;
 }

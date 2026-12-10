@@ -142,12 +142,12 @@ Open `web/index.html` directly (no build step, no web server needed).
 | Key | Action |
 | --- | --- |
 | T | Toggle pixel / fresh look |
-| D | Time of day: auto (night from 19:00 to 7:00), day, night |
+| D | Time of day: auto (the island's fast clock), clock (night from 19:00 to 7:00), day, night |
 | R | Toggle pixel resolution (640x360 / 320x180) |
 | N | Next episode (the scheduler picks it) |
 | I | Island state: what the island remembers, and which episodes may play now or why not |
 
-URL options: `?skin=pixel|fresh`, `?res=360|180`, `?time=auto|day|night`, `?zoom=0.66` (how close the island is, see `SCENE_SCALE`), `?hat=hair|headband|coconut|sunhat|captain|santa` (fix Wilson's headwear instead of picking one per episode), `?scr=1` (screensaver mode: no UI, any input exits), and for writing episodes `?speed=4` (fast-forward), `?ep=x-marks-the-spot` or `?ep=1` (start with that episode, whatever its requirements), `?state=fresh` (a brand-new island), `?state=crabs:hostile,island_damage:50` (start with these values set), `?state=reset` (wipe the saved island state for good) `?skip=12` (start 12 seconds in) and `?variant=ride` (take the `if` branches labelled with that `variant`, see below).
+URL options: `?skin=pixel|fresh`, `?res=360|180`, `?time=auto|clock|day|night` (auto: the island's own clock starts at day or night at random, 35% night, and turns every 5 to 16 minutes, see `NIGHT_CHANCE`, `ISLAND_DAY` and `ISLAND_NIGHT` in `web/js/core.js`; clock: the real clock), `?zoom=0.66` (how close the island is, see `SCENE_SCALE`), `?hat=hair|headband|coconut|sunhat|captain|santa` (fix Wilson's headwear instead of picking one per episode), `?scr=1` (screensaver mode: no UI, any input exits), and for writing episodes `?speed=4` (fast-forward), `?ep=x-marks-the-spot` or `?ep=1` (start with that episode, whatever its requirements), `?state=fresh` (a brand-new island), `?state=crabs:hostile,island_damage:50` (start with these values set), `?state=reset` (wipe the saved island state for good) `?skip=12` (start 12 seconds in) and `?variant=ride` (take the `if` branches labelled with that `variant`, see below).
 
 ## Change the scene art
 

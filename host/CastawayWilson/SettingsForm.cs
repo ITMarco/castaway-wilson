@@ -28,7 +28,7 @@ internal sealed class SettingsForm : Form
         _pixel.Checked = settings.Skin != "fresh";
         _fresh.Checked = settings.Skin == "fresh";
         _resolution.SelectedIndex = settings.PixelRows == 180 ? 1 : 0;
-        _timeOfDay.Items.AddRange(["Follow the clock (night 19:00 to 7:00)", "Always day", "Always night"]);
+        _timeOfDay.Items.AddRange(["Island time (fast, starts at random)", "Follow the clock (night 19:00 to 7:00)", "Always day", "Always night"]);
         _timeOfDay.SelectedIndex = Math.Max(0, Array.IndexOf(Settings.TimeOfDayOptions, settings.TimeOfDay));
         _pixel.CheckedChanged += (_, _) => _resolution.Enabled = _pixel.Checked;
         _resolution.Enabled = _pixel.Checked;

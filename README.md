@@ -107,7 +107,7 @@ Start-Process rundll32.exe -ArgumentList "desk.cpl,InstallScreenSaver $dest\Cast
 In *Screen Saver Settings* (Start, type `screen saver`, choose **Change screen saver**), select Castaway Wilson and click **Settings...**:
 
 - **Look**: fresh (painted) or pixel, and in pixel mode the resolution (640x360 or a chunkier 320x180).
-- **Time of day**: follow the clock (night from 19:00 to 7:00), always day, or always night.
+- **Time of day**: island time (the default: it starts at day or night at random, and day and night take turns every 15 to 25 minutes, about two thirds of it day), follow the clock (night from 19:00 to 7:00), always day, or always night.
 - **Updates**: the version you have, a **Check now** button (and **Install** when there is something new), and a box to turn automatic updates off.
 
 The **Preview** button shows your choice right away.

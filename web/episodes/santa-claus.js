@@ -1,11 +1,12 @@
 // Santa Claus (Marco's story, December nights only): sleigh bells over the island. Santa's sleigh
 // crosses the sky and one of three things happens:
-//   present  (most often)  a present floats down on a little parachute, with a Santa hat in it.
+//   present  (35%)         a present floats down on a little parachute, with a Santa hat in it.
 //                          Wilson wears it from then on, now and then, every December.
-//   ride                   Santa comes back, lands on the beach and takes Wilson for a spin round the
+//   ride     (25%)         Santa comes back, lands on the beach and takes Wilson for a spin round the
 //                          sky. They come back over the island, a big sack is thrown out on a
 //                          parachute, and when it lands... Wilson is in the sack.
-//   (neither)              Santa flies straight past. Naughty list?
+//   (neither, 40%)         Santa flies straight past. Naughty list?
+// (The ride branch has chance 0.385 because it is only reached in the 65% that got no present.)
 // Test a variant with ?variant=present or ?variant=ride (?variant=none for the fly-past).
 // Episode data: plain JSON.
 castawayEpisode({
@@ -35,7 +36,7 @@ castawayEpisode({
       ] }
     ] },
 
-    { "if": { "variant": "present", "chance": 0.45 }, "then": [
+    { "if": { "variant": "present", "chance": 0.35 }, "then": [
       { "comment": "a present! on its own little parachute" },
       { "together": [
         { "do": "move", "who": "sleigh", "path": [[180, 40], [110, 41], [40, 44], ["L-90", 39]], "time": 4.6 },
@@ -77,7 +78,7 @@ castawayEpisode({
       { "do": "set", "values": { "santa_hat": true, "mood": "happy" } }
     ], "else": [
 
-      { "if": { "variant": "ride", "chance": 0.55 }, "then": [
+      { "if": { "variant": "ride", "chance": 0.385 }, "then": [
         { "comment": "he waves like mad; the sleigh turns round and comes down to the beach" },
         { "together": [
           { "do": "move", "who": "sleigh", "path": [[180, 40], [110, 41], [40, 45], ["L-90", 50]], "time": 3.6 },
