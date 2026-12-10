@@ -115,6 +115,8 @@ const ANIMS = {
   flop: t => Object.assign({}, SIT, { lean: -0.6, armL: 0.05, armR: 0.15, head: -0.25 + 0.08 * Math.sin(t * 7), eyes: 'dazed', mouth: 'o' }),
   // paddling with a paddle in each hand (where did those come from?), strokes alternating
   paddle: t => { const s = Math.sin(t * 4.2); return Object.assign({}, SIT, { gear: 'paddles', lean: 0.22 + 0.06 * s, armL: 1.25 + 0.6 * s, armR: 1.25 - 0.6 * s, bendL: 0.35 + 0.2 * Math.max(0, s), bendR: 0.35 + 0.2 * Math.max(0, -s), wristL: -0.4 * s, wristR: 0.4 * s, head: 0.1, mouth: 'smile' }); },
+  // hopping along in a sack: feet together, both fists holding the top at his waist
+  sackHop: t => ({ lift: Math.abs(Math.sin(t * 7)) * 3, legL: 0.04, legR: -0.04, kneeL: 0.1, kneeR: 0.1, armL: 0.55, armR: 0.65, bendL: 1.4, bendR: 1.4, lean: 0.05, head: 0.1, mouth: 'smile' }),
   eek: t => Object.assign({}, SIT, { bendL: 0.3, bendR: 0.3, armL: 3.0 + 0.2 * Math.sin(t * 25), armR: 3.1 - 0.2 * Math.sin(t * 25), lean: -0.2, head: 0.3, dx: 0.4 * Math.sin(t * 30), eyes: 'wide', mouth: 'o' }),
   // front crawl, lying flat in the water: arms going over and round, legs kicking behind him
   swim: t => { const a = t * 4.2, s = Math.sin(t * 9); return { plant: false, afloat: true, hip: 5.2, lean: 1.3 + 0.05 * Math.sin(a), head: 1.05 + 0.15 * Math.max(0, Math.sin(a)), armL: 1.8 - a, armR: 1.8 - a + Math.PI, bendL: 0.3, bendR: 0.3, point: 1.1, legL: -1.4 + 0.22 * s, legR: -1.4 - 0.22 * s, kneeL: 0.2 + 0.15 * s, kneeR: 0.2 - 0.15 * s, mouth: Math.sin(a) > 0 ? 'o' : 'flat', eyes: Math.sin(a) > 0.2 ? 'open' : 'closed' }; }
@@ -538,7 +540,9 @@ function sheetFace(ctx, p, t) {
 const HATS = ['hair', 'headband', 'coconut', 'sunhat', 'captain'];
 const HAT_ODDS = [0.4, 0.18, 0.16, 0.14, 0.12];
 function pickHat() {
-  const forced = params.get('hat'); if (HATS.includes(forced)) return forced;
+  const forced = params.get('hat'); if (HATS.includes(forced) || forced === 'santa') return forced;
+  // Santa brought him a hat: in December he wears it as often as not
+  if (W.state && W.state.santa_hat && today().getMonth() === 11 && rnd() < 0.5) return 'santa';
   let x = rnd(); for (let i = 0; i < HATS.length; i++) { x -= HAT_ODDS[i]; if (x < 0) return HATS[i]; }
   return 'hair';
 }
@@ -606,6 +610,7 @@ function headwear(ctx, kind, t) {
   if (kind === 'captain') return;   // a cut-out sprite, drawn with the head
   const s = scalp(ctx, t, kind === 'headband' ? 0 : 0.3), h = CHAR.head;
   if (outfitHeadwear(ctx, kind, s)) return;
+  if (kind === 'santa') return santaHatHead(ctx, s, t);
   const outline = (fill, w = 2) => { ctx.fillStyle = fill; ctx.fill(); ctx.strokeStyle = '#140c08'; ctx.lineWidth = w; ctx.stroke(); };
   if (kind === 'headband') {
     // Rambo: a red band round the forehead, knotted at the back, tails flapping.

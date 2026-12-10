@@ -119,6 +119,8 @@ function render() {
   const hog = W.animals.hog; if (hog.visible) drawHog(ctx, C, hog);
   const sk2 = W.animals.shark; if (sk2.visible && !sk2.front) drawShark(ctx, C, sk2);
   drawCrate(ctx, C);
+  drawPresent(ctx, C);
+  drawSack(ctx, C, false);
   const g = W.wilson, wet = wilsonWet();
   if (!wet) shadow(ctx, C, sk, g.x + g.pose.dx * WILSON_SCALE, GROUND + 0.5, 11 - Math.min(4, g.pose.lift * 1.5));
   // in the sea only the part of him above the water shows, in a ring of foam
@@ -127,6 +129,7 @@ function render() {
   drawWilson(ctx, C);
   drawPoseidonWorld(ctx, 'arm');
   drawCutlery(ctx, C);
+  drawSack(ctx, C, true);
   if (wet) { ctx.restore(); if (!g.ride && g.under < 0.9) { ctx.globalAlpha = 0.75; ell(ctx, g.x, SEA_Y, 8, 1.2, C.foam); ctx.globalAlpha = 1; } }
   drawSapling(ctx, C);
   if (W.animals.ranger.visible && !W.animals.ranger.boat) drawRanger(ctx, C, W.animals.ranger);
@@ -134,6 +137,7 @@ function render() {
   drawDinghy(ctx, C);
   const rg = W.animals.ranger; if (rg.visible && rg.boat) drawRanger(ctx, C, rg);
   drawRangerBoat(ctx, C);
+  drawSleigh(ctx, C);   // after Wilson, so he sits in it
   if (sk2.visible && sk2.front) drawShark(ctx, C, sk2);   // round the front of the boat, or leaping at it
   drawSandwich(ctx, C);
   drawFloatingHat(ctx, C);

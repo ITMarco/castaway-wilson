@@ -142,12 +142,12 @@ Open `web/index.html` directly (no build step, no web server needed).
 | Key | Action |
 | --- | --- |
 | T | Toggle pixel / fresh look |
-| D | Time of day: auto (night from 19:00 to 7:00), day, night |
+| D | Time of day: auto (the island's fast clock), clock (night from 19:00 to 7:00), day, night |
 | R | Toggle pixel resolution (640x360 / 320x180) |
 | N | Next episode (the scheduler picks it) |
 | I | Island state: what the island remembers, and which episodes may play now or why not |
 
-URL options: `?skin=pixel|fresh`, `?res=360|180`, `?time=auto|day|night`, `?zoom=0.66` (how close the island is, see `SCENE_SCALE`), `?hat=hair|headband|coconut|sunhat|captain` (fix Wilson's headwear instead of picking one per episode), `?scr=1` (screensaver mode: no UI, any input exits), and for writing episodes `?speed=4` (fast-forward), `?ep=x-marks-the-spot` or `?ep=1` (start with that episode, whatever its requirements), `?state=fresh` (a brand-new island), `?state=crabs:hostile,island_damage:50` (start with these values set), `?state=reset` (wipe the saved island state for good) and `?skip=12` (start 12 seconds in).
+URL options: `?skin=pixel|fresh`, `?res=360|180`, `?time=auto|clock|day|night` (auto: the island's own clock starts at day or night at random, 35% night, and turns every 5 to 16 minutes, see `NIGHT_CHANCE`, `ISLAND_DAY` and `ISLAND_NIGHT` in `web/js/core.js`; clock: the real clock), `?zoom=0.66` (how close the island is, see `SCENE_SCALE`), `?hat=hair|headband|coconut|sunhat|captain|santa` (fix Wilson's headwear instead of picking one per episode), `?scr=1` (screensaver mode: no UI, any input exits), and for writing episodes `?speed=4` (fast-forward), `?ep=x-marks-the-spot` or `?ep=1` (start with that episode, whatever its requirements), `?state=fresh` (a brand-new island), `?state=crabs:hostile,island_damage:50` (start with these values set), `?state=reset` (wipe the saved island state for good) `?skip=12` (start 12 seconds in) and `?variant=ride` (take the `if` branches labelled with that `variant`, see below).
 
 ## Change the scene art
 
@@ -222,12 +222,12 @@ castawayEpisode({
 | `say`, `think` | `who`, `kind` (`zzz`, `grawlix`, `speech`), `icon`, `text`, `for` | `who: "forest"` lets the volleyball speak |
 
 | `dig` | `with` (`hands`: on hands and knees, or `shovel`: standing, the shovel turns up from nowhere), `for` | Creates and grows a hole in front of Wilson |
-| `pickup`, `put` | `what`, `on` | Props: `coconut` (the one from the painted palm), `shell`, `forest`, `stick`, `sprout`, `fish`, `boot`, `book`, `fire`, and for the stories `cutlery`, `bird`, `spit`, `button`, `lifeboat`, `hat`, `crate`, `sandwich`, `dinghy` |
+| `pickup`, `put` | `what`, `on` | Props: `coconut` (the one from the painted palm), `shell`, `forest`, `stick`, `sprout`, `fish`, `boot`, `book`, `fire`, and for the stories `cutlery`, `bird`, `spit`, `button`, `lifeboat`, `hat`, `crate`, `sandwich`, `dinghy`, `sleigh`, `present`, `sack` |
 | `drop` | `what`, `from` (anchor, point or `sky`), `onto` (anchor or point), `time`, `bounce`, `exit` | Ballistic arc that always hits its target. `exit` for a kick or throw off screen |
 | `move` | `who` (`gull`, `crab`, `dolphin`, `hog`, `plane`, `shark`, or a prop), `path`, `time`, `grab`, `grabAt`, `exit`, `water`, `float` | Animals enter, act and leave along a smooth path. A swimmer with `water` (the sea's surface y) shows only above it and splashes as it breaks through. A prop rolls along the path; `"float": true` leaves it bobbing in the sea |
 | `attach`, `detach` | `who` | Crab on Wilson's nose |
 | `shake` | `who: "palm"`, `strength`, `for` | |
-| `fx` | `kind` (`bonk`, `dust`, `feathers`, `rain`, `splash`, `pop`, `sparkle`), `at` | |
+| `fx` | `kind` (`bonk`, `dust`, `feathers`, `rain`, `splash`, `pop`, `sparkle`, `stardust`), `at` | |
 | `show`, `hide`, `wait` | | |
 | `together`, `then` | list of blocks | Run in parallel / in sequence |
 | `cloud` | `size`, `storm` (0..1), `rain` (0..1), `at` (a point, or `home`), `pop`, `for` | Works on the thought cloud of a `think` block with `"keep": true`: grow it, darken it, make it rain, send it off, pop it |
@@ -242,7 +242,7 @@ castawayEpisode({
 | `fireworks` | `from` (`ship` or a point), `count`, `for` | Rockets go up and burst in coloured sparks |
 | `clock` | `time` (`day` or `night`) | Time flies: the scene turns to night or day mid-story, best behind a `fade`; the next story goes back to the real clock |
 | `tweak` | `what` (a prop, an animal or `wilson`), any values, `for` | Numbers ease over `for`, anything else is set at once: `{ "what": "wilson", "fat": 1, "for": 3 }`, `{ "what": "dinghy", "inflate": 1, "for": 4 }`, `{ "what": "wilson", "flush": 1 }` (his head goes red), `{ "what": "shark", "bite": 1 }` |
-| `board` | `what` (a boat prop, or `null` to get out) | Wilson sits in the boat and goes where it goes |
+| `board` | `what` (a boat prop or the `sleigh`, or `null` to get out) | Wilson sits in it and goes where it goes |
 | `hat`, `fade` | `kind` / `to` (0..1) | Swap his headwear mid-story; fade the screen to black and back |
 | `set` | `values` | Change the island's state: `{ "do": "set", "values": { "crabs": "hostile", "bonks": { "add": 1 } } }` |
 | `if` | a condition, `then`, `else` | `{ "if": { "pinches": ">0" }, "then": [...], "else": [...] }` |
@@ -265,7 +265,9 @@ The palm can be cut down: the `chop` anim swings the axe level, two-handed, from
 
 Any `for` can be a range, `"for": [3, 6]`, and any x a stretch, `"to": { "random": [100, 190] }`: picked each time the block starts, so everyday activities never look quite the same. `drop` with `"catch": true` lands the prop in Wilson's hand. Extra anchors: `wilson.hand`, `bob` (the fishing float).
 
-`think` icons: `coconut`, `x`, `rain`, `heart`, `brokenheart`, `drumstick`, `boat`, or any short text.
+`think` icons: `coconut`, `x`, `rain`, `heart`, `brokenheart`, `drumstick`, `boat`, `naughty` (Santa's naughty list), or any short text.
+
+Christmas (`web/js/santa.js`): the `sleigh` is a prop, so `move` flies it along a path; it turns to face the way it goes, tilts as it climbs and dives, and leaves a trail of golden `stardust` in the sky. Four reindeer pull it, Santa sits up front (`say` with `"who": "santa"` gives him a speech bubble), `cargo` shows the sack of toys in the back, and `board` puts Wilson on the back seat. The `present` comes down on its own `chute` (0..1); `open` throws its lid off and `hat` (0..1) raises a Santa hat out of it. The `sack` has a `chute` too, `wiggle` (0..1) for something inside that wants out, `worn` to have Wilson stand in it up to his waist (it follows him; the `sackHop` anim hops along in it) and `empty` for the crumpled heap he leaves. `"hat": "santa"` is his Santa hat; once `santa_hat` is set in the state he wears it in about half the December episodes.
 
 When the island is damaged (`island_damage` > 0), x positions in scripts between the old left edge and the palm are squeezed onto the sand that is left, so every episode still fits on a smaller island.
 
@@ -273,7 +275,7 @@ When the island is damaged (`island_damage` > 0), x positions in scripts between
 
 Episodes leave things behind. `W.state` holds the island's memory (a damaged island, an angry crab, how often Wilson has been bonked); the keys and their starting values are listed in `STATE_DEFAULTS` in `web/js/story.js`, and an episode may add its own. `set` blocks change it, `if` blocks and `requires` read it. The state is saved (in the browser's local storage, which the `.scr` keeps in its own WebView2 folder) when an episode finishes, so an episode cut short by the screensaver closing leaves no trace and simply happens again later. With `?ep=` or `?state=` in the URL, and in the Control Panel preview, nothing is saved.
 
-A condition is an object whose tests must all pass: a value (`"crabs": "hostile"`), a list of allowed values (`"weight": ["overweight", "enormous"]`), a comparison (`"island_damage": ">0"`, `"palm": "!=missing"`), what has played before (`"played": "crab-theft"`, `"unplayed": [...]`), a fact about the world (`"time"`, `"tide"`, `"season"`, `"holiday"`, `"month"`), or, in `if` blocks, `"chance": 0.4`.
+A condition is an object whose tests must all pass: a value (`"crabs": "hostile"`), a list of allowed values (`"weight": ["overweight", "enormous"]`), a comparison (`"island_damage": ">0"`, `"palm": "!=missing"`), what has played before (`"played": "crab-theft"`, `"unplayed": [...]`), a fact about the world (`"time"`, `"tide"`, `"season"`, `"holiday"`, `"month"`), or, in `if` blocks, `"chance": 0.4`. An `if` can also carry a `"variant": "name"` label: normally it does nothing, but with `?variant=name` in the URL (`testwilson.ps1 -Variant name`) every labelled `if` with that name passes and every other labelled one fails, whatever their chance, so each branch of a story can be tested on demand.
 
 ### Everyday life and stories
 

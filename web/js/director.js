@@ -331,7 +331,7 @@ function build(s) {
     // What Wilson wears on his head: "captain", "sunhat", "hair"...
     case 'hat': return once(() => { W.hat = s.kind; });
     // Wilson sits in a boat (a prop) and goes where it goes; "what": null gets him out again.
-    case 'board': return once(() => { g.ride = s.what || null; if (!s.what) { g.y = GROUND; } else { setAnim(g, 'sitIdle'); fx('splash', { x: g.x, y: SEA_Y }); } });
+    case 'board': return once(() => { g.ride = s.what || null; if (!s.what) { g.y = GROUND; } else { setAnim(g, 'sitIdle'); if (W.props[s.what].kind !== 'sleigh') fx('splash', { x: g.x, y: SEA_Y }); } });
     // Fade the screen to black ("to": 1) and back ("to": 0).
     case 'fade': return once(() => { fadeTarget = s.to ?? 1; });
     case 'attach': return once(() => { const a = W.animals[s.who]; a.state = 'nose'; a.snap = 1; fx('bonk', anchor('wilson.nose')); });
