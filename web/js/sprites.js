@@ -199,7 +199,15 @@ function forestTexture(C) {
     g.strokeStyle = 'rgba(120,100,80,0.28)'; g.lineWidth = 0.06; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + Math.cos(a) * l, y + Math.sin(a) * l * 0.4, x + Math.cos(a) * l * 1.6, y + Math.sin(a) * l); g.stroke();
   }
   g.fillStyle = rad(g, 1.4, 2.6, 0, 1.4, 2.6, 2.4, [[0, 'rgba(150,118,70,0.28)'], [1, 'rgba(150,118,70,0)']]); g.fillRect(-R, -R, 2 * R, 2 * R);
-  // the face: finger paint, thicker where the finger pressed, thin and dry where it dragged
+  // the face goes on a layer of its own, so it can be painted on a stroke at a time (washed-up.js)
+  const fc = document.createElement('canvas'); fc.width = fc.height = n;
+  paintForestFace(fc.getContext('2d'), C, R, S, n);
+  return (forestTex[key] = { canvas: c, face: fc, size: n / S });
+}
+// The face: finger paint (ketchup, as it happens), thicker where the finger pressed, thin and dry where it dragged.
+function paintForestFace(g, C, R, S, n) {
+  g.translate(n / 2, n / 2); g.scale(S, S);
+  g.beginPath(); g.arc(0, 0, R, 0, TAU); g.clip(); g.lineCap = 'round';
   const p = C.paint, pd = dim(p, 0.35), pl = lit(p, 0.18);
   const smear = (pts, w0) => {
     for (const [lw, col, a, o] of [[w0 * 1.5, pd, 0.25, 0.05], [w0, p, 0.85, 0], [w0 * 0.45, pl, 0.5, -0.04]]) {
@@ -225,14 +233,16 @@ function forestTexture(C) {
   smear([[1.7, 0.9], [1.78, 1.4], [1.72, 1.95]], 0.12); dab(1.72, 2.02, 0.14, 0.18, 0); // a run of paint
   dab(0.05, 0.3, 0.24, 0.2, 0.3);                                                // nose
   for (let i = 0; i < 6; i++) dab(-2.2 + seeded(i + 700) * 4.4, -2.4 + seeded(i + 800) * 4.8, 0.05, 0.05, 0); // spatters
-  return (forestTex[key] = { canvas: c, size: n / S });
 }
 function drawForest(ctx, C) {
   const f = W.props.forest, R = 3.4, t = W.t;
   // Dry grass first, with its own fine dark edge: a full outline would turn the blades black.
-  scaled(ctx, f.x, f.y, () => {
+  // hair 0..1: the tuft grows in from nothing as Wilson plants it; face 0..1: painted on from the top down
+  const hair = f.hair ?? 1, face = f.face ?? 1;
+  if (hair > 0.02) scaled(ctx, f.x, f.y, () => {
     ctx.rotate(f.rot || 0);
-    FOREST_HAIR.forEach((h, i) => {
+    FOREST_HAIR.forEach((h0, i) => {
+      const h = hair >= 1 ? h0 : Object.assign({}, h0, { len: h0.len * hair, bend: h0.bend * hair, wide: h0.wide * Math.min(1, 0.4 + hair) });
       const ca = Math.cos(h.a), sa = Math.sin(h.a), sway = Math.sin(t * 1.7 + i * 0.7) * 0.18;
       const o = { x: ca * (R - 0.7), y: sa * (R - 0.7) };
       const tip = { x: ca * (R + h.len) + h.bend + sway, y: sa * (R + h.len) + Math.abs(h.bend) * 0.45 };
@@ -249,7 +259,10 @@ function drawForest(ctx, C) {
   inked(ctx, () => scaled(ctx, f.x, f.y, () => {
     if (INK) { ell(ctx, 0, 0, R, R, C.ball); return; }
     const tex = forestTexture(C);
-    ctx.save(); ctx.rotate(f.rot || 0); ctx.drawImage(tex.canvas, -tex.size / 2, -tex.size / 2, tex.size, tex.size); ctx.restore();
+    ctx.save(); ctx.rotate(f.rot || 0); ctx.drawImage(tex.canvas, -tex.size / 2, -tex.size / 2, tex.size, tex.size);
+    if (face >= 1) ctx.drawImage(tex.face, -tex.size / 2, -tex.size / 2, tex.size, tex.size);
+    else if (face > 0) { ctx.beginPath(); ctx.rect(-R, -R, 2 * R, 2 * R * face); ctx.clip(); ctx.drawImage(tex.face, -tex.size / 2, -tex.size / 2, tex.size, tex.size); }
+    ctx.restore();
     // light from the top left, a warm core shadow, light bounced up from the sand, a soft shine
     within(ctx, c => c.arc(0, 0, R, 0, TAU), () => {
       ctx.fillStyle = rad(ctx, -1.3, -1.5, 0.3, 0.2, 0.2, R * 1.08, [[0, 'rgba(255,255,255,0.32)'], [0.45, 'rgba(255,255,255,0)'], [0.8, 'rgba(110,70,40,0.22)'], [1, 'rgba(80,50,30,0.5)']]);

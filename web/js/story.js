@@ -25,7 +25,8 @@ const STATE_DEFAULTS = {
   fish: 0,                     // fish caught and not yet eaten
   mood: 'calm',                // calm, grumpy (he got hurt and someone will pay), happy
   bonks: 0,                    // things that have landed on Wilson's head
-  pinches: 0                   // times a crab has hung from his nose
+  pinches: 0,                  // times a crab has hung from his nose
+  forest_met: false            // Forest has washed up and has a face (washed-up.js)
 };
 const STATE_KEY = 'state';
 
@@ -39,6 +40,8 @@ function loadState() {
   try { s = JSON.parse(store.get(STATE_KEY) || 'null'); } catch (e) { s = null; }
   const f = freshState();
   if (!s || s.v !== 1) return f;
+  // Islands saved before Forest had a debut already know him: he has been there all along.
+  if (s.values && s.values.forest_met === undefined && (s.episodes || 0) > 0) s.values.forest_met = true;
   // Saves from before everyday activities counted "last" in all episodes, not per kind: start that afresh.
   if (!s.kinds) s.last = {};
   return { v: 1, values: Object.assign(f.values, s.values), episodes: s.episodes || 0, played: s.played || {}, last: s.last || {}, recent: s.recent || [],
@@ -186,8 +189,18 @@ let sinceSpecial = 0, runLength = 0;
 const sagaParts = {};
 for (const ep of EPISODES) if (ep.saga) (sagaParts[ep.saga] = sagaParts[ep.saga] || []).push(ep);
 
+// Forest has to wash up (washed-up.js, which sets forest_met) before a story with him in its
+// script may play. Placing him in "scene" alone does not count: he is simply not there yet.
+const FOREST_DEBUT = 'washed-up';
+const forestCast = new Map();
+function usesForest(ep) {
+  if (ep.id === FOREST_DEBUT) return false;
+  if (!forestCast.has(ep)) forestCast.set(ep, JSON.stringify(ep.script || []).includes('"forest"'));
+  return forestCast.get(ep);
+}
 function whyNot(ep) {
   if (ep.time && ep.time !== desiredTime()) return 'wrong time of day';
+  if (!W.state.forest_met && usesForest(ep)) return 'Forest has not washed up yet';
   if ((ep.once || ep.saga) && story.played[ep.id]) return 'already played';
   if (ep.saga) {
     const earlier = sagaParts[ep.saga].filter(o => (o.part || 0) < (ep.part || 0));

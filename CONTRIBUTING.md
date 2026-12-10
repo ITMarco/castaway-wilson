@@ -219,10 +219,10 @@ castawayEpisode({
 | `walk`, `run` | `to` (x, prop name, `L-30`/`R+20`), `offset`, `speed`, `anim` | `anim: "panic"` runs with arms flailing |
 | `face` | `dir` (`left`, `right`, `camera`) or `at` (prop or animal) | |
 | `anim` | `anim`, `for` | See `ANIMS` in `web/js/wilson.js` |
-| `say`, `think` | `who`, `kind` (`zzz`, `grawlix`, `speech`), `icon`, `text`, `for` | `who: "forest"` lets the volleyball speak |
+| `say`, `think` | `who`, `kind` (`zzz`, `grawlix`, `speech`), `icon`, `text`, `for` | `who: "forest"` lets the volleyball speak; `\n` in `text` breaks a speech bubble into lines |
 
 | `dig` | `with` (`hands`: on hands and knees, or `shovel`: standing, the shovel turns up from nowhere), `for` | Creates and grows a hole in front of Wilson |
-| `pickup`, `put` | `what`, `on` | Props: `coconut` (the one from the painted palm), `shell`, `forest`, `stick`, `sprout`, `fish`, `boot`, `book`, `fire`, and for the stories `cutlery`, `bird`, `spit`, `button`, `lifeboat`, `hat`, `crate`, `sandwich`, `dinghy`, `sleigh`, `present`, `sack` |
+| `pickup`, `put` | `what`, `on` | Props: `coconut` (the one from the painted palm), `shell`, `forest`, `stick`, `sprout`, `fish`, `boot`, `book`, `fire`, and for the stories `cutlery`, `bird`, `spit`, `button`, `lifeboat`, `hat`, `crate`, `sandwich`, `dinghy`, `sleigh`, `present`, `sack`, `ketchup` |
 | `drop` | `what`, `from` (anchor, point or `sky`), `onto` (anchor or point), `time`, `bounce`, `exit` | Ballistic arc that always hits its target. `exit` for a kick or throw off screen |
 | `move` | `who` (`gull`, `crab`, `dolphin`, `hog`, `plane`, `shark`, or a prop), `path`, `time`, `grab`, `grabAt`, `exit`, `water`, `float` | Animals enter, act and leave along a smooth path. A swimmer with `water` (the sea's surface y) shows only above it and splashes as it breaks through. A prop rolls along the path; `"float": true` leaves it bobbing in the sea |
 | `attach`, `detach` | `who` | Crab on Wilson's nose |
@@ -265,9 +265,11 @@ The palm can be cut down: the `chop` anim swings the axe level, two-handed, from
 
 Any `for` can be a range, `"for": [3, 6]`, and any x a stretch, `"to": { "random": [100, 190] }`: picked each time the block starts, so everyday activities never look quite the same. `drop` with `"catch": true` lands the prop in Wilson's hand. Extra anchors: `wilson.hand`, `bob` (the fishing float).
 
-`think` icons: `coconut`, `x`, `rain`, `heart`, `brokenheart`, `drumstick`, `boat`, `naughty` (Santa's naughty list), or any short text.
+`think` icons: `coconut`, `x`, `rain`, `heart`, `brokenheart`, `drumstick`, `boat`, `naughty` (Santa's naughty list), or any short text (a word longer than three letters shrinks to fit the cloud).
 
 Christmas (`web/js/santa.js`): the `sleigh` is a prop, so `move` flies it along a path; it turns to face the way it goes, tilts as it climbs and dives, and leaves a trail of golden `stardust` in the sky. Four reindeer pull it, Santa sits up front (`say` with `"who": "santa"` gives him a speech bubble), `cargo` shows the sack of toys in the back, and `board` puts Wilson on the back seat. The `present` comes down on its own `chute` (0..1); `open` throws its lid off and `hat` (0..1) raises a Santa hat out of it. The `sack` has a `chute` too, `wiggle` (0..1) for something inside that wants out, `worn` to have Wilson stand in it up to his waist (it follows him; the `sackHop` anim hops along in it) and `empty` for the crumpled heap he leaves. `"hat": "santa"` is his Santa hat; once `santa_hat` is set in the state he wears it in about half the December episodes.
+
+Forest's debut (`web/episodes/washed-up.js`): the `forest` prop has `face` and `hair` (0..1, both 1 normally): `tweak` them from 0 to paint his face on from the top down and grow his tuft of grass. The `ketchup` sachet is a prop (`pickup` takes it from nowhere into his hand; `tweak` `squeeze` 0..1 flattens it as it empties). Anims `patPockets` (patting his shirt for something useful) and `paint` (bent over, dabbing).
 
 When the island is damaged (`island_damage` > 0), x positions in scripts between the old left edge and the palm are squeezed onto the sand that is left, so every episode still fits on a smaller island.
 
@@ -303,6 +305,8 @@ The scheduler in `web/js/story.js` picks the next episode at random, by `weight`
 | `rest` | Sit out this many others of its kind after playing (default 2) |
 | `kind` | `everyday` for a short everyday activity; anything else is a special |
 | `fade` | Always start after a fade through black |
+
+**Forest has to wash up first.** On a brand-new island `forest_met` is false: Forest is not on the island, and any episode whose `script` mentions `"forest"` waits ("Forest has not washed up yet", see `usesForest` in `story.js`). Washed Up plays once, early (`urgent`), and sets `forest_met`. Placing Forest in `scene` alone does not hold an episode back; he is simply left out. An island saved before the debut existed is given `forest_met: true`, since Forest was already there. A Forest story forced with `?ep=` before the debut puts him on the beach anyway.
 
 Press I in the browser to see the state and why each episode may or may not play.
 
