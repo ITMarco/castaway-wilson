@@ -66,8 +66,12 @@ function floodLayer(d) {
   g.globalCompositeOperation = 'destination-out';
   g.filter = `blur(${0.7 * S}px)`;
   g.beginPath(); g.ellipse(cx1, SHORE.cy, rx1 + 0.6, SHORE.ry + 0.6, 0, 0, TAU); g.fill();
-  g.filter = `blur(${5 * S}px)`;
-  g.fillRect(xs + 14, Y0 - 20, X1 - xs + 40, Y1 - Y0 + 40);
+  // (a gradient, not a blurred box: a blur thins out against the canvas edge and left a faint
+  // strip of sea across the back of the island, by the foot of the palm)
+  g.filter = 'none';
+  const fade = g.createLinearGradient(xs + 6, 0, xs + 22, 0);
+  fade.addColorStop(0, 'rgba(0,0,0,0)'); fade.addColorStop(1, '#000');
+  g.fillStyle = fade; g.fillRect(xs, Y0 - 20, X1 - xs + 40, Y1 - Y0 + 40);
   // and never past the rows of sea the band holds
   g.filter = 'none'; g.globalCompositeOperation = 'destination-in';
   const y0 = ISLAND.y - a.island.cy / k, bt = y0 + band.top / k, bb = bt + band.h / k;
@@ -91,19 +95,33 @@ function drawFlood(ctx, t) {
   // The new beach: wet sand along the edge, a turquoise shallow and a line of foam that laps.
   ctx.save();
   ctx.beginPath(); ctx.ellipse(cx1, SHORE.cy, rx1, SHORE.ry, 0, 0, TAU); ctx.clip();
-  ctx.strokeStyle = W.time === 'night' ? 'rgba(40,40,60,0.35)' : 'rgba(150,100,40,0.35)'; ctx.lineWidth = 3.2;
-  ctx.beginPath(); ctx.ellipse(cx1, SHORE.cy, rx1, SHORE.ry, 0, Math.PI * 0.5, Math.PI * 1.5); ctx.stroke();
+  // (fading out towards the back, where the painting's sand stops short of this oval and the stroke
+  // would show as a grey strip on the sea behind the palm)
+  const wet = W.time === 'night' ? 'rgba(40,40,60,' : 'rgba(150,100,40,'; ctx.lineWidth = 3.2;
+  for (let i = 0; i < 24; i++) {
+    const u0 = Math.PI * (0.5 + i / 24), u1 = Math.PI * (0.5 + (i + 1.05) / 24);
+    const f = clamp((Math.sin((u0 + u1) / 2) + 0.55) / 0.35, 0, 1); if (f <= 0) continue;
+    ctx.strokeStyle = wet + (0.35 * f) + ')';
+    ctx.beginPath(); ctx.ellipse(cx1, SHORE.cy, rx1, SHORE.ry, 0, u0, u1); ctx.stroke();
+  }
   ctx.restore();
   const foam = W.time === 'night' ? 'rgba(220,232,255,' : 'rgba(255,255,255,';
+  // round the front and the left end only, fading out before it gets behind the island, so it never
+  // runs across the foot of the palm or anything else standing at the back
   for (let pass = 0; pass < 2; pass++) {
-    ctx.beginPath();
+    ctx.lineWidth = pass ? 1.4 : 0.7;
+    let px = 0, py = 0;
     for (let i = 0; i <= 40; i++) {
       const u = Math.PI * 0.5 + (i / 40) * Math.PI;
       const lap = 0.9 + 0.7 * Math.sin(t * 1.7 + pass * 2.1) + 0.35 * Math.sin(u * 9 + t * 3 + pass);
       const x = cx1 + Math.cos(u) * (rx1 + lap + pass * 1.6), y = SHORE.cy + Math.sin(u) * (SHORE.ry + lap * 0.25 + pass * 0.5);
-      i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+      const f = clamp((y - (SHORE.cy - SHORE.ry * 0.6)) / (SHORE.ry * 0.35), 0, 1);
+      if (i && f > 0) {
+        ctx.strokeStyle = pass ? `rgba(120,220,230,${0.45 * f})` : foam + (0.85 * f) + ')';
+        ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(x, y); ctx.stroke();
+      }
+      px = x; py = y;
     }
-    ctx.strokeStyle = pass ? 'rgba(120,220,230,0.45)' : foam + '0.85)'; ctx.lineWidth = pass ? 1.4 : 0.7; ctx.stroke();
   }
 }
 
@@ -408,6 +426,8 @@ function drawFire(ctx, C) {
 
 /* ------------------------------------------------------------------- tide */
 const tideCache = { key: null };
+// How far above the island's middle row the band fades out (gone at [0], whole at [1]).
+const TIDE_BACK = [8, 2.5];
 function lowTideLayer(cx, rx) {
   const a = art(), im = a.backdropImg; if (!im.complete || !im.naturalWidth) return null;
   const key = W.time + '|' + cx.toFixed(1) + '|' + rx.toFixed(1) + '|' + a.k;
@@ -422,10 +442,12 @@ function lowTideLayer(cx, rx) {
   g.beginPath(); g.ellipse(cx, cy + 0.6, rx + 8.5, ry + 5.2, 0, 0, TAU); g.fill();
   g.globalCompositeOperation = 'destination-out'; g.filter = `blur(${0.8 * S}px)`;
   g.beginPath(); g.ellipse(cx, cy, rx - 1.5, ry - 0.8, 0, 0, TAU); g.fill();
-  // ...and not over what the painting has standing on the far side of the island (the foot of the
-  // palm, the grass, the rocks): anything there that is not sea stays in front of the band.
-  const land = paintedLand(a, im, X0, Y0, X1, Y1, w, h, S, cx - rx);
-  g.filter = `blur(${0.35 * S}px)`; g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(land.canvas, 0, 0); g.filter = 'none';
+  // ...and only round the front and the ends: behind the island the painting keeps its own shallows,
+  // so nothing runs through the foot of the palm, the grass or the rocks standing there
+  g.filter = 'none'; g.globalCompositeOperation = 'destination-in';
+  const back = g.createLinearGradient(0, cy - TIDE_BACK[0], 0, cy - TIDE_BACK[1]);
+  back.addColorStop(0, 'rgba(0,0,0,0)'); back.addColorStop(1, '#000');
+  g.fillStyle = back; g.fillRect(X0, Y0, X1 - X0, Y1 - Y0);
   // filled with the painting's own sand colour (averaged from a patch left of the palm), with a fine grain
   const px = a.island.cx - a.island.rx * 0.62, py = a.island.cy + a.island.rx * 0.01, pw = a.island.rx * 0.36, ph = a.island.rx * 0.09;
   const one = document.createElement('canvas'); one.width = one.height = 1;
@@ -440,40 +462,7 @@ function lowTideLayer(cx, rx) {
   wet.addColorStop(0, W.time === 'night' ? '#b8bccc' : '#d8c8b4'); wet.addColorStop(1, W.time === 'night' ? '#8a92aa' : '#a8a0a0');
   cg.save(); cg.translate(cx, cy); cg.scale(1, (ry + 5) / (rx + 8.5)); cg.translate(-cx, -cy); cg.fillStyle = wet; cg.fillRect(X0, Y0 - 100, X1 - X0, Y1 - Y0 + 200); cg.restore();
   cg.globalCompositeOperation = 'destination-in'; cg.setTransform(1, 0, 0, 1, 0, 0); cg.drawImage(m, 0, 0);
-  return Object.assign(tideCache, { key, canvas: c, X0, Y0, w: X1 - X0, h: Y1 - Y0, S, land });
-}
-// Where the painting shows land rather than sea, behind the island's middle (world y above the
-// walking line) and right of where the sand starts today. Sea is blue; sand, trunk, grass and rocks are
-// warmer. Thin specks (the surf's sandy shallows) are eroded away; solid things are grown a little.
-function paintedLand(a, im, X0, Y0, X1, Y1, w, h, S, xs) {
-  const k = a.k, c = document.createElement('canvas'); c.width = w; c.height = h;
-  const g = c.getContext('2d', { willReadFrequently: true });
-  g.drawImage(im, a.island.cx + (X0 - ISLAND.x) * k, a.island.cy + (Y0 - ISLAND.y) * k, (X1 - X0) * k, (Y1 - Y0) * k, 0, 0, w, h);
-  const img = g.getImageData(0, 0, w, h), d = img.data, n = w * h;
-  const yMax = Math.round((SHORE.cy - Y0) * S), xMin = Math.round((xs + 1 - X0) * S);
-  let m = new Uint8Array(n);
-  for (let y = 0; y < Math.min(h, yMax); y++) for (let x = Math.max(0, xMin); x < w; x++) {
-    const i = (y * w + x) * 4; if (Math.max(d[i], d[i + 1]) - d[i + 2] > 12) m[y * w + x] = 1;
-  }
-  const morph = (src, r, all) => { const o = new Uint8Array(n);
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-      let v = all ? 1 : 0;
-      for (let dy = -r; dy <= r && v === (all ? 1 : 0); dy++) for (let dx = -r; dx <= r; dx++) {
-        const yy = y + dy, xx = x + dx, s = (yy < 0 || yy >= h || xx < 0 || xx >= w) ? 0 : src[yy * w + xx];
-        if (all ? !s : s) { v = all ? 0 : 1; break; }
-      }
-      o[y * w + x] = v;
-    }
-    return o; };
-  m = morph(morph(m, 2, true), 4, false);   // open: drop specks, then grow back a little wider
-  for (let i = 0; i < n; i++) { d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = 0; d[i * 4 + 3] = m[i] ? 255 : 0; }
-  g.putImageData(img, 0, 0);
-  return { canvas: c, mask: m, w, h };
-}
-// Is world point (x, y) on something the painting has standing there (see paintedLand)?
-function onPaintedLand(L, x, y) {
-  const px = Math.round((x - L.X0) * L.S), py = Math.round((y - L.Y0) * L.S);
-  return px >= 0 && py >= 0 && px < L.land.w && py < L.land.h && L.land.mask[py * L.land.w + px] === 1;
+  return Object.assign(tideCache, { key, canvas: c, X0, Y0, w: X1 - X0, h: Y1 - Y0 });
 }
 // Low tide: the sea draws back and leaves a band of wet sand around the island, with the surf further out.
 function drawLowTide(ctx, t) {
@@ -488,18 +477,19 @@ function drawLowTide(ctx, t) {
   // a few pebbles left behind by the sea
   for (let i = 0; i < 9; i++) {
     const u = Math.PI * (0.62 + i * 0.09) + (i % 2) * Math.PI * 0.95;
+    if (Math.sin(u) < -0.2) continue;   // only on the sand we can see
     ell(ctx, cx + Math.cos(u) * (rx + 5), SHORE.cy + Math.sin(u) * (SHORE.ry + 3.5), 0.7, 0.35, night ? '#4a4a5a' : '#9a8668');
   }
   ctx.restore();
-  // the surf, broken up so it laps rather than outlines: patches of uneven length, some faint, and
-  // none across the palm's foot or the rocks behind the island
+  // the surf, broken up so it laps rather than outlines: patches of uneven length, some faint
   ctx.lineWidth = 0.5;
   for (let i = 0; i < 60; i++) {
     const h1 = (Math.sin(i * 12.9898) * 43758.5453 % 1 + 1) % 1, h2 = (Math.sin(i * 78.233) * 12543.11 % 1 + 1) % 1;
     const u0 = (i + h2 * 0.4) / 60 * TAU, u1 = u0 + (0.25 + 0.6 * h1) / 60 * TAU, um = (u0 + u1) / 2;
     const lap = 0.8 * Math.sin(t * 1.5) + 0.4 * Math.sin(u0 * 7 + t * 2.5), ex = rx + 10 + lap, ey = SHORE.ry + 6 + lap * 0.3;
-    if (L && onPaintedLand(L, cx + Math.cos(um) * ex, SHORE.cy + 0.6 + Math.sin(um) * ey)) continue;
-    const a = (0.12 + 0.4 * (0.5 + 0.5 * Math.sin(u0 * 5 + t * 1.2))) * (0.55 + 0.45 * h2);
+    const y = SHORE.cy + 0.6 + Math.sin(um) * ey, f = clamp((y - (SHORE.cy - TIDE_BACK[0])) / (TIDE_BACK[0] - TIDE_BACK[1]), 0, 1);
+    if (f <= 0) continue;   // round the front and the ends only, like the band
+    const a = f * (0.12 + 0.4 * (0.5 + 0.5 * Math.sin(u0 * 5 + t * 1.2))) * (0.55 + 0.45 * h2);
     ctx.strokeStyle = night ? `rgba(220,232,255,${a})` : `rgba(255,255,255,${a + 0.1})`;
     ctx.beginPath();
     ctx.ellipse(cx, SHORE.cy + 0.6, ex, ey, 0, u0, u1); ctx.stroke();
