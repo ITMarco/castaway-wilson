@@ -285,7 +285,7 @@ A scene change fades through black: when the clock has turned to night or day, w
 
 Layers that run on their own and overlap with whatever Wilson is doing:
 - **Time of day** follows the clock (or the D key).
-- **Tide** follows the clock too, low a third of the time: a wide band of wet sand around the island. `?tide=low` or `?tide=high` fixes it.
+- **Tide** follows the clock too, low a third of the time: a wide band of wet sand around the island. The band and its surf stay behind whatever the painting has standing on the far side of the island (the foot of the palm, the grass, the rocks): `paintedLand()` in `island.js` finds it by colour (not sea-blue) and keeps it in front. `?tide=low` or `?tide=high` fixes it.
 - **Season and holidays** come from the date (`?date=2026-12-24` pretends): episodes can require `"season": "winter"` or `"holiday": "christmas"`.
 - **Visitors** come and go every 20 to 45 seconds: a gull crossing the sky, a dolphin leaping far out, a plane.
 
