@@ -20,7 +20,7 @@ param(
     [ValidateSet(
         'special-delivery', 'the-great-feast', 'the-drought', 'the-sun-returns', 'shovel-the-sea', 'bail-out', 'sand-by-moonlight', 'x-marks-the-spot',
         'coconut-economy', 'forest-kick', 'forest-dolphin',
-        'stroll', 'ship-ahoy', 'nap', 'forest-chat', 'fishing', 'cookout', 'reading', 'beach-dig', 'smoke-break', 'happy-new-year', 'wifi-connection', 'timber', 'dressed-for-the-job', 'mermaid-sighting', 'green-thumb', 'crab-rematch', 'santa-claus',
+        'stroll', 'ship-ahoy', 'nap', 'forest-chat', 'fishing', 'cookout', 'reading', 'beach-dig', 'smoke-break', 'happy-new-year', 'wifi-connection', 'timber', 'dressed-for-the-job', 'mermaid-sighting', 'green-thumb', 'crab-rematch', 'crab-best-of-three', 'santa-claus',
         'coconut-snack', 'exercise', 'stargazing')]
     [string]$Episode,
 

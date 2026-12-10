@@ -225,7 +225,7 @@ castawayEpisode({
 | `pickup`, `put` | `what`, `on` | Props: `coconut` (the one from the painted palm), `shell`, `forest`, `stick`, `sprout`, `fish`, `boot`, `book`, `fire`, and for the stories `cutlery`, `bird`, `spit`, `button`, `lifeboat`, `hat`, `crate`, `sandwich`, `dinghy`, `sleigh`, `present`, `sack` |
 | `drop` | `what`, `from` (anchor, point or `sky`), `onto` (anchor or point), `time`, `bounce`, `exit` | Ballistic arc that always hits its target. `exit` for a kick or throw off screen |
 | `move` | `who` (`gull`, `crab`, `dolphin`, `hog`, `plane`, `shark`, or a prop), `path`, `time`, `grab`, `grabAt`, `exit`, `water`, `float` | Animals enter, act and leave along a smooth path. A swimmer with `water` (the sea's surface y) shows only above it and splashes as it breaks through. A prop rolls along the path; `"float": true` leaves it bobbing in the sea |
-| `attach`, `detach` | `who` | Crab on Wilson's nose |
+| `attach`, `detach` | `who`, `to` | Crab on Wilson's nose, or with `"to": "wilson.seat"` on the seat of his shorts. `detach` drops it (it also knocks a crab off mid-leap, such as one bouncing off his nose guard) |
 | `shake` | `who: "palm"`, `strength`, `for` | |
 | `fx` | `kind` (`bonk`, `dust`, `feathers`, `rain`, `splash`, `pop`, `sparkle`, `stardust`), `at` | |
 | `show`, `hide`, `wait` | | |
@@ -263,7 +263,9 @@ A quick change behind the palm: `{ "do": "change", "into": "firefighter", "side"
 
 The palm can be cut down: the `chop` anim swings the axe level, two-handed, from behind his shoulder into the trunk (each stroke shakes the palm, throws chips and deepens the notch, `W.palm.notch`), `tweak` `palm` `fall` (0..1) topples it into the sea, `gone` takes it away leaving the stump, and `grow` (0..1) grows it back from a sapling. The fire takes `big` for a bonfire, and the `signal` anim waves a blanket over it to send up puffs of smoke. The forester (`ranger`, poses `stand`, `walk`, `wave`, `scold`, `plant`, `water`, `tip`; `carry` a `sapling` or `can`) arrives in his boat (`rangerboat`, `dir` 1 or -1) and rides it while `boat` is set.
 
-Any `for` can be a range, `"for": [3, 6]`, and any x a stretch, `"to": { "random": [100, 190] }`: picked each time the block starts, so everyday activities never look quite the same. `drop` with `"catch": true` lands the prop in Wilson's hand. Extra anchors: `wilson.hand`, `bob` (the fishing float).
+Any `for` can be a range, `"for": [3, 6]`, and any x a stretch, `"to": { "random": [100, 190] }`: picked each time the block starts, so everyday activities never look quite the same. `drop` with `"catch": true` lands the prop in Wilson's hand. Extra anchors: `wilson.hand`, `wilson.seat` (the seat of his shorts), `bob` (the fishing float).
+
+The nose guard: `{ "do": "tweak", "what": "wilson", "noseGuard": 1, "for": 0.6 }` ties half a coconut shell over his nose (back to 0 takes it off; every episode starts without it). The `taunt` anim has him bent over, wiggling his behind at whoever is behind him.
 
 `think` icons: `coconut`, `x`, `rain`, `heart`, `brokenheart`, `drumstick`, `boat`, `naughty` (Santa's naughty list), or any short text.
 

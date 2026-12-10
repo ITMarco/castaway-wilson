@@ -25,7 +25,7 @@ const STATE_DEFAULTS = {
   fish: 0,                     // fish caught and not yet eaten
   mood: 'calm',                // calm, grumpy (he got hurt and someone will pay), happy
   bonks: 0,                    // things that have landed on Wilson's head
-  pinches: 0                   // times a crab has hung from his nose
+  pinches: 0                   // times a crab has hung from him (nose or seat)
 };
 const STATE_KEY = 'state';
 
