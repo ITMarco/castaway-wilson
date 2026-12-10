@@ -199,7 +199,7 @@ function drawBubbles(ctx, C, t, skin) {
         curve(ctx, 0.45, '#c0281e', c => { c.moveTo(-2.8, -0.6); c.lineTo(-2.3, -0.1); c.lineTo(-1.6, -1.2); });
       }
       else if (b.icon === 'x') { line(ctx, -2.5, -2.5, 2.5, 2.5, 1.4, C.grawlix); line(ctx, -2.5, 2.5, 2.5, -2.5, 1.4, C.grawlix); }
-      else text(ctx, b.icon || '?', 0, 0.5, 8, C.ink, skin.font);
+      else { const w = (b.icon || '?').length; text(ctx, b.icon || '?', 0, 0.5, w > 3 ? Math.max(3.5, 26 / w) : 8, C.ink, skin.font); }   // a word shrinks to fit the cloud
     } else {
       // speech bubble: grawlix or text
       let txt = b.text || '...';

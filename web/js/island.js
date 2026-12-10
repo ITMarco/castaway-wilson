@@ -324,6 +324,20 @@ function drawSmallProps(ctx, C) {
       line(ctx, 0, -0.6, 0, 0.3, 0.15, '#9a8f78');
     }));
   }
+  // A ketchup sachet from the office canteen, found in his shirt pocket: squeezed flat as it empties.
+  const kp = W.props.ketchup;
+  if (kp.state !== 'hidden') {
+    const a = at(kp), sq = 1 - 0.55 * (kp.squeeze || 0);
+    inked(ctx, () => scaled(ctx, a.x, a.y, () => {
+      ctx.rotate(kp.state === 'held' ? -0.5 : kp.rot || 0);
+      shape(ctx, '#c8231c', c => { c.rect(-1.6, -1.1 * sq, 3.2, 2.2 * sq); });
+      if (INK) return;
+      for (const x of [-1.6, 1.6]) for (let i = 0; i < 4; i++) line(ctx, x, (-1.1 + i * 0.73) * sq, x - Math.sign(x) * 0.35, (-0.75 + i * 0.73) * sq, 0.12, '#8e140f');
+      ell(ctx, 0, 0, 0.75, 0.55 * sq, '#fbf3e4');
+      ell(ctx, 0, 0.02, 0.38, 0.3 * sq, '#d8382c');
+      line(ctx, -1.2, -0.75 * sq, 0.9, -0.75 * sq, 0.16, 'rgba(255,255,255,0.45)');
+    }, PROP_SCALE * 0.6));
+  }
 }
 // A campfire: a ring of stones, crossed driftwood logs with bark and pale cut ends, and layered
 // flames that flicker over a glowing bed of embers (size 0..1). It lights up the sand at night.

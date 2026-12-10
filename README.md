@@ -32,6 +32,7 @@ The island runs on two kinds of episode. **Specials** are proper stories with a 
 
 | Story | What happens |
 | --- | --- |
+| **Washed Up** (`washed-up`) | Forest's debut. Wilson is so lonely he waves at the crab, and the crab leaves. Then a blank volleyball drifts in on the tide. A ketchup sachet from his office shirt pocket gives it a face, a tuft of beach grass gives it hair, and a gust of wind nearly takes it straight back. Plays once, early on a brand-new island; Forest's other stories wait for it. |
 | **The Coconut Economy** (`coconut-economy`) | Wilson dreams of a coconut, shakes the palm, kicks the palm, gives up, and gets one on the head anyway. He finally cracks it on his anvil, just as a gull swoops in and leaves with the profits. He goes to bed grumpy, and the sky drops a shell on him for good measure. |
 | **X Marks the Spot** (`x-marks-the-spot`) | A dream of buried treasure, a shovel from nowhere, a promising hole. The treasure is a crab, and it would like a word with Wilson's nose. Forest has no comment. |
 | **The Drought** (`the-drought`) | The island is parched, so Wilson wishes for rain. His thought cloud obliges, then keeps obliging until the downpour washes half the island into the sea. Be careful what you think about. |

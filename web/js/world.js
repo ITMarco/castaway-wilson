@@ -1,7 +1,7 @@
 'use strict';
 /* Castaway Wilson - world: reset, episode scheduling, simulation */
 // How high a prop's centre sits above the sand when it lies there.
-const REST_HEIGHT = { shell: 1, ball: 3.4 * PROP_SCALE, stick: 0.6, fish: 1.2, boot: 2.2, book: 0.6, fire: 0, rangerboat: 0, sapling: 0, rod: 0, cig: 0.3, phone: 0.5, sprout: 0, bird: 2, button: 1, cutlery: 0, hat: 0, crate: 0, sandwich: 1.2, dinghy: 0, sleigh: 0, present: 0, sack: 0 };
+const REST_HEIGHT = { shell: 1, ball: 3.4 * PROP_SCALE, stick: 0.6, fish: 1.2, boot: 2.2, book: 0.6, fire: 0, rangerboat: 0, sapling: 0, rod: 0, cig: 0.3, phone: 0.5, sprout: 0, bird: 2, button: 1, cutlery: 0, hat: 0, crate: 0, sandwich: 1.2, dinghy: 0, sleigh: 0, present: 0, sack: 0, ketchup: 0.4 };
 function restHeight(p) { return REST_HEIGHT[p.kind] ?? coconutHalfHeight(); }
 function resetWorld() {
   const P = W.props;
@@ -17,7 +17,9 @@ function resetWorld() {
   Object.assign(W.animals.plane, { visible: false }); Object.assign(W.animals.shark, { visible: false, bite: 0, ang: 0, front: false });
   Object.assign(P.sleigh, { state: 'hidden', cargo: true, tilt: 0, lx: null, ly: null }); Object.assign(P.present, { state: 'hidden', chute: 0, open: false, hat: 0 });
   Object.assign(P.sack, { state: 'hidden', chute: 0, wiggle: 0, worn: false, empty: false });
-  P.forest.rot = 0; P.forest.water = null;
+  Object.assign(P.forest, { rot: 0, water: null, face: 1, hair: 1 }); P.ketchup.state = 'hidden';
+  // Forest is only on the island once he has washed up (washed-up.js)
+  if (!W.state.forest_met) P.forest.state = 'hidden';
   resetSky(); W.ship.speed = null;
   W.bubbles = {}; W.palm.shake = 0; W.palm.dry = 0; Object.assign(W.palm, { fall: 0, grow: 1, gone: false, notch: 0 });
   Object.assign(W.animals.poseidon, { visible: false, rise: 0, reach: 0, wag: 0, hold: false }); Object.assign(W.animals.mermaids, { visible: false, view: 0, peek: 0, dive: 0 });
@@ -37,7 +39,7 @@ let current = null, director = null, firstScene = true;
 // Scene setup block of an episode: positions of fixed props for this story.
 function applyScene(scene) {
   const props = (scene && scene.props) || {};
-  if (props.forest) { W.props.forest.x = islandX(props.forest.x); W.props.forest.state = props.forest.hidden ? 'hidden' : 'rest'; }
+  if (props.forest) { W.props.forest.x = islandX(props.forest.x); W.props.forest.state = props.forest.hidden || !W.state.forest_met ? 'hidden' : 'rest'; }
   if (props.anvil) { W.anvil.x = islandX(props.anvil.x); W.anvil.sunk = 0; }
   if (scene && scene.hat) W.hat = scene.hat;
 }
@@ -94,6 +96,11 @@ function playEpisode(ep, opts = {}) {
         updateWilson(0);
       }
     }
+    // A story with Forest in it that plays before he has washed up (forced with ?ep=, or the
+    // scheduler had nothing else): he is there anyway, so the story still makes sense.
+    const fo = W.props.forest, sp = (ep.scene && ep.scene.props && ep.scene.props.forest) || {};
+    if (!W.state.forest_met && usesForest(ep) && fo.state === 'hidden' && !sp.hidden)
+      Object.assign(fo, { state: 'rest', x: islandX(sp.x ?? 102), y: GROUND - restHeight(fo) });
     beginEpisode();
     if (!everyday) showCard(ep);
   };
