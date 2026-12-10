@@ -107,6 +107,12 @@ internal sealed class SettingsForm : Form
         {
             SetStatus(ex.Message + " Release page", link: true);
         }
+        catch (Exception ex)
+        {
+            // A timeout (TaskCanceledException) or a malformed answer must not take the dialog down.
+            CrashLog.Write("Update check", ex);
+            SetStatus("The update check failed (" + ex.GetType().Name + "). Release page", link: true);
+        }
         finally
         {
             _checkNow.Enabled = true;
@@ -136,6 +142,13 @@ internal sealed class SettingsForm : Form
         {
             _install.Enabled = true;
             SetStatus(ex.Message + " Release page", link: true);
+        }
+        catch (Exception ex)
+        {
+            // Timeouts, a locked file or a full disk while downloading or unpacking.
+            CrashLog.Write("Update install", ex);
+            _install.Enabled = true;
+            SetStatus("The update failed (" + ex.GetType().Name + "). Release page", link: true);
         }
         finally
         {
