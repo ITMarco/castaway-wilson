@@ -13,10 +13,11 @@ internal sealed class Settings
     /// <summary>Pixel-skin buffer height: 360 (640x360, default) or 180 (320x180).</summary>
     public int PixelRows { get; set; } = 360;
 
-    /// <summary>"auto" (follows the clock: night from 19:00 to 7:00), "day" or "night".</summary>
+    /// <summary>"auto" (the island's own fast clock: starts day or night at random, about 65% day),
+    /// "clock" (follows the real clock: night from 19:00 to 7:00), "day" or "night".</summary>
     public string TimeOfDay { get; set; } = "auto";
 
-    public static readonly string[] TimeOfDayOptions = ["auto", "day", "night"];
+    public static readonly string[] TimeOfDayOptions = ["auto", "clock", "day", "night"];
 
     /// <summary>Check GitHub for a newer release once a day and install it when the screensaver closes.</summary>
     public bool AutoUpdate { get; set; } = true;

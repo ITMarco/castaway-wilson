@@ -1,7 +1,7 @@
 'use strict';
 /* Castaway Wilson - world: reset, episode scheduling, simulation */
 // How high a prop's centre sits above the sand when it lies there.
-const REST_HEIGHT = { shell: 1, ball: 3.4 * PROP_SCALE, stick: 0.6, fish: 1.2, boot: 2.2, book: 0.6, fire: 0, rangerboat: 0, sapling: 0, rod: 0, cig: 0.3, phone: 0.5, sprout: 0, bird: 2, button: 1, cutlery: 0, hat: 0, crate: 0, sandwich: 1.2, dinghy: 0 };
+const REST_HEIGHT = { shell: 1, ball: 3.4 * PROP_SCALE, stick: 0.6, fish: 1.2, boot: 2.2, book: 0.6, fire: 0, rangerboat: 0, sapling: 0, rod: 0, cig: 0.3, phone: 0.5, sprout: 0, bird: 2, button: 1, cutlery: 0, hat: 0, crate: 0, sandwich: 1.2, dinghy: 0, sleigh: 0, present: 0, sack: 0 };
 function restHeight(p) { return REST_HEIGHT[p.kind] ?? coconutHalfHeight(); }
 function resetWorld() {
   const P = W.props;
@@ -15,6 +15,8 @@ function resetWorld() {
   Object.assign(P.crate, { state: 'hidden', chute: 0, open: false }); Object.assign(P.sandwich, { state: 'hidden', bites: 0 }); P.bird.bites = 0; P.fish.bites = 0;
   Object.assign(P.dinghy, { state: 'hidden', chute: 0, packed: true, inflate: 0, hose: false, tow: false, drape: false, bitten: false, rot: 0, sink: 0, water: null });
   Object.assign(W.animals.plane, { visible: false }); Object.assign(W.animals.shark, { visible: false, bite: 0, ang: 0, front: false });
+  Object.assign(P.sleigh, { state: 'hidden', cargo: true, tilt: 0, lx: null, ly: null }); Object.assign(P.present, { state: 'hidden', chute: 0, open: false, hat: 0 });
+  Object.assign(P.sack, { state: 'hidden', chute: 0, wiggle: 0, worn: false, empty: false });
   P.forest.rot = 0; P.forest.water = null;
   resetSky(); W.ship.speed = null;
   W.bubbles = {}; W.palm.shake = 0; W.palm.dry = 0; Object.assign(W.palm, { fall: 0, grow: 1, gone: false, notch: 0 });
@@ -152,6 +154,7 @@ function updateWorld(dt) {
   updateShore(dt);
   updateFeast(dt);
   updateAirdrop(dt);
+  updateSanta(dt);
   updateCig(dt);
   updateSky(dt);
   updateForester(dt); updateChange(dt); updateMermaids(dt); updateExpression(dt);

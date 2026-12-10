@@ -60,6 +60,7 @@ function drawGlints(ctx, C, t, skin) {
 function bubbleAnchor(who) {
   if (who === 'forest') { const f = W.props.forest; return { x: f.x, y: f.y - 4 * PROP_SCALE, d: 1 }; }
   if (who === 'poseidon') { const p = W.animals.poseidon; return { x: p.x + (p.dir || 1) * 4, y: GROUND + 3 - 112 * POSEIDON_K, d: p.dir || 1 }; }
+  if (who === 'santa') { const s = W.props.sleigh, d = s.dir || 1; return { x: s.x + d * 5.8 * SLEIGH_K, y: s.y - 17 * SLEIGH_K, d }; }
   if (who === 'ranger') { const r = W.animals.ranger; return { x: r.x + (r.dir || 1) * 1, y: r.y - 40 * RANGER_K, d: r.dir || 1 }; }
   const r = W.wilson.rig; return { x: r.head.x, y: r.head.y - 4 * WILSON_SCALE, d: r.front ? 1 : r.d };
 }
@@ -189,6 +190,14 @@ function drawBubbles(ctx, C, t, skin) {
         ctx.restore();
         curve(ctx, 0.5, '#3f8fd8', c => { for (let i = 0; i < 3; i++) { c.moveTo(-5 + i * 3.4, 1.6); c.quadraticCurveTo(-3.3 + i * 3.4, 0.6, -1.6 + i * 3.4, 1.6); } });
       }
+      else if (b.icon === 'naughty') {
+        // Santa's list, the naughty one, with a tick against the first name on it
+        shape(ctx, '#f4ead0', c => c.rect(-3.4, -3.8, 6.8, 7.4));
+        ell(ctx, 0, -3.8, 3.8, 0.7, '#e2d2a8'); ell(ctx, 0, 3.6, 3.8, 0.7, '#e2d2a8');
+        text(ctx, 'NAUGHTY', 0, -2.2, 1.5, '#c0281e', skin.font);
+        for (let i = 0; i < 4; i++) line(ctx, -1.4, -0.6 + i * 1.1, 2.6, -0.6 + i * 1.1, 0.3, '#8a7a5a');
+        curve(ctx, 0.45, '#c0281e', c => { c.moveTo(-2.8, -0.6); c.lineTo(-2.3, -0.1); c.lineTo(-1.6, -1.2); });
+      }
       else if (b.icon === 'x') { line(ctx, -2.5, -2.5, 2.5, 2.5, 1.4, C.grawlix); line(ctx, -2.5, 2.5, 2.5, -2.5, 1.4, C.grawlix); }
       else text(ctx, b.icon || '?', 0, 0.5, 8, C.ink, skin.font);
     } else {
@@ -234,6 +243,9 @@ function fx(kind, at) {
   } else if (kind === 'sparkle') {
     // a magic little twinkle: stars drifting out and fading
     for (let i = 0; i < 8; i++) { const a = i / 8 * TAU + rnd() * 0.4; P.push({ k: 'star', x: at.x + Math.cos(a) * 3, y: at.y + Math.sin(a) * 5, vx: Math.cos(a) * 12, vy: Math.sin(a) * 12 - 4, g: 0, life: 0.9, max: 0.9 }); }
+  } else if (kind === 'stardust') {
+    // the golden twinkles a flying sleigh leaves behind
+    P.push({ k: 'spark', x: at.x, y: at.y, vx: (rnd() - 0.5) * 4, vy: 3 + rnd() * 4, g: 0, life: 0.9 + rnd() * 0.6, max: 1.5, col: rnd() < 0.7 ? '#ffd86a' : '#ffffff' });
   } else if (kind === 'smoke') {
     P.push({ k: 'smoke', x: at.x, y: at.y, vx: 1.5, vy: -7, g: 0, life: 2.2, max: 2.2 });
   } else if (kind === 'fling') {
