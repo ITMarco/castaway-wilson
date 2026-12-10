@@ -11,7 +11,7 @@ function resetWorld() {
   W.animals.gull.visible = false; W.animals.crab.visible = false; W.animals.crab.snap = 0; W.animals.crab.cig = false; Object.assign(P.cig, { state: 'hidden', lit: 0 }); Object.assign(P.phone, { state: 'hidden', screen: null, zoom: 0, progress: 0, rot: 0 }); W.animals.dolphin.visible = false;
   Object.assign(W.animals.hog, { visible: false, pose: 'stand', cutlery: false, eyes: 'open' });
   for (const k of ['cutlery', 'bird', 'spit', 'button', 'lifeboat', 'hat']) Object.assign(P[k], { state: 'hidden', cooked: 0, eaten: 0, sink: 0, far: 0 });
-  Object.assign(W.wilson, { fat: 0, under: 0, ride: null, y: GROUND, popped: false, flush: 0 }); P.fish.cooked = 0;
+  Object.assign(W.wilson, { fat: 0, under: 0, ride: null, y: GROUND, popped: false, flush: 0, noseGuard: 0 }); P.fish.cooked = 0;
   Object.assign(P.crate, { state: 'hidden', chute: 0, open: false }); Object.assign(P.sandwich, { state: 'hidden', bites: 0 }); P.bird.bites = 0; P.fish.bites = 0;
   Object.assign(P.dinghy, { state: 'hidden', chute: 0, packed: true, inflate: 0, hose: false, tow: false, drape: false, bitten: false, rot: 0, sink: 0, water: null });
   Object.assign(W.animals.plane, { visible: false }); Object.assign(W.animals.shark, { visible: false, bite: 0, ang: 0, front: false });
@@ -145,8 +145,9 @@ function updateWorld(dt) {
   const cb = W.animals.crab; cb.phase += dt * 18;
   W.animals.dolphin.phase += dt * 12;
   if (cb.state === 'nose') { const n = W.wilson.rig.nose; cb.x = n.x + (W.wilson.dir || 1) * 1.5 * PROP_SCALE; cb.y = n.y + 3.8 * PROP_SCALE + Math.sin(W.t * 14) * 0.6; }
+  else if (cb.state === 'seat') { const n = W.wilson.rig.seat || W.wilson.rig.hip; cb.x = n.x - (W.wilson.dir || 1) * 2.4 * PROP_SCALE + Math.sin(W.t * 9) * 0.5; cb.y = n.y + 2.6 * PROP_SCALE + Math.abs(Math.sin(W.t * 14)) * 0.8; }
   else if (cb.state === 'fall') { cb.vy += G * dt; cb.y += cb.vy * dt; if (cb.y >= GROUND - 1.5) { cb.y = GROUND - 1.5; cb.state = 'free'; } }
-  if (cb.snap > 0 && cb.state !== 'nose') cb.snap = Math.max(0, cb.snap - dt);
+  if (cb.snap > 0 && cb.state !== 'nose' && cb.state !== 'seat') cb.snap = Math.max(0, cb.snap - dt);
   // tears while he cries
   if ((W.wilson.anim === 'cry' && Math.random() < dt * 9) || (W.wilson.anim === 'sadSit' && Math.random() < dt * 0.7)) {
     const h = W.wilson.rig.head, d = W.wilson.rig.d || 1;

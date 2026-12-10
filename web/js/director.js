@@ -10,6 +10,7 @@ function anchor(name) {
     case 'wilson.eye': return { x: r.eye ? r.eye.x : r.nose.x, y: r.eye ? r.eye.y : r.nose.y - 1 };
     case 'wilson.mouth': { const m = r.mouth || r.nose; return { x: m.x, y: m.y }; }
     case 'wilson.hand': return { x: r.armR.e.x, y: r.armR.e.y };
+    case 'wilson.seat': return r.seat ? { x: r.seat.x, y: r.seat.y } : { x: r.hip.x, y: r.hip.y };
     case 'wilson.belly': return r.belly ? { x: r.belly.x, y: r.belly.y } : { x: r.hip.x, y: r.hip.y - 5 };
     case 'bob': { const c = W.props.rod.cast; return c ? { x: c.x, y: c.y } : anchor('wilson.hand'); }
     case 'wilson': return { x: W.wilson.x, y: GROUND };
@@ -334,7 +335,8 @@ function build(s) {
     case 'board': return once(() => { g.ride = s.what || null; if (!s.what) { g.y = GROUND; } else { setAnim(g, 'sitIdle'); if (W.props[s.what].kind !== 'sleigh') fx('splash', { x: g.x, y: SEA_Y }); } });
     // Fade the screen to black ("to": 1) and back ("to": 0).
     case 'fade': return once(() => { fadeTarget = s.to ?? 1; });
-    case 'attach': return once(() => { const a = W.animals[s.who]; a.state = 'nose'; a.snap = 1; fx('bonk', anchor('wilson.nose')); });
+    // The crab clamps on: to his nose (the default) or, with "to": "wilson.seat", the seat of his shorts.
+    case 'attach': return once(() => { const a = W.animals[s.who], seat = s.to === 'wilson.seat'; a.state = seat ? 'seat' : 'nose'; a.snap = 1; fx('bonk', anchor(seat ? 'wilson.seat' : 'wilson.nose')); });
     case 'detach': return once(() => { const a = W.animals[s.who]; a.state = 'fall'; a.vy = -30; a.snap = 0; });
     default: console.warn('Unknown block', s); return once(() => {});
   }

@@ -16,7 +16,7 @@ const EXPRESSIONS = {
 };
 // The face that comes with an animation, when the episode has not set one.
 const ANIM_EXPRESSION = {
-  eat: 'happy', happy: 'happy', cheer: 'happy', triumph: 'happy', lounge: 'happy',
+  eat: 'happy', happy: 'happy', cheer: 'happy', triumph: 'happy', lounge: 'happy', taunt: 'happy',
   cry: 'sad', sad: 'sad', sadSit: 'sad',
   pant: 'exhausted', flop: 'exhausted',
   startle: 'surprised', eek: 'surprised',

@@ -29,6 +29,8 @@ const ANIMS = {
   lookUp: () => ({ head: 0.65, armL: 0.08, armR: -0.04, lean: -0.06 }),
   shake: t => { const j = Math.sin(t * 38); return { armL: 1.45 + 0.12 * j, armR: 1.38 + 0.12 * j, lean: 0.16, dx: 0.7 * j, head: 0.35, eyes: 'wide', mouth: 'o' }; },
   kick: t => t < 0.16 ? { legR: -0.5, kneeR: 1.2, armL: 0.5, armR: -0.5, lean: -0.05 } : { legR: 1.15, kneeR: 0.05, armL: -0.7, armR: 0.8, lean: -0.12, mouth: 'o' },
+  // turned away from someone, bent over and wiggling his behind at them
+  taunt: t => { const w = Math.sin(t * 11); return { lean: 0.62, hip: 9.2, legL: 0.25, legR: -0.05, kneeL: 0.35, kneeR: 0.2, armL: 0.5 + 0.35 * w, armR: 0.5 - 0.35 * w, bendL: 0.4, bendR: 0.4, dx: 0.8 * w, head: -0.55, mouth: 'smile' }; },
   hop: t => ({ lift: Math.abs(Math.sin(t * 9)) * 3.2, legR: 1.0, kneeR: 1.3, legL: -0.08, kneeL: 0.15, armL: 0.95, armR: 1.05, lean: 0.65, eyes: 'closed', mouth: 'o', dx: Math.sin(t * 3.2) * 4 }),
   sigh: () => ({ lean: 0.25, head: -0.3, armL: 0.05, armR: 0, mouth: 'o' }),
   dazed: t => ({ lean: 0.14 * Math.sin(t * 3.4), dx: 1.6 * Math.sin(t * 3.4), head: 0.15 * Math.sin(t * 3.4 + 1), armL: 0.45 + 0.1 * Math.sin(t * 3), armR: -0.35, eyes: 'dazed', mouth: 'o' }),
@@ -212,6 +214,8 @@ function rig(g) {
   // his stomach (the art moves it to where the shirt bulges)
   const fat = g.fat || 0, bh = 4.6 + fat * 0.6;
   r.belly = { x: r.hip.x + up.x * bh * S + fwd.x * (1.4 + fat * 3.6) * S, y: r.hip.y + up.y * bh * S + fwd.y * (1.4 + fat * 3.6) * S };
+  // the seat of his shorts, where a crab can take hold when his nose is out of reach
+  r.seat = { x: r.hip.x + up.x * 1.6 * S - fwd.x * (2.3 + fat * 2.6) * S, y: r.hip.y + up.y * 1.6 * S - fwd.y * (2.3 + fat * 2.6) * S };
   // standing poses are planted on the ground; sitting ones (low hip) and swimming are not
   const planted = p.plant !== false && p.hip >= 6;
   if (sheetWilson()) sheetRig(r, p, fat, planted ? fy : null, g.popped);
@@ -720,6 +724,7 @@ function drawWilson(ctx, C) {
     drawXf(ctx, hx);
   }
   if (gear === 'binoculars') drawBinoculars(ctx, r);
+  if (g.noseGuard > 0.01) drawNoseGuard(ctx, r, g.noseGuard, night);
   arm(P.armNear, false, P.armFar);
   TINT = null;
   ctx.restore();
@@ -816,6 +821,31 @@ function drawBinoculars(ctx, r) {
   };
   barrel(-0.55 * S, 0.3); barrel(0.45 * S, 0);
   ctx.fillStyle = '#1b1d21'; ctx.fillRect(0.6 * S, -0.3 * S, 0.9 * S, 0.6 * S);
+  ctx.restore();
+}
+
+// Half a coconut shell tied over his nose with a bit of string: crab armour. "noseGuard" (0..1)
+// on Wilson grows it on (tweak it from 0 to 1 and back to take it off).
+function drawNoseGuard(ctx, r, k, night) {
+  const n = r.nose, d = r.d || 1, S = WILSON_SCALE, ang = r.parts && r.parts.head ? r.parts.head.ang * 0.5 : 0, h = r.head;
+  ctx.save();
+  ctx.globalAlpha = clamp(k * 1.5, 0, 1);
+  // the string, round the back of his head
+  ctx.strokeStyle = night ? '#6d6250' : '#d8c08a'; ctx.lineWidth = 0.4 * S; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(n.x - d * 0.2 * S, n.y - 0.9 * S); ctx.quadraticCurveTo(h.x, h.y - 1.4 * S, h.x - d * 3.6 * S, h.y + 0.2 * S); ctx.stroke();
+  ctx.translate(n.x + d * 0.7 * S, n.y + 0.1 * S); ctx.rotate(ang); ctx.scale(d * k * 1.3, k * 1.3);
+  // the white flesh at the cut rim, pressed against his face, then the hairy brown dome over it
+  const R = 2.1 * S;
+  ctx.beginPath(); ctx.ellipse(-0.6 * S, 0, 0.45 * S, R, 0, 0, TAU); ctx.fillStyle = night ? '#bdb7a8' : '#f3eee0'; ctx.fill();
+  ctx.strokeStyle = '#1a0e08'; ctx.lineWidth = 0.25; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-0.4 * S, -R); ctx.bezierCurveTo(2.5 * S, -R * 1.02, 2.8 * S, R * 1.02, -0.4 * S, R); ctx.quadraticCurveTo(-0.1 * S, 0, -0.4 * S, -R); ctx.closePath();
+  ctx.fillStyle = lin(ctx, 0, -R, 0, R, [[0, night ? '#5b4129' : '#9a6a3d'], [0.55, night ? '#3f2b1a' : '#6b4524'], [1, night ? '#2a1c10' : '#472d16']]);
+  ctx.fill(); ctx.strokeStyle = '#1a0e08'; ctx.lineWidth = 0.3; ctx.stroke();
+  ctx.strokeStyle = night ? 'rgba(150,120,80,0.45)' : 'rgba(200,160,110,0.65)'; ctx.lineWidth = 0.14 * S;
+  for (let i = 0; i < 6; i++) { const y = -R * 0.72 + i * R * 0.29; ctx.beginPath(); ctx.moveTo(0.3 * S, y); ctx.lineTo(1.2 * S + 0.3 * S * Math.sin(i * 2.1), y + 0.3 * S); ctx.stroke(); }
+  // a glint on top and the three eyes of the coconut
+  ctx.fillStyle = 'rgba(255,235,200,0.35)'; ctx.beginPath(); ctx.ellipse(0.9 * S, -R * 0.55, 0.7 * S, 0.25 * S, -0.2, 0, TAU); ctx.fill();
+  ctx.fillStyle = '#24150a'; for (const [x, y] of [[1.55, -0.35], [1.75, 0.15], [1.45, 0.55]]) { ctx.beginPath(); ctx.arc(x * S, y * S, 0.17 * S, 0, TAU); ctx.fill(); }
   ctx.restore();
 }
 

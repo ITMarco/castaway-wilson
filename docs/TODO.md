@@ -17,6 +17,7 @@ A running list of what is done and what is next, so work can pick up after a bre
 - New episode: The Rematch (the crab returns; plays once pinches >= 1).
 - Gull and ship repainted.
 - New episode: Sleigh Bells (December nights): Santa's sleigh and reindeer, a present with a Santa hat, or a sleigh ride that ends with Wilson in a sack on a parachute. `?variant=` / `-Variant` forces a branch.
+- New everyday episode: Best of Three (crab round three; plays after The Rematch): coconut nose guard (`noseGuard`), `taunt` anim, crab can `attach` to `wilson.seat`.
 
 ## Next
 
