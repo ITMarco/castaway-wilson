@@ -98,7 +98,9 @@ castawayEpisode({
     { "do": "anim", "anim": "idle", "for": 0.6 },
 
     { "comment": "introductions" },
-    { "do": "think", "icon": "Forest?", "for": 2.2 },
+    { "do": "think", "icon": "?", "for": 1.4 },
+    { "do": "anim", "anim": "idle", "for": 0.4 },
+    { "do": "say", "kind": "speech", "text": "I will call you Forest,\nbecause grass grows\nout of you.", "for": 4.5 },
     { "do": "say", "who": "forest", "kind": "speech", "text": "...", "for": 1.8 },
     { "do": "anim", "anim": "cheer", "for": 1.6 },
 

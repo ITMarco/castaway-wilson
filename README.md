@@ -10,7 +10,7 @@
 
 Your computer goes idle. The screen fades to a tiny island in an endless ocean, and on it lives **Castaway Wilson**: shaggy black hair and beard, a faded light-blue office shirt in tatters, a loose red tie, ragged khaki shorts and bare feet. He has clearly been here a while, and the tie suggests he was on his way to a meeting.
 
-Wilson never says a word. He fishes, naps, reads, digs for treasure and waves at ships that never stop. He has big ideas, and almost all of them end with something landing on his head. His best friend is **Forest**, a volleyball with a painted face and a tuft of beach grass, who listens without judging. The local crab, gulls, a dolphin, a wild hog and the occasional sea god are less supportive.
+Wilson hardly ever says a word (he has said exactly one sentence, to a volleyball). He fishes, naps, reads, digs for treasure and waves at ships that never stop. He has big ideas, and almost all of them end with something landing on his head. His best friend is **Forest**, a volleyball with a painted face and a tuft of beach grass, who listens without judging. The local crab, gulls, a dolphin, a wild hog and the occasional sea god are less supportive.
 
 The island remembers. Wash half of it away in a storm and it stays washed away until somebody fixes it. Get pinched by a crab and the crab will be back. Day and night follow your clock, the tide comes and goes, and holidays turn up on the right date. Leave it running and a little saga plays out over days.
 
@@ -32,7 +32,7 @@ The island runs on two kinds of episode. **Specials** are proper stories with a 
 
 | Story | What happens |
 | --- | --- |
-| **Washed Up** (`washed-up`) | Forest's debut. Wilson is so lonely he waves at the crab, and the crab leaves. Then a blank volleyball drifts in on the tide. A ketchup sachet from his office shirt pocket gives it a face, a tuft of beach grass gives it hair, and a gust of wind nearly takes it straight back. Plays once, early on a brand-new island; Forest's other stories wait for it. |
+| **Washed Up** (`washed-up`) | Forest's debut. Wilson is so lonely he waves at the crab, and the crab leaves. Then a blank volleyball drifts in on the tide. A ketchup sachet from his office shirt pocket gives it a face, a tuft of beach grass gives it hair, and Wilson breaks his silence: "I will call you Forest, because grass grows out of you." A gust of wind nearly takes it straight back. Plays once, early on a brand-new island; Forest's other stories wait for it. |
 | **The Coconut Economy** (`coconut-economy`) | Wilson dreams of a coconut, shakes the palm, kicks the palm, gives up, and gets one on the head anyway. He finally cracks it on his anvil, just as a gull swoops in and leaves with the profits. He goes to bed grumpy, and the sky drops a shell on him for good measure. |
 | **X Marks the Spot** (`x-marks-the-spot`) | A dream of buried treasure, a shovel from nowhere, a promising hole. The treasure is a crab, and it would like a word with Wilson's nose. Forest has no comment. |
 | **The Drought** (`the-drought`) | The island is parched, so Wilson wishes for rain. His thought cloud obliges, then keeps obliging until the downpour washes half the island into the sea. Be careful what you think about. |
