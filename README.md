@@ -118,6 +118,10 @@ The **Preview** button shows your choice right away.
 
 You do not have to do anything. While the screensaver runs it checks for a new version at most once a day, downloads it quietly, and switches over the next time it starts. Wilson does not notice either.
 
+### If something goes wrong
+
+The screensaver never pops up an error box. Whatever goes wrong is written to `%LOCALAPPDATA%\CastawayWilson\Logs\CastawayWilson.log`; attach that file when you report a problem.
+
 ### Uninstall
 
 Pick a different screensaver (or **None**) in *Screen Saver Settings*, then delete the `CastawayWilson` folder you unpacked it to. Wilson will understand. Probably.

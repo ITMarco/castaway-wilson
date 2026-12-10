@@ -69,14 +69,51 @@ internal sealed class ScreensaverForm : Form
 
         _watchdog.Start();
 
+        // OnLoad is async void: anything thrown after an await lands in Application.ThreadException,
+        // which used to be the .NET "unhandled exception" dialog. WebView2 start-up fails in more ways
+        // than a missing runtime: on the secure (lock screen) desktop, when its browser process is
+        // refused, or when the window closed while it was starting.
         try
         {
-            s_environment ??= CoreWebView2Environment.CreateAsync(null, Settings.WebView2DataFolder);
-            await _web.EnsureCoreWebView2Async(await s_environment);
+            await StartWebViewAsync();
         }
         catch (WebView2RuntimeNotFoundException)
         {
             ShowError("The Microsoft Edge WebView2 Runtime is not installed.");
+        }
+        catch (Exception ex)
+        {
+            CrashLog.Write("Starting WebView2", ex);
+            if (!IsDisposed)
+            {
+                ShowError("Wilson could not be started. Details are in " + CrashLog.LogPath);
+            }
+        }
+    }
+
+    private async Task StartWebViewAsync()
+    {
+        CoreWebView2Environment environment;
+        try
+        {
+            s_environment ??= CoreWebView2Environment.CreateAsync(null, Settings.WebView2DataFolder);
+            environment = await s_environment;
+        }
+        catch
+        {
+            // Do not keep a failed environment around: the next window (or attempt) tries afresh.
+            s_environment = null;
+            throw;
+        }
+
+        if (IsDisposed)
+        {
+            return;   // closed while WebView2 was starting
+        }
+
+        await _web.EnsureCoreWebView2Async(environment);
+        if (IsDisposed || _web.CoreWebView2 is null)
+        {
             return;
         }
 
@@ -96,6 +133,7 @@ internal sealed class ScreensaverForm : Form
 
         // A virtual host gives the page a real https origin, so localStorage works (file:// does not).
         core.SetVirtualHostNameToFolderMapping(VirtualHost, webFolder, CoreWebView2HostResourceAccessKind.DenyCors);
+        core.ProcessFailed += OnProcessFailed;
         core.WebMessageReceived += (_, args) =>
         {
             if (args.TryGetWebMessageAsString() == "exit")
@@ -109,6 +147,44 @@ internal sealed class ScreensaverForm : Form
         if (!IsPreview)
         {
             _web.Focus();
+        }
+    }
+
+    /// <summary>
+    /// A screensaver runs for hours, through display sleep and lock screens, so WebView2's helper
+    /// processes do die now and then. A dead page is reloaded; a dead browser ends the full-screen run
+    /// (Windows starts the screensaver again at the next idle timeout) instead of leaving a frozen window.
+    /// </summary>
+    private void OnProcessFailed(object? sender, CoreWebView2ProcessFailedEventArgs args)
+    {
+        CrashLog.Write($"WebView2 process failed: kind={args.ProcessFailedKind} reason={args.Reason} exit={args.ExitCode} {args.ProcessDescription}");
+        try
+        {
+            switch (args.ProcessFailedKind)
+            {
+                case CoreWebView2ProcessFailedKind.RenderProcessExited:
+                case CoreWebView2ProcessFailedKind.RenderProcessUnresponsive:
+                case CoreWebView2ProcessFailedKind.FrameRenderProcessExited:
+                    _web.CoreWebView2?.Reload();
+                    break;
+
+                case CoreWebView2ProcessFailedKind.BrowserProcessExited:
+                    if (IsPreview)
+                    {
+                        ShowError("Wilson stopped.");
+                    }
+                    else
+                    {
+                        RequestExit();
+                    }
+                    break;
+
+                // GPU and utility processes are restarted by WebView2 itself.
+            }
+        }
+        catch (Exception ex)
+        {
+            CrashLog.Write("Recovering from a WebView2 process failure", ex);
         }
     }
 
@@ -140,14 +216,20 @@ internal sealed class ScreensaverForm : Form
             return;
         }
 
+        // While the lock screen has the input the cursor cannot be read (Cursor.Position then says 0,0,
+        // which looked like a big mouse move). Skip those ticks; Windows handles the lock itself.
+        if (!NativeMethods.GetCursorPos(out var cursor))
+        {
+            return;
+        }
+
         if (DateTime.UtcNow - _startedAt < InputGracePeriod)
         {
-            _startCursor = Cursor.Position;
+            _startCursor = cursor;
             _startInputTick = NativeMethods.LastInputTick();
             return;
         }
 
-        var cursor = Cursor.Position;
         var moved = Math.Abs(cursor.X - _startCursor.X) > MouseExitDistance || Math.Abs(cursor.Y - _startCursor.Y) > MouseExitDistance;
         var inputSeen = NativeMethods.LastInputTick() != _startInputTick;
 
