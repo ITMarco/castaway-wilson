@@ -37,6 +37,15 @@ internal static class Program
     /// </summary>
     private static void RunFullScreen(Settings settings)
     {
+        // Started by hand (/s from a prompt), the screensaver is not known to Windows as running, so at
+        // the idle timeout Windows starts a second copy on top of it. One full-screen copy is enough.
+        using var single = new Mutex(initiallyOwned: true, @"Local\CastawayWilson.FullScreen", out var first);
+        if (!first)
+        {
+            CrashLog.Write("Full-screen copy already running; this one exits.");
+            return;
+        }
+
         Updater.CleanupOldFiles();
         _ = Task.Run(() => Updater.CheckAndDownloadInBackgroundAsync(settings));
 
