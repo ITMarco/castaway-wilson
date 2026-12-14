@@ -56,6 +56,8 @@ function build(s) {
     if (!SITTING.includes(a)) return sequence([]);
     return sequence([...(a === 'sleep' ? [{ do: 'anim', anim: 'wake', for: 0.7 }] : []), { do: 'anim', anim: 'standUp', for: 0.6 }, { do: 'anim', anim: 'idle', for: 0.2 }]);
   }
+  if (s.do === 'nap') return sequence(napBlocks(s));
+  if (s.do === 'fish') return sequence(fishBlocks(s));
   if (s.comment && !s.do) return sequence([]);   // { "comment": "..." } just labels a part of the script
   if (s.together) return together(s.together);
   if (s.if) return branch(s);
@@ -353,6 +355,75 @@ function tween(obj, s, keys) {
     }
   };
 }
+/* ------------------------------------------- composite blocks: nap and fish */
+// These expand into ordinary blocks, so a story can drop in a whole nap or fishing trip in one line
+// and run other blocks alongside it in a "together".
+// { "do": "nap", "at": 157, "for": [6, 10], "face": "left", "wake": true }: he walks to "at" (the
+// palm's shade by default), sits down and sleeps with a Zzz for "for" seconds, then wakes and sits a
+// moment. "wake": false leaves him asleep for whatever comes next. Already asleep, he just sleeps on.
+function napBlocks(s) {
+  const asleep = W.wilson.anim === 'sleep';
+  return [
+    ...(asleep ? [] : [
+      { do: 'rise' },
+      { do: 'walk', to: s.at ?? 157 },
+      { do: 'face', dir: s.face || 'left' },
+      { do: 'anim', anim: 'sitDown', for: 0.6 }
+    ]),
+    { together: [{ do: 'anim', anim: 'sleep' }, { do: 'say', kind: 'zzz', for: s.for ?? [6, 10] }] },
+    ...(s.wake === false ? [] : [{ do: 'anim', anim: 'wake', for: 0.8 }, { do: 'anim', anim: 'sitIdle', for: [1, 2] }])
+  ];
+}
+// { "do": "fish", "at": 92, "for": [4, 8], "catch": "random" }: he walks to the water's edge ("at",
+// default a spot near the shore), casts and watches the float for "for" seconds. Then a bite, he
+// reels in and "catch" decides what comes up: "fish" (into his hand, and the island's fish count
+// goes up), "boot" (thrown back with feeling), "nothing" (a shrug), or "random" (the default: about
+// half the time a fish). "catch": "none" skips the bite and leaves the line out, so the story can
+// carry on with its own rod blocks (bite, reel, and "rod" with "cast": null to reel in).
+const FISH_CAST = { at: 'wilson', dx: -46, dy: 15 };
+function fishBlocks(s) {
+  let c = s.catch || 'random';
+  if (c === 'random') { const r = Math.random(); c = r < 0.45 ? 'fish' : r < 0.725 ? 'boot' : 'nothing'; }
+  const start = [
+    { do: 'rise' },
+    { do: 'walk', to: s.at ?? { random: [89, 96] } },
+    { do: 'face', dir: 'left' },
+    { do: 'anim', anim: 'cast', for: 0.8 },
+    { do: 'rod', cast: FISH_CAST },
+    { do: 'anim', anim: 'fish', for: s.for ?? [4, 8] }
+  ];
+  if (c === 'none') return start;
+  const splash = { at: 'wilson', dx: -45, dy: 14 };
+  const ending = {
+    fish: [
+      { do: 'drop', what: 'fish', from: 'bob', onto: 'wilson.hand', time: 0.7, catch: true },
+      { do: 'rod', cast: null },
+      { do: 'anim', anim: 'cheer', for: 1.4 },
+      { do: 'set', values: { fish: { add: 1 } } }
+    ],
+    boot: [
+      { do: 'drop', what: 'boot', from: 'bob', onto: 'wilson.hand', time: 0.7, catch: true },
+      { do: 'rod', cast: null },
+      { do: 'face', dir: 'camera' },
+      { do: 'anim', anim: 'stare', for: 1.6 },
+      { together: [{ do: 'anim', anim: 'ouch', for: 1.2 }, { do: 'say', kind: 'grawlix', for: 1.2 }] },
+      { do: 'face', dir: 'left' },
+      { together: [
+        { do: 'anim', anim: 'windUp', for: 0.5 },
+        { then: [{ do: 'wait', for: 0.35 }, { do: 'drop', what: 'boot', from: 'wilson.hand', onto: splash, time: 1, exit: true }] }
+      ] },
+      { do: 'fx', kind: 'splash', at: splash }
+    ],
+    nothing: [
+      { do: 'rod', bite: 0, for: 0.3 },
+      { do: 'anim', anim: 'fish', for: 2 },
+      { do: 'rod', cast: null },
+      { do: 'anim', anim: 'shrug', for: 1.4 }
+    ]
+  }[c] || [];
+  return [...start, { do: 'rod', bite: 1, for: 0.3 }, { do: 'anim', anim: 'reel', for: 2.6 }, ...ending, { do: 'hide', what: 'rod' }];
+}
+
 function sequence(list) {
   let i = 0, cur = null;
   return {
