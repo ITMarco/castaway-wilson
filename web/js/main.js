@@ -128,6 +128,7 @@ function render() {
   if (wet) { ctx.save(); ctx.beginPath(); ctx.rect(v.left, v.top, v.vw, SEA_Y - v.top); ctx.clip(); }
   drawPoseidonWorld(ctx, 'body');
   drawWilson(ctx, C);
+  drawRaftCloud(ctx, C);
   drawPoseidonWorld(ctx, 'arm');
   drawCutlery(ctx, C);
   drawSack(ctx, C, true);
