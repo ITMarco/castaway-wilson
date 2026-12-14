@@ -236,8 +236,10 @@ castawayEpisode({
 | `flood` | `to` (island damage 0..100), `for` | The sea takes the island from the left, with splashes along the shore; pair it with a `set` of `island_damage` |
 | `grow` | `what`, `to` (0..1), `for` | A prop growing in place, such as the `sprout` or the `fire` |
 | `rise` | | Gets Wilson on his feet if the activity before left him sitting or asleep; does nothing otherwise |
+| `nap` | `at` (x, default the palm's shade), `for`, `face`, `wake` | A whole nap in one block: walks there, sits down, sleeps with a Zzz for `for`, wakes and sits a moment. `"wake": false` leaves him asleep for the next block; already asleep, he just sleeps on. Run it in a `together` to have things happen while he sleeps |
+| `fish` | `at` (x, default near the shore), `for`, `catch` (`fish`, `boot`, `nothing`, `random`, `none`) | A whole fishing trip: walks to the water, casts, watches the float for `for`, then a bite, reels in and lands `catch` (`random`, the default, is a fish about half the time; a fish adds 1 to the `fish` state). `"catch": "none"` stops after the cast and leaves the line out for the story's own `rod` blocks |
 | `rod` | `cast` (a point in the sea, or `null` to reel in), or `bite` (0..1) with `for` | The fishing rod in his hand, its line and float |
-| `ship` | `x`, `near`, `speed` | Puts the ship on the horizon somewhere (`"L+12"`: just in from the left); `"near": true` sends it past much closer, big enough to wave at; `speed` (units a second) slows or holds it, and `tweak` with `"what": "ship"` changes it later |
+| `ship` | `x`, `near`, `speed` | Puts the ship on the horizon somewhere (`"L+12"`: just in from the left); `"near": true` sends it past much closer, big enough to wave at; `speed` (units a second) slows or holds it, and `tweak` with `"what": "ship"` changes it later. `say` with `"who": "ship"` gives it a speech bubble over the funnel (a horn blast: `"TOOT!"`) |
 | `flare` | `text`, `time`, `height` | Wilson's flare gun (anims `aim`, `fire`) sends a red flare up; it bursts after `time` seconds and, with `text`, writes those words across the sky |
 | `fireworks` | `from` (`ship` or a point), `count`, `for` | Rockets go up and burst in coloured sparks |
 | `clock` | `time` (`day` or `night`) | Time flies: the scene turns to night or day mid-story, best behind a `fade`; the next story goes back to the real clock |
