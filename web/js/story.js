@@ -75,6 +75,13 @@ function initialState() {
       const i = pair.indexOf(':'); if (i > 0) s.values[pair.slice(0, i).trim()] = parseValue(pair.slice(i + 1).trim());
     }
   }
+  // Every session starts on the whole island: a washout left over from last time (the drought
+  // ends with island_damage 50) is put right overnight. Saved, or the next finished episode would
+  // read the old damage back from storage. ?state=island_damage:50 still starts on a damaged island.
+  if (!/(^|,)\s*island_damage\s*:/.test(STATE_PARAM || '') && s.values.island_damage) {
+    s.values.island_damage = 0;
+    if (SAVES) store.set(STATE_KEY, JSON.stringify(s));
+  }
   return s;
 }
 const story = initialState();
