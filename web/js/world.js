@@ -1,7 +1,7 @@
 'use strict';
 /* Castaway Wilson - world: reset, episode scheduling, simulation */
 // How high a prop's centre sits above the sand when it lies there.
-const REST_HEIGHT = { shell: 1, ball: 3.4 * PROP_SCALE, stick: 0.6, fish: 1.2, boot: 2.2, book: 0.6, fire: 0, rangerboat: 0, sapling: 0, rod: 0, cig: 0.3, phone: 0.5, sprout: 0, bird: 2, button: 1, cutlery: 0, hat: 0, crate: 0, sandwich: 1.2, dinghy: 0, sleigh: 0, present: 0, sack: 0, ketchup: 0.4 };
+const REST_HEIGHT = { shell: 1, ball: 3.4 * PROP_SCALE, stick: 0.6, fish: 1.2, boot: 2.2, book: 0.6, fire: 0, rangerboat: 0, sapling: 0, rod: 0, cig: 0.3, phone: 0.5, sprout: 0, bird: 2, button: 1, cutlery: 0, hat: 0, crate: 0, sandwich: 1.2, dinghy: 0, sleigh: 0, present: 0, sack: 0, ketchup: 0.4, tape: 0.9 };
 function restHeight(p) { return REST_HEIGHT[p.kind] ?? coconutHalfHeight(); }
 function resetWorld() {
   const P = W.props;
@@ -17,7 +17,7 @@ function resetWorld() {
   Object.assign(W.animals.plane, { visible: false }); Object.assign(W.animals.shark, { visible: false, bite: 0, ang: 0, front: false });
   Object.assign(P.sleigh, { state: 'hidden', cargo: true, tilt: 0, lx: null, ly: null }); Object.assign(P.present, { state: 'hidden', chute: 0, open: false, hat: 0 });
   Object.assign(P.sack, { state: 'hidden', chute: 0, wiggle: 0, worn: false, empty: false });
-  Object.assign(P.forest, { rot: 0, water: null, face: 1, hair: 1 }); P.ketchup.state = 'hidden';
+  Object.assign(P.forest, { rot: 0, water: null, face: 1, hair: 1 }); P.ketchup.state = 'hidden'; Object.assign(P.tape, { state: 'hidden', line: null, taut: 0 });
   // Forest is only on the island once he has washed up (washed-up.js)
   if (!W.state.forest_met) P.forest.state = 'hidden';
   resetSky(); W.ship.speed = null;

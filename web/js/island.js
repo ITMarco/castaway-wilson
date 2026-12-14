@@ -342,6 +342,26 @@ function drawSmallProps(ctx, C) {
       line(ctx, 0, -0.6, 0, 0.3, 0.15, '#9a8f78');
     }));
   }
+  // A roll of sticking tape: a white ring round a cardboard core, a strip running off it to whoever
+  // is being taped up (p.line), sagging until it is pulled taut.
+  const tp = W.props.tape;
+  if (tp.state !== 'hidden') {
+    const a = at(tp), to = tp.line && W.animals[tp.line] && W.animals[tp.line].visible ? W.animals[tp.line] : null;
+    if (to) {
+      const ex = to.x, ey = to.y - (to.float ? 2 : 4) * (to.k || PROP_SCALE), sag = (1 - clamp(tp.taut || 0, 0, 1)) * Math.min(14, Math.abs(ex - a.x) * 0.35 + 3);
+      const mx = (a.x + ex) / 2, my = Math.max(a.y, ey) + sag;
+      curve(ctx, 0.9, '#140c08', c => { c.moveTo(a.x, a.y); c.quadraticCurveTo(mx, my, ex, ey); });
+      curve(ctx, 0.55, night ? '#c8cbd8' : '#f6f3ea', c => { c.moveTo(a.x, a.y); c.quadraticCurveTo(mx, my, ex, ey); });
+    }
+    inked(ctx, () => scaled(ctx, a.x, a.y, () => {
+      ctx.rotate(tp.state === 'held' ? W.t * (to ? 3 : 0) : tp.rot || 0);
+      ell(ctx, 0, 0, 1.6, 1.6, night ? '#c8cbd8' : '#f6f3ea');
+      if (INK) return;
+      ell(ctx, 0, 0, 0.85, 0.85, night ? '#8a7350' : '#c9a46a'); ell(ctx, 0, 0, 0.55, 0.55, night ? '#2a2a34' : '#5a4a36');
+      curve(ctx, 0.15, 'rgba(150,140,120,0.7)', c => c.arc(0, 0, 1.25, 0.4, 2.6));
+      line(ctx, 1.1, -1.1, 1.6, -0.4, 0.2, '#d8d2c2');
+    }, PROP_SCALE * 0.9));
+  }
   // A ketchup sachet from the office canteen, found in his shirt pocket: squeezed flat as it empties.
   const kp = W.props.ketchup;
   if (kp.state !== 'hidden') {
@@ -497,16 +517,19 @@ function drawLowTide(ctx, t) {
 // so the same activity looks a little different every time.
 let visitorTimer = 12;
 const VISITORS = [
-  { kind: 'gull', weight: 3 }, { kind: 'dolphin', weight: 2, night: false }, { kind: 'plane', weight: 1 }
+  { kind: 'gull', weight: 3 }, { kind: 'dolphin', weight: 2, night: false }, { kind: 'plane', weight: 1 },
+  // the gull from Doctor on Call, still wrapped up, drifting by far out: only in everyday life
+  { kind: 'mummy', weight: 1.5, when: () => W.state.mummy_gull && current && current.kind === 'everyday' && !W.visitors.some(v => v.kind === 'mummy') }
 ];
 function spawnVisitor() {
   const night = W.time === 'night';
-  const pool = VISITORS.filter(v => !(night && v.night === false));
+  const pool = VISITORS.filter(v => !(night && v.night === false) && (!v.when || v.when()));
   let r = Math.random() * pool.reduce((a, v) => a + v.weight, 0), v = pool[0];
   for (const o of pool) { r -= o.weight; if (r <= 0) { v = o; break; } }
   const dir = Math.random() < 0.5 ? -1 : 1, x0 = dir > 0 ? view.left - 15 : view.right + 15;
   if (v.kind === 'gull') W.visitors.push({ kind: 'gull', x: x0, y: lerp(view.top + 12, HORIZON - 25, Math.random()), dir, vx: dir * lerp(14, 22, Math.random()), phase: 0, k: lerp(0.6, 1.1, Math.random()), life: 60 });
   if (v.kind === 'plane') W.visitors.push({ kind: 'plane', x: x0, y: view.top + 8 + Math.random() * 14, dir, vx: dir * 9, life: 90 });
+  if (v.kind === 'mummy') W.visitors.push({ kind: 'mummy', sit: 1, float: true, bandage: 2, x: x0, y: HORIZON + 6 + Math.random() * 8, dir: -dir, vx: dir * lerp(2.5, 4, Math.random()), phase: 0, k: 0.55, life: 200 });
   if (v.kind === 'dolphin') {
     const x = lerp(view.left + 20, ISLAND.x - ISLAND.rx - 20, Math.random());
     W.visitors.push({ kind: 'dolphin', x0: x, x, y: HORIZON + 14, dir, t: 0, hops: 2 + Math.floor(Math.random() * 2), k: 0.55, water: HORIZON + 14.5, ang: 0, phase: 0, life: 6 });
@@ -517,6 +540,7 @@ function updateVisitors(dt) {
   if (visitorTimer <= 0) { visitorTimer = lerp(18, 45, Math.random()); if (W.visitors.length < 3) spawnVisitor(); }
   for (let i = W.visitors.length - 1; i >= 0; i--) {
     const v = W.visitors[i]; v.life -= dt;
+    if (v.kind === 'mummy') v.x += v.vx * dt;
     if (v.kind === 'gull' || v.kind === 'plane') { v.x += v.vx * dt; v.phase = (v.phase || 0) + dt * 11; if (v.kind === 'gull') v.y += Math.sin(W.t * 1.3 + i) * dt * 2; }
     if (v.kind === 'dolphin') {
       v.t += dt; v.phase += dt * 12;
@@ -531,7 +555,7 @@ function updateVisitors(dt) {
 }
 function drawVisitors(ctx, C) {
   for (const v of W.visitors) {
-    if (v.kind === 'gull') drawGull(ctx, C, v);
+    if (v.kind === 'gull' || v.kind === 'mummy') drawGull(ctx, C, v);
     else if (v.kind === 'dolphin') drawDolphin(ctx, C, v);
     else if (v.kind === 'plane') {
       const col = W.time === 'night' ? '#8a93a8' : '#e8ecf2', d = v.dir;

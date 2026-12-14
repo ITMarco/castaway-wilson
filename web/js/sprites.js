@@ -403,7 +403,7 @@ function drawGullSitting(ctx, C, a) {
       ctx.globalAlpha = 1;
     }
   }, a.k || PROP_SCALE));
-  if (a.float && !INK) { ctx.globalAlpha = 0.7; ell(ctx, a.x, a.y + bob + 0.6, 8 * PROP_SCALE * 0.7, 0.9, C.foam); ctx.globalAlpha = 1; }
+  if (a.float && !INK) { ctx.globalAlpha = 0.7; ell(ctx, a.x, a.y + bob + 0.6, 8 * (a.k || PROP_SCALE) * 0.7, 0.9 * (a.k || PROP_SCALE) / PROP_SCALE, C.foam); ctx.globalAlpha = 1; }
 }
 
 /* ------------------------------------------------------------- the dolphin */

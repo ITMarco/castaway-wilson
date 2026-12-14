@@ -26,7 +26,8 @@ const STATE_DEFAULTS = {
   mood: 'calm',                // calm, grumpy (he got hurt and someone will pay), happy
   bonks: 0,                    // things that have landed on Wilson's head
   pinches: 0,                  // times a crab has hung from him (nose or seat)
-  forest_met: false            // Forest has washed up and has a face (washed-up.js)
+  forest_met: false,           // Forest has washed up and has a face (washed-up.js)
+  mummy_gull: false            // the gull Wilson taped up is out there, drifting (doctor-on-call.js)
 };
 const STATE_KEY = 'state';
 
