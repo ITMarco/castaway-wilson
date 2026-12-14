@@ -100,7 +100,7 @@ castawayEpisode({
       { "do": "anim", "anim": "startle", "for": 0.6 }
     ] },
     { "do": "fx", "kind": "splash", "at": "gull" },
-    { "do": "tweak", "what": "gull", "float": true },
+    { "do": "tweak", "what": "gull", "float": true, "tilt": 0 },
 
     { "comment": "and the tide takes it, still on the end of the tape" },
     { "together": [

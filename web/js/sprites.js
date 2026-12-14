@@ -346,13 +346,16 @@ function drawGullSitting(ctx, C, a) {
     c.lineTo(-5.6 * k, 3.4 * hurt + 0.4); c.lineTo(-5.1 * k, 2.9 * hurt + 0.4); c.lineTo(-4.3 * k, 3.6 * hurt + 0.4); c.lineTo(-3.9 * k, 3 * hurt + 0.4);
     c.lineTo(-3 * k, 3.5 * hurt + 0.3); c.quadraticCurveTo(-0.6, 2.6, 1.4, 0.6); c.closePath();
   };
+  // afloat it lies flat like a duck, the lower half under the water (clipped at the waterline)
+  const wl = a.y + bob + 0.2;
+  if (a.float) { ctx.save(); ctx.beginPath(); ctx.rect(view.left, view.top, view.vw, wl - view.top); ctx.clip(); }
   inked(ctx, () => scaled(ctx, a.x, a.y, () => {
-    ctx.translate(0, bob - hop); ctx.rotate(-(a.tilt || 0) * s); ctx.scale(s, 1);
+    ctx.translate(0, bob - hop); if (!a.float) ctx.rotate(-(a.tilt || 0) * s); ctx.scale(s, 1);
     if (!a.float) {
       // legs and webbed feet
       for (const lx of [0.4, 2]) { line(ctx, lx, 0.4 - 3.4, lx - 0.2, -0.2, 0.42, legCol); shape(ctx, legCol, c => { c.moveTo(lx - 0.9, 0); c.lineTo(lx + 1.1, 0); c.lineTo(lx - 0.2, -0.6); c.closePath(); }); }
     }
-    ctx.translate(0, a.float ? -1.2 : -3.4);
+    ctx.translate(0, a.float ? (wrap > 0 ? 0.6 : 0.2) : -3.4);
     // the body, a little tail-down, the far wing folded out of sight
     shape(ctx, lin(ctx, 0, -2.4, 0, 2, [[0, lit(white, 0.12)], [0.55, white], [1, mixHex(white, grey, 0.55)]]), body);
     shape(ctx, rad(ctx, 4.2, -2.4, 0.2, 4.7, -1.75, 2, [[0, lit(white, 0.15)], [0.7, white], [1, mixHex(white, grey, 0.4)]]), c => c.ellipse(4.7, -1.75, 1.75, 1.5, -0.15, 0, TAU));
@@ -403,7 +406,8 @@ function drawGullSitting(ctx, C, a) {
       ctx.globalAlpha = 1;
     }
   }, a.k || PROP_SCALE));
-  if (a.float && !INK) { ctx.globalAlpha = 0.7; ell(ctx, a.x, a.y + bob + 0.6, 8 * (a.k || PROP_SCALE) * 0.7, 0.9 * (a.k || PROP_SCALE) / PROP_SCALE, C.foam); ctx.globalAlpha = 1; }
+  if (a.float) ctx.restore();
+  if (a.float && !INK) { ctx.globalAlpha = 0.7; ell(ctx, a.x, wl, 8 * (a.k || PROP_SCALE) * 0.7, 0.9 * (a.k || PROP_SCALE) / PROP_SCALE, C.foam); ctx.globalAlpha = 1; }
 }
 
 /* ------------------------------------------------------------- the dolphin */
