@@ -46,7 +46,10 @@ The island runs on two kinds of episode. **Specials** are proper stories with a 
 | **Special Delivery** (`special-delivery`) | An old red biplane drops a crate of food and an inflatable dinghy. Wilson eats first, blows the boat up by mouth until his head matches the plane, sleeps it off and paddles to freedom. A shark takes a bite out of the plan. |
 | **The Wi-Fi Connection** (`wifi-connection`) | A smartphone washes ashore with 1% battery. Wilson wades out until he finds Wi-Fi, types an SOS, and the phone starts installing 247 updates. Day becomes night becomes day. The phone dies, goes in the sea, and a dolphin catches it and watches videos. |
 | **Timber!** (`timber`) | Wilson chops down his only palm for one enormous signal fire. Rescue arrives: a forester, who gives him a talking-to, plants a new palm on the stump and sails off without him. |
+| **Missed the Boat** (`missed-the-boat`) | The ship he has waited for all these years finally comes close, slows right down and sounds its horn. Wilson is busy. Asleep under the palm he mumbles "five more minutes" at it; out fishing he shushes it for scaring the fish (and reels in a captain's hat it left behind). It gives up and sails on. He never finds out. Daytime only. |
 | **Dressed for the Job** (`dressed-for-the-job`) | The campfire gets ideas. Wilson ducks behind the palm, limbs and laundry fly out both sides, and out steps a fully equipped firefighter with a bucket. Job done, quick change back. |
+| **Doctor on Call** (`doctor-on-call`) | A dazed gull washes up with a dodgy wing. Quick change behind the palm, out steps Dr Wilson, and the wing gets strapped up. And strapped up. And strapped up. The patient pays its bill in fish, delivered from a great height. |
+| **Up in Smoke** (`raft-fire`) | Wilson has built a raft, with his old office shirt for a sail and his tie for a flag. He launches it with a celebratory flare, which lands on the sail. Out from behind the palm runs a firefighter with a bucket. The fire fights back, Wilson fights dirtier, and the mast falls on his head (that is what the helmet is for). Then the raft crumbles to ash. At least the embers are warm. |
 | **Mermaid Sighting** (`mermaid-sighting`) | Wilson's binoculars find a rock full of lovely mermaids far out at sea. Then the sea god rises into the view and glares down the lenses. A moment later he rises next to the island for real and confiscates the binoculars. |
 | **Happy New Year** (`happy-new-year`) | A ship passes close by at night. Wilson fires his rescue flare, which spells HAPPY NEW YEAR across the sky. The ship cheerfully fires the greeting back and sails on. |
 
@@ -112,11 +115,19 @@ In *Screen Saver Settings* (Start, type `screen saver`, choose **Change screen s
 - **Time of day**: island time (the default: it starts at day or night at random, and day and night take turns every 15 to 25 minutes, about two thirds of it day), follow the clock (night from 19:00 to 7:00), always day, or always night.
 - **Updates**: the version you have, a **Check now** button (and **Install** when there is something new), and a box to turn automatic updates off.
 
-The **Preview** button shows your choice right away.
+The **Preview** button shows your choice right away. **Story picker** opens the menu below.
+
+### Pick a story yourself
+
+Don't feel like waiting hours for the crab to show up? Double-click **`CastawayWilson.exe`** (the `.exe`, not the `.scr`) in the folder you unpacked. A window opens with a menu of every story: click one and it plays, and the menu comes back when it is over. Pick a speed of **1x, 2x, 4x or 8x** for the impatient. Stories with more than one ending have small **force** buttons to choose which one. Keys: **M** opens or closes the menu, **1** to **4** set the speed, **N** skips. Whatever you play here is off the record: the island's memory is not changed.
 
 ### Updates
 
 You do not have to do anything. While the screensaver runs it checks for a new version at most once a day, downloads it quietly, and switches over the next time it starts. Wilson does not notice either.
+
+### If something goes wrong
+
+The screensaver never pops up an error box. Whatever goes wrong is written to `%LOCALAPPDATA%\CastawayWilson\Logs\CastawayWilson.log`; attach that file when you report a problem.
 
 ### Uninstall
 
@@ -131,6 +142,8 @@ No install needed: on the GitHub page click **Code**, then **Download ZIP**, unp
 | T | Switch between the fresh and the pixel look |
 | D | Time of day: follow the clock, day, night |
 | R | Pixel resolution: 640x360 or 320x180 |
+| M | The story picker: play any story, at 1x, 2x, 4x or 8x |
+| 1 to 4 | Speed: 1x, 2x, 4x, 8x |
 | N | Skip to the next episode |
 | I | Peek at the island's memory: what it remembers, and which stories may play next |
 

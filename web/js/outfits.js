@@ -6,7 +6,7 @@
      coat      the colour his shirt (and sleeves) turns, shading kept
      stripes   a colour for reflective bands round the coat (or none)
      hat       a headwear kind: hair, headband, coconut, sunhat, captain, firehelmet, headmirror,
-               chefhat, cap (keeps his own hat when left out)
+               chefhat, cap, bandage (keeps his own hat when left out)
      hatColor  for the cap
      tie       false takes the tie off
      extra     'stethoscope', 'badge' or 'apron': something worn over the coat
@@ -91,6 +91,22 @@ function outfitHeadwear(ctx, kind, s) {
     ctx.beginPath(); ctx.ellipse(cx, cy, 68, 50, 0, Math.PI, TAU); ctx.closePath(); outline(col);
     ell(ctx, cx - 18, cy - 32, 22, 8, 'rgba(255,255,255,0.3)', -0.25);
     ell(ctx, cx, cy - 50, 6, 4, mixHex(col, '#000000', 0.3));
+  } else if (kind === 'bandage') {
+    // a head bandage after a knock: wound round the forehead, knotted at the back, a plaster on top
+    const f = { x: s.cx - s.rx - 2, y: s.cy - 2 }, bk = { x: s.cx + s.rx + 2, y: s.cy - 4 };
+    ctx.beginPath(); ctx.moveTo(f.x, f.y - 9); ctx.quadraticCurveTo(s.cx, s.cy - 30, bk.x, bk.y - 9);
+    ctx.lineTo(bk.x, bk.y + 7); ctx.quadraticCurveTo(s.cx, s.cy - 12, f.x, f.y + 7); ctx.closePath(); outline('#f6f3ea');
+    ctx.strokeStyle = 'rgba(150,140,120,0.6)'; ctx.lineWidth = 1.4;
+    for (let i = 0; i < 5; i++) { const x = f.x + 14 + i * 24; ctx.beginPath(); ctx.moveTo(x - 6, s.cy - 20 - (i === 2 ? 3 : 0)); ctx.lineTo(x + 6, s.cy - 4); ctx.stroke(); }
+    for (let j = 0; j < 2; j++) {
+      ctx.beginPath(); ctx.moveTo(bk.x - 2, bk.y - 2);
+      ctx.quadraticCurveTo(bk.x + 10, bk.y - 4 + j * 10, bk.x + 18, bk.y - 10 + j * 22);
+      ctx.lineTo(bk.x + 12, bk.y - 6 + j * 22); ctx.quadraticCurveTo(bk.x + 6, bk.y + j * 8, bk.x - 2, bk.y + 6); ctx.closePath(); outline('#efeadc', 1.6);
+    }
+    // a pink sticking plaster, crossed, on the bump
+    ctx.save(); ctx.translate(s.cx + 6, s.cy - s.ry - 2);
+    for (const r of [0.6, -0.6]) { ctx.save(); ctx.rotate(r); ctx.beginPath(); ctx.rect(-26, -7, 52, 14); outline('#f0b89a', 1.6); ctx.fillStyle = 'rgba(200,120,90,0.5)'; ctx.fillRect(-7, -4, 14, 8); ctx.restore(); }
+    ctx.restore();
   } else return false;
   return true;
 }

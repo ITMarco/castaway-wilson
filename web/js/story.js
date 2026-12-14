@@ -54,9 +54,10 @@ function loadState() {
 //   ?state=island_damage:50,crabs:hostile  start from saved state with these values set
 //   ?state=reset                        wipe the saved state for good, then play normally
 //   ?ep=x-marks-the-spot or ?ep=1       start with that episode, whatever its requirements
+//   ?menu=1                             the story picker (M key) is open at start
 // The Control Panel preview window never saves either.
 const STATE_PARAM = params.get('state');
-const TEST = !!(STATE_PARAM && STATE_PARAM !== 'reset') || params.has('ep');
+const TEST = !!(STATE_PARAM && STATE_PARAM !== 'reset') || params.has('ep') || MENU;
 const SAVES = !TEST && !PREVIEW;
 if (STATE_PARAM === 'reset') store.set(STATE_KEY, '');
 
@@ -116,9 +117,10 @@ function testValue(have, want) {
   }
   return have === want;
 }
+let forcedVariant = params.get('variant');   // the story picker's variant buttons set it too
 function conditionHolds(cond) {
   if (!cond) return true;
-  const forced = params.get('variant');
+  const forced = forcedVariant;
   if (forced && cond.variant) { if (cond.variant !== forced) return false; cond = Object.assign({}, cond); delete cond.chance; }
   for (const key in cond) {
     if (key === 'variant') continue;

@@ -131,7 +131,7 @@ The island, sea, sky and palm are Marco's painted day and night scenes. Wilson i
 | Art tool | `tools/ArtTool/`, `make-art.ps1` | Cuts the palm and a coconut out of each scene, fills the hole behind them, cuts Wilson's body parts out of the castaway picture and tints his clothes, builds the pixel palettes and writes `web/art/art.js` |
 | Skins | `web/js/skins.js` | Fresh look (full resolution, lighting) and pixel look (640x360 buffer, the scene reduced to 40 colours with ordered dithering, 1-pixel outlines) |
 | Episodes | `web/episodes/` | One file per mini story: scene setup plus a script of action blocks |
-| Windows host | `host/CastawayWilson/` | C# WinForms + WebView2 `.scr` that handles `/s`, `/p` and `/c` |
+| Windows host | `host/CastawayWilson/` | C# WinForms + WebView2 `.scr` that handles `/s`, `/p` and `/c`, plus `/menu` (story picker in a normal window, also what the `.exe` does without arguments) |
 
 Design doc: [Castaway screensaver: engine design](https://claude.ai/artifact/B2hG9HY1GWjjHUkWZbVmJG)
 
@@ -147,7 +147,7 @@ Open `web/index.html` directly (no build step, no web server needed).
 | N | Next episode (the scheduler picks it) |
 | I | Island state: what the island remembers, and which episodes may play now or why not |
 
-URL options: `?skin=pixel|fresh`, `?res=360|180`, `?time=auto|clock|day|night` (auto: the island's own clock starts at day or night at random, 35% night, and turns every 5 to 16 minutes, see `NIGHT_CHANCE`, `ISLAND_DAY` and `ISLAND_NIGHT` in `web/js/core.js`; clock: the real clock), `?zoom=0.66` (how close the island is, see `SCENE_SCALE`), `?hat=hair|headband|coconut|sunhat|captain|santa` (fix Wilson's headwear instead of picking one per episode), `?scr=1` (screensaver mode: no UI, any input exits), and for writing episodes `?speed=4` (fast-forward), `?ep=x-marks-the-spot` or `?ep=1` (start with that episode, whatever its requirements), `?state=fresh` (a brand-new island), `?state=crabs:hostile,island_damage:50` (start with these values set), `?state=reset` (wipe the saved island state for good) `?skip=12` (start 12 seconds in) and `?variant=ride` (take the `if` branches labelled with that `variant`, see below).
+URL options: `?skin=pixel|fresh`, `?res=360|180`, `?time=auto|clock|day|night` (auto: the island's own clock starts at day or night at random, 35% night, and turns every 5 to 16 minutes, see `NIGHT_CHANCE`, `ISLAND_DAY` and `ISLAND_NIGHT` in `web/js/core.js`; clock: the real clock), `?zoom=0.66` (how close the island is, see `SCENE_SCALE`), `?hat=hair|headband|coconut|sunhat|captain|santa` (fix Wilson's headwear instead of picking one per episode), `?scr=1` (screensaver mode: no UI, any input exits), `?menu=1` (open the story picker at start: `web/js/menu.js`, M key; picks play whatever their requirements at their own `time`, set `forest_met` in memory only, force a `variant`, and the menu returns when the story ends; test mode, nothing saved), and for writing episodes `?speed=4` (fast-forward), `?ep=x-marks-the-spot` or `?ep=1` (start with that episode, whatever its requirements), `?state=fresh` (a brand-new island), `?state=crabs:hostile,island_damage:50` (start with these values set), `?state=reset` (wipe the saved island state for good) `?skip=12` (start 12 seconds in) and `?variant=ride` (take the `if` branches labelled with that `variant`, see below).
 
 ## Change the scene art
 
@@ -170,7 +170,7 @@ Requirements: .NET 8 SDK, Windows 10 or 11 (the WebView2 Runtime ships with both
 ./build.ps1 -SelfContained  # larger, runs on any x64 Windows 10/11 PC
 ```
 
-Output goes to `dist/`. Right-click `CastawayWilson.scr` and choose **Install**, keeping the `web` folder next to it. Settings (skin, pixel resolution, time of day) are stored in `HKCU\Software\CastawayWilson`.
+Output goes to `dist/`. Double-click `CastawayWilson.exe` (or run `CastawayWilson.scr /menu`) for the story picker: a normal window with every story and a 1x/2x/4x/8x speed. Right-click `CastawayWilson.scr` and choose **Install**, keeping the `web` folder next to it. Settings (skin, pixel resolution, time of day) are stored in `HKCU\Software\CastawayWilson`.
 
 ## Updates and releases
 
@@ -222,12 +222,12 @@ castawayEpisode({
 | `say`, `think` | `who`, `kind` (`zzz`, `grawlix`, `speech`), `icon`, `text`, `for` | `who: "forest"` lets the volleyball speak; `\n` in `text` breaks a speech bubble into lines |
 
 | `dig` | `with` (`hands`: on hands and knees, or `shovel`: standing, the shovel turns up from nowhere), `for` | Creates and grows a hole in front of Wilson |
-| `pickup`, `put` | `what`, `on` | Props: `coconut` (the one from the painted palm), `shell`, `forest`, `stick`, `sprout`, `fish`, `boot`, `book`, `fire`, and for the stories `cutlery`, `bird`, `spit`, `button`, `lifeboat`, `hat`, `crate`, `sandwich`, `dinghy`, `sleigh`, `present`, `sack`, `ketchup` |
+| `pickup`, `put` | `what`, `on` | Props: `coconut` (the one from the painted palm), `shell`, `forest`, `stick`, `sprout`, `fish`, `boot`, `book`, `fire`, and for the stories `cutlery`, `bird`, `spit`, `button`, `lifeboat`, `hat`, `crate`, `sandwich`, `dinghy`, `sleigh`, `present`, `sack`, `ketchup`, `raft` |
 | `drop` | `what`, `from` (anchor, point or `sky`), `onto` (anchor or point), `time`, `bounce`, `exit` | Ballistic arc that always hits its target. `exit` for a kick or throw off screen |
 | `move` | `who` (`gull`, `crab`, `dolphin`, `hog`, `plane`, `shark`, or a prop), `path`, `time`, `grab`, `grabAt`, `exit`, `water`, `float` | Animals enter, act and leave along a smooth path. A swimmer with `water` (the sea's surface y) shows only above it and splashes as it breaks through. A prop rolls along the path; `"float": true` leaves it bobbing in the sea |
 | `attach`, `detach` | `who`, `to` | Crab on Wilson's nose, or with `"to": "wilson.seat"` on the seat of his shorts. `detach` drops it (it also knocks a crab off mid-leap, such as one bouncing off his nose guard) |
 | `shake` | `who: "palm"`, `strength`, `for` | |
-| `fx` | `kind` (`bonk`, `dust`, `feathers`, `rain`, `splash`, `pop`, `sparkle`, `stardust`), `at` | |
+| `fx` | `kind` (`bonk`, `dust`, `feathers`, `rain`, `splash`, `pop`, `sparkle`, `stardust`, `unravel`), `at` | `unravel`: bandage strips bursting off in every direction |
 | `show`, `hide`, `wait` | | |
 | `together`, `then` | list of blocks | Run in parallel / in sequence |
 | `cloud` | `size`, `storm` (0..1), `rain` (0..1), `at` (a point, or `home`), `pop`, `for` | Works on the thought cloud of a `think` block with `"keep": true`: grow it, darken it, make it rain, send it off, pop it |
@@ -236,8 +236,10 @@ castawayEpisode({
 | `flood` | `to` (island damage 0..100), `for` | The sea takes the island from the left, with splashes along the shore; pair it with a `set` of `island_damage` |
 | `grow` | `what`, `to` (0..1), `for` | A prop growing in place, such as the `sprout` or the `fire` |
 | `rise` | | Gets Wilson on his feet if the activity before left him sitting or asleep; does nothing otherwise |
+| `nap` | `at` (x, default the palm's shade), `for`, `face`, `wake` | A whole nap in one block: walks there, sits down, sleeps with a Zzz for `for`, wakes and sits a moment. `"wake": false` leaves him asleep for the next block; already asleep, he just sleeps on. Run it in a `together` to have things happen while he sleeps |
+| `fish` | `at` (x, default near the shore), `for`, `catch` (`fish`, `boot`, `nothing`, `random`, `none`) | A whole fishing trip: walks to the water, casts, watches the float for `for`, then a bite, reels in and lands `catch` (`random`, the default, is a fish about half the time; a fish adds 1 to the `fish` state). `"catch": "none"` stops after the cast and leaves the line out for the story's own `rod` blocks |
 | `rod` | `cast` (a point in the sea, or `null` to reel in), or `bite` (0..1) with `for` | The fishing rod in his hand, its line and float |
-| `ship` | `x`, `near`, `speed` | Puts the ship on the horizon somewhere (`"L+12"`: just in from the left); `"near": true` sends it past much closer, big enough to wave at; `speed` (units a second) slows or holds it, and `tweak` with `"what": "ship"` changes it later |
+| `ship` | `x`, `near`, `speed` | Puts the ship on the horizon somewhere (`"L+12"`: just in from the left); `"near": true` sends it past much closer, big enough to wave at; `speed` (units a second) slows or holds it, and `tweak` with `"what": "ship"` changes it later. `say` with `"who": "ship"` gives it a speech bubble over the funnel (a horn blast: `"TOOT!"`) |
 | `flare` | `text`, `time`, `height` | Wilson's flare gun (anims `aim`, `fire`) sends a red flare up; it bursts after `time` seconds and, with `text`, writes those words across the sky |
 | `fireworks` | `from` (`ship` or a point), `count`, `for` | Rockets go up and burst in coloured sparks |
 | `clock` | `time` (`day` or `night`) | Time flies: the scene turns to night or day mid-story, best behind a `fade`; the next story goes back to the real clock |
@@ -259,7 +261,9 @@ His face: `{ "do": "expression", "is": "happy" }` (or `sad`, `angry`, `surprised
 
 Mermaids and the sea god (`web/js/mermaids.js`): `mermaids` (an animal: `tweak` `view` 0..1 opens the binocular view of them up close, `peek` 0..1 raises the sea god in that view, `dive` sends them under) sit on a rock out at the horizon; `poseidon` (`rise` 0..1 out of the sea, `wag` his finger, `reach` 0..1 for the binoculars at Wilson's eyes, which he takes) can be put anywhere in the sea with `move`. The `peerEmpty` anim is `binoculars` with nothing in his hands.
 
-A quick change behind the palm: `{ "do": "change", "into": "firefighter", "side": -1, "for": 3.2 }`. Wilson ducks behind the trunk, arms, legs, a shirt and a sock fly out on either side (some clothes are flung up and land on the sand), and he steps out on `side` (-1 left, 1 right) wearing `into`; `"into": null` puts him back in his own clothes. An outfit is a name from `OUTFITS` in `web/js/outfits.js` (`firefighter`, `doctor`, `chef`, `lifeguard`, `police`, `sailor`) or an object of its own: `coat` (shirt colour, shading kept), `stripes` (reflective bands), `hat` (any headwear kind, plus `firehelmet`, `headmirror`, `chefhat`, `cap` with `hatColor`), `tie: false`, and `extra` (`stethoscope`, `badge`, `apron`). Use it now and then where a scene calls for it. `testwilson.ps1 -Outfit doctor` dresses him in that outfit wherever an episode changes.
+A quick change behind the palm: `{ "do": "change", "into": "firefighter", "side": -1, "for": 3.2 }`. Wilson ducks behind the trunk, arms, legs, a shirt and a sock fly out on either side (some clothes are flung up and land on the sand), and he steps out on `side` (-1 left, 1 right) wearing `into`; `"into": null` puts him back in his own clothes. An outfit is a name from `OUTFITS` in `web/js/outfits.js` (`firefighter`, `doctor`, `chef`, `lifeguard`, `police`, `sailor`) or an object of its own: `coat` (shirt colour, shading kept), `stripes` (reflective bands), `hat` (any headwear kind, plus `firehelmet`, `headmirror`, `chefhat`, `cap` with `hatColor`, `bandage`), `tie: false`, and `extra` (`stethoscope`, `badge`, `apron`). Use it now and then where a scene calls for it. `testwilson.ps1 -Outfit doctor` dresses him in that outfit wherever an episode changes.
+
+The raft (`raft`, `web/js/raft.js`): a log raft with his old office shirt for a sail and his tie as a pennant. `show` it on the beach (`"at": [105, 133]`), then `tweak` it, all 0..1: `burn` (the sail catches first, flames spread along the deck past 0.3; up to 1.4 for a flare-up), `sail` (how much sail is left, burning away from the bottom), `char` (the wood goes black), `fall` (the mast topples to the right and comes to rest on Wilson's head when he is within reach) and `ash` (it slumps into a smouldering heap). It glows at night while it burns, smokes, and is put away with the scene. Used by `raft-fire`.
 
 The palm can be cut down: the `chop` anim swings the axe level, two-handed, from behind his shoulder into the trunk (each stroke shakes the palm, throws chips and deepens the notch, `W.palm.notch`), `tweak` `palm` `fall` (0..1) topples it into the sea, `gone` takes it away leaving the stump, and `grow` (0..1) grows it back from a sapling. The fire takes `big` for a bonfire, and the `signal` anim waves a blanket over it to send up puffs of smoke. The forester (`ranger`, poses `stand`, `walk`, `wave`, `scold`, `plant`, `water`, `tip`; `carry` a `sapling` or `can`) arrives in his boat (`rangerboat`, `dir` 1 or -1) and rides it while `boat` is set.
 
@@ -267,11 +271,13 @@ Any `for` can be a range, `"for": [3, 6]`, and any x a stretch, `"to": { "random
 
 The nose guard: `{ "do": "tweak", "what": "wilson", "noseGuard": 1, "for": 0.6 }` ties half a coconut shell over his nose (back to 0 takes it off; every episode starts without it). The `taunt` anim has him bent over, wiggling his behind at whoever is behind him.
 
-`think` icons: `coconut`, `x`, `rain`, `heart`, `brokenheart`, `drumstick`, `boat`, `naughty` (Santa's naughty list), or any short text (a word longer than three letters shrinks to fit the cloud).
+`think` icons: `coconut`, `x`, `rain`, `heart`, `brokenheart`, `drumstick`, `boat`, `naughty` (Santa's naughty list), `medic` (a red first-aid cross), or any short text (a word longer than three letters shrinks to fit the cloud).
 
 Christmas (`web/js/santa.js`): the `sleigh` is a prop, so `move` flies it along a path; it turns to face the way it goes, tilts as it climbs and dives, and leaves a trail of golden `stardust` in the sky. Four reindeer pull it, Santa sits up front (`say` with `"who": "santa"` gives him a speech bubble), `cargo` shows the sack of toys in the back, and `board` puts Wilson on the back seat. The `present` comes down on its own `chute` (0..1); `open` throws its lid off and `hat` (0..1) raises a Santa hat out of it. The `sack` has a `chute` too, `wiggle` (0..1) for something inside that wants out, `worn` to have Wilson stand in it up to his waist (it follows him; the `sackHop` anim hops along in it) and `empty` for the crumpled heap he leaves. `"hat": "santa"` is his Santa hat; once `santa_hat` is set in the state he wears it in about half the December episodes.
 
 Forest's debut (`web/episodes/washed-up.js`): the `forest` prop has `face` and `hair` (0..1, both 1 normally): `tweak` them from 0 to paint his face on from the top down and grow his tuft of grass. The `ketchup` sachet is a prop (`pickup` takes it from nowhere into his hand; `tweak` `squeeze` 0..1 flattens it as it empties). Anims `patPockets` (patting his shirt for something useful) and `paint` (bent over, dabbing).
+
+The injured gull (`web/episodes/doctor-on-call.js`): `tweak` the `gull` with `sit` (1: on the ground, wings folded, its feet on the point you `move` it to), `float` (sitting on the sea instead, bobbing, no legs), `hurt` (0..1: the near wing hangs down to the sand), `daze` (0..1: spinning eyes and a ring of stars), `bandage` (0..1 straps the wing to its side, 1..2 keeps wrapping until it is a mummy with a bill), `hop` (true: bounces as it moves) and `tilt` (radians, tips it over about its feet). `sit: 0` puts it back in the air. Every episode starts with a plain flying gull. The `bandage` headwear (`{ "do": "hat", "kind": "bandage" }`, or an outfit with `"hat": "bandage"`) is a head bandage with a sticking plaster; `"into": { "hat": "bandage" }` on a `change` puts him back in his own clothes with it on.
 
 When the island is damaged (`island_damage` > 0), x positions in scripts between the old left edge and the palm are squeezed onto the sand that is left, so every episode still fits on a smaller island.
 

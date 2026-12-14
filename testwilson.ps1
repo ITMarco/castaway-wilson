@@ -19,8 +19,8 @@ param(
     # The episode to start with. Leave it out to let the scheduler pick.
     [ValidateSet(
         'special-delivery', 'the-great-feast', 'the-drought', 'the-sun-returns', 'shovel-the-sea', 'bail-out', 'sand-by-moonlight', 'x-marks-the-spot',
-        'coconut-economy', 'washed-up', 'forest-kick', 'forest-dolphin',
-        'stroll', 'ship-ahoy', 'nap', 'forest-chat', 'fishing', 'cookout', 'reading', 'beach-dig', 'smoke-break', 'happy-new-year', 'wifi-connection', 'timber', 'dressed-for-the-job', 'mermaid-sighting', 'green-thumb', 'crab-rematch', 'crab-best-of-three', 'santa-claus',
+        'coconut-economy', 'washed-up', 'forest-kick', 'forest-dolphin', 'missed-the-boat',
+        'stroll', 'ship-ahoy', 'nap', 'forest-chat', 'fishing', 'cookout', 'reading', 'beach-dig', 'smoke-break', 'happy-new-year', 'wifi-connection', 'timber', 'dressed-for-the-job', 'doctor-on-call', 'raft-fire', 'mermaid-sighting', 'green-thumb', 'crab-rematch', 'crab-best-of-three', 'santa-claus',
         'coconut-snack', 'exercise', 'stargazing')]
     [string]$Episode,
 

@@ -5,6 +5,7 @@ internal static class Program
     [STAThread]
     private static void Main(string[] args)
     {
+        CrashLog.Install();
         ApplicationConfiguration.Initialize();
         var command = ScreensaverArgs.Parse(args);
         var settings = Settings.Load();
@@ -20,6 +21,11 @@ internal static class Program
                 {
                     Application.Run(new ScreensaverForm(settings, command.ParentHandle));
                 }
+                break;
+
+            case ScreensaverMode.StoryPicker:
+                Updater.CleanupOldFiles();
+                Application.Run(ScreensaverForm.CreateStoryPicker(settings));
                 break;
 
             default:
@@ -62,6 +68,10 @@ internal static class Program
             catch (UpdateException)
             {
                 // Folder not writable: the settings dialog explains it when the user checks for updates.
+            }
+            catch (Exception ex)
+            {
+                CrashLog.Write("Applying staged update", ex);
             }
         }
     }

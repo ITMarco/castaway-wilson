@@ -277,6 +277,7 @@ function drawForest(ctx, C) {
 // A herring gull: white body shaded grey underneath, grey wings with black tips, yellow beak with a
 // red spot, a bright eye. a.k scales it (far-off gulls are smaller).
 function drawGull(ctx, C, a) {
+  if ((a.sit || 0) >= 0.5) return drawGullSitting(ctx, C, a);
   // A herring gull side on: a soft white body shaded underneath, a grey mantle, long wings that
   // bend at the wrist with black tips and white spots, a fanned tail, a yellow bill with a red spot.
   const s = a.dir || 1, w = Math.sin(a.phase) * 1.2, night = W.time === 'night';
@@ -320,6 +321,89 @@ function drawGull(ctx, C, a) {
     ell(ctx, 3.6, -0.7, 1.3, 0.5, 'rgba(120,130,150,0.18)', 0.2);
     ell(ctx, 4.3, -2.75, 0.8, 0.3, 'rgba(255,255,255,0.6)', -0.3);
   }, a.k || PROP_SCALE));
+}
+
+/* ------------------------------------------- the gull on the ground (or the sea) */
+// Doctor on Call: the gull sits (sit >= 0.5) with its wings folded and its feet on a.y (or, with
+// "float", bobbing on the sea at a.y). hurt (0..1) lets the near wing hang down to the sand, daze
+// (0..1) spins its eyes and circles stars round its head, bandage 0..1 straps the wing to its side
+// and 1..2 goes on wrapping until only the bill, the eyes and the feet are left. hop bounces it
+// along, tilt (radians) tips it over about its feet.
+function drawGullSitting(ctx, C, a) {
+  const s = a.dir || 1, night = W.time === 'night', t = W.t;
+  const white = C.gull, grey = C.gullDark, tipCol = night ? '#16182a' : '#23232a', legCol = night ? '#a07a6a' : '#e8a070';
+  const hurt = clamp(a.hurt || 0, 0, 1), daze = clamp(a.daze || 0, 0, 1), band = clamp(a.bandage || 0, 0, 2), wrap = clamp(band - 1, 0, 1);
+  const hop = a.hop ? Math.abs(Math.sin(a.phase * 0.55)) * 2.4 : 0, bob = a.float ? Math.sin(t * 2.4) * 0.5 : 0;
+  const bandCol = nc('#f6f3ea'), bandShade = nc('#d8d2c2');
+  const body = c => { c.moveTo(5.2, -1.2); c.quadraticCurveTo(2.4, -2.6, -1.8, -1.6); c.lineTo(-5.6, -1.1); c.lineTo(-7.6, -1.4); c.lineTo(-7.4, 0.2); c.lineTo(-5.6, 0.5); c.quadraticCurveTo(-1, 2.5, 3.6, 0.9); c.quadraticCurveTo(5.4, 0.2, 5.2, -1.2); c.closePath(); };
+  const folded = c => { c.moveTo(3, -1.5); c.quadraticCurveTo(-1, -2.6, -4.6, -1.6); c.lineTo(-9.2, -0.9); c.lineTo(-8.4, -0.2); c.quadraticCurveTo(-3, 0.9, 2.6, 0.2); c.closePath(); };
+  // the hurt wing: out from the shoulder and down, bent at the wrist, tip on the sand
+  const droop = c => {
+    const tw = Math.sin(t * 9) * 0.25 * hurt;
+    const k = 0.4 + 0.6 * hurt;
+    c.moveTo(2.2, -1.6); c.quadraticCurveTo(-0.6, -2.2, -2.6, -0.2 + tw); c.lineTo(-6.6 * k, 2.6 * hurt + tw);
+    // ragged primaries on the sand, back up the trailing edge to the body
+    c.lineTo(-5.6 * k, 3.4 * hurt + 0.4); c.lineTo(-5.1 * k, 2.9 * hurt + 0.4); c.lineTo(-4.3 * k, 3.6 * hurt + 0.4); c.lineTo(-3.9 * k, 3 * hurt + 0.4);
+    c.lineTo(-3 * k, 3.5 * hurt + 0.3); c.quadraticCurveTo(-0.6, 2.6, 1.4, 0.6); c.closePath();
+  };
+  inked(ctx, () => scaled(ctx, a.x, a.y, () => {
+    ctx.translate(0, bob - hop); ctx.rotate(-(a.tilt || 0) * s); ctx.scale(s, 1);
+    if (!a.float) {
+      // legs and webbed feet
+      for (const lx of [0.4, 2]) { line(ctx, lx, 0.4 - 3.4, lx - 0.2, -0.2, 0.42, legCol); shape(ctx, legCol, c => { c.moveTo(lx - 0.9, 0); c.lineTo(lx + 1.1, 0); c.lineTo(lx - 0.2, -0.6); c.closePath(); }); }
+    }
+    ctx.translate(0, a.float ? -1.2 : -3.4);
+    // the body, a little tail-down, the far wing folded out of sight
+    shape(ctx, lin(ctx, 0, -2.4, 0, 2, [[0, lit(white, 0.12)], [0.55, white], [1, mixHex(white, grey, 0.55)]]), body);
+    shape(ctx, rad(ctx, 4.2, -2.4, 0.2, 4.7, -1.75, 2, [[0, lit(white, 0.15)], [0.7, white], [1, mixHex(white, grey, 0.4)]]), c => c.ellipse(4.7, -1.75, 1.75, 1.5, -0.15, 0, TAU));
+    if (hurt > 0.05 && band < 0.3) {
+      shape(ctx, lin(ctx, 0, -2, 0, 4, [[0, lit(grey, 0.2)], [1, dim(grey, 0.15)]]), droop);
+      if (!INK) within(ctx, droop, () => ell(ctx, -6.2 * (0.4 + 0.6 * hurt), 3.2 * hurt, 2.2, 1.6, tipCol));
+    } else {
+      shape(ctx, lin(ctx, 0, -2.6, 0, 0.8, [[0, lit(grey, 0.25)], [0.6, grey], [1, dim(grey, 0.15)]]), folded);
+      if (!INK) within(ctx, folded, () => { ctx.fillStyle = tipCol; ctx.beginPath(); ctx.ellipse(-8.2, -0.8, 2.6, 1.6, 0, 0, TAU); ctx.fill(); });
+    }
+    // the sling: bands round the body that hold the wing in
+    if (band > 0 && wrap <= 0) {
+      const n = Math.min(3, Math.ceil(band * 3 - 0.01));
+      for (let i = 0; i < n; i++) {
+        const bx = 1.2 - i * 2.4, k = clamp(band * 3 - i, 0, 1);
+        shape(ctx, bandCol, c => { c.moveTo(bx + 0.9, -2.3); c.lineTo(bx + 1.9 * k, -2.3 + 4.2 * k); c.lineTo(bx + 0.7 * k, -2.1 + 4.2 * k); c.lineTo(bx - 0.3, -2.1); c.closePath(); });
+      }
+      if (band >= 1 && !INK) ell(ctx, -1, -2.4, 0.5, 0.35, nc('#d84a3a'));   // a safety pin, more or less
+    }
+    // ...and on, and on: a mummy, bill and eyes peeping out
+    if (wrap > 0) {
+      const rx = 4.4 + 1.6 * wrap, ry = 2.5 + 0.9 * wrap, cx = -0.6 + 1.4 * wrap, cy = -0.6 - 0.6 * wrap;
+      const egg = c => { c.ellipse(cx, cy, rx, ry, -0.08, 0, TAU); };
+      shape(ctx, lin(ctx, 0, cy - ry, 0, cy + ry, [[0, lit(bandCol, 0.1)], [0.7, bandCol], [1, bandShade]]), egg);
+      if (wrap > 0.45) shape(ctx, bandCol, c => c.ellipse(4.7, -1.85, 2.1, 1.85, -0.15, 0, TAU));
+      if (!INK) within(ctx, egg, () => {
+        for (let i = 0; i < 7; i++) curve(ctx, 0.22, bandShade, c => { const x = cx - rx + i * rx * 0.32; c.moveTo(x - 1.2, cy - ry); c.quadraticCurveTo(x + 0.4, cy, x + 1.6, cy + ry); });
+      });
+      if (!INK && wrap > 0.45) for (const y of [-2.6, -1.2]) curve(ctx, 0.2, bandShade, c => { c.moveTo(3.2, y); c.quadraticCurveTo(4.6, y + 0.5, 6.2, y - 0.2); });
+      // a loose end, flapping
+      curve(ctx, 0.55, bandCol, c => { c.moveTo(cx - rx + 0.6, cy + 0.4); c.quadraticCurveTo(cx - rx - 1.2, cy + 0.9 + Math.sin(t * 8) * 0.6, cx - rx - 2.4, cy + 0.2 + Math.sin(t * 8 + 1) * 0.9); });
+    }
+    // the bill, the eye
+    shape(ctx, lin(ctx, 6, -2, 8.3, -1, [[0, night ? '#c09440' : '#f6cf3a'], [1, night ? '#9a7430' : '#e0a820']]), c => { c.moveTo(6.1, -2.05); c.quadraticCurveTo(7.6, -2, 8.3, -1.5); c.quadraticCurveTo(8.4, -1.1, 8, -1.05); c.lineTo(6.1, -1.2); c.closePath(); });
+    if (INK) return;
+    ell(ctx, 7.25, -1.2, 0.22, 0.18, '#d8402a');
+    if (daze > 0.5) {
+      // eyes spinning
+      curve(ctx, 0.16, C.ink, c => { for (let i = 0; i <= 14; i++) { const ang = i * 0.9 + t * 9, r = 0.08 + i * 0.03; const x = 5.2 + Math.cos(ang) * r, y = -2.05 + Math.sin(ang) * r; if (i) c.lineTo(x, y); else c.moveTo(x, y); } });
+    } else {
+      const wide = wrap > 0.45 ? 1.25 : 1;
+      ell(ctx, 5.2, -2.05, 0.42 * wide, 0.4 * wide, night ? '#c0a050' : '#f6e27a'); ell(ctx, 5.25, -2.05, 0.26 * wide, 0.26 * wide, C.ink); ell(ctx, 5.15, -2.15, 0.09, 0.09, '#ffffff');
+    }
+    if (daze > 0.05) {
+      // a ring of little stars round its head
+      ctx.globalAlpha = daze;
+      for (let i = 0; i < 3; i++) { const ang = t * 4 + i * TAU / 3; star(ctx, 4.6 + Math.cos(ang) * 3.2, -4.6 + Math.sin(ang) * 0.9, 0.75, C.star); }
+      ctx.globalAlpha = 1;
+    }
+  }, a.k || PROP_SCALE));
+  if (a.float && !INK) { ctx.globalAlpha = 0.7; ell(ctx, a.x, a.y + bob + 0.6, 8 * PROP_SCALE * 0.7, 0.9, C.foam); ctx.globalAlpha = 1; }
 }
 
 /* ------------------------------------------------------------- the dolphin */
