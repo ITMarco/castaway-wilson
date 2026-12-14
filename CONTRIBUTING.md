@@ -131,7 +131,7 @@ The island, sea, sky and palm are Marco's painted day and night scenes. Wilson i
 | Art tool | `tools/ArtTool/`, `make-art.ps1` | Cuts the palm and a coconut out of each scene, fills the hole behind them, cuts Wilson's body parts out of the castaway picture and tints his clothes, builds the pixel palettes and writes `web/art/art.js` |
 | Skins | `web/js/skins.js` | Fresh look (full resolution, lighting) and pixel look (640x360 buffer, the scene reduced to 40 colours with ordered dithering, 1-pixel outlines) |
 | Episodes | `web/episodes/` | One file per mini story: scene setup plus a script of action blocks |
-| Windows host | `host/CastawayWilson/` | C# WinForms + WebView2 `.scr` that handles `/s`, `/p` and `/c`, plus `/menu` (story picker in a normal window, also what the `.exe` does without arguments) |
+| Windows host | `host/CastawayWilson/` | C# WinForms + WebView2 `.scr` that handles `/s`, `/p` and `/c`, plus `/menu` (story picker in a normal window, also what the `.exe` does without arguments). With `/s`, Wilson plays on the primary monitor only; every other monitor gets a plain black window (`BlankScreenForm.cs`) |
 
 Design doc: [Castaway screensaver: engine design](https://claude.ai/artifact/B2hG9HY1GWjjHUkWZbVmJG)
 

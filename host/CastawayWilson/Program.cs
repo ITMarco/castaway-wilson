@@ -36,7 +36,8 @@ internal static class Program
     }
 
     /// <summary>
-    /// One borderless window per monitor; any of them asking to exit closes all.
+    /// Wilson plays on the primary monitor only; every other monitor gets a plain black window.
+    /// Any of them asking to exit closes all.
     /// Meanwhile a newer release is downloaded in the background (at most once a day), and it is
     /// installed once the windows have closed, so the next run is the new version.
     /// </summary>
@@ -45,12 +46,24 @@ internal static class Program
         Updater.CleanupOldFiles();
         _ = Task.Run(() => Updater.CheckAndDownloadInBackgroundAsync(settings));
 
-        var forms = Screen.AllScreens.Select(screen => new ScreensaverForm(settings, screen)).ToList();
-        foreach (var form in forms)
+        var primary = Screen.PrimaryScreen ?? Screen.AllScreens[0];
+        var wilson = new ScreensaverForm(settings, primary);
+        wilson.ExitRequested += (_, _) => Application.Exit();
+
+        var forms = new List<Form> { wilson };
+        foreach (var screen in Screen.AllScreens.Where(s => !s.Equals(primary)))
         {
-            form.ExitRequested += (_, _) => Application.Exit();
+            var blank = new BlankScreenForm(screen);
+            blank.ExitRequested += (_, _) => Application.Exit();
+            forms.Add(blank);
+        }
+
+        // Black screens first, so Wilson's window ends up in front and keeps the keyboard focus.
+        foreach (var form in forms.Skip(1))
+        {
             form.Show();
         }
+        wilson.Show();
 
         Application.Run();
 
