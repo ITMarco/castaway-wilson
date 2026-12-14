@@ -23,6 +23,11 @@ internal static class Program
                 }
                 break;
 
+            case ScreensaverMode.StoryPicker:
+                Updater.CleanupOldFiles();
+                Application.Run(ScreensaverForm.CreateStoryPicker(settings));
+                break;
+
             default:
                 Updater.CleanupOldFiles();
                 Application.Run(new SettingsForm(settings));

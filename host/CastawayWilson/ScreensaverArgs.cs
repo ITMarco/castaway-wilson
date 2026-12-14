@@ -4,12 +4,15 @@ internal enum ScreensaverMode
 {
     Settings,
     Run,
-    Preview
+    Preview,
+    StoryPicker
 }
 
 /// <summary>
 /// Parses the screensaver command line. Microsoft documents <c>/s</c>, <c>/c</c> and <c>/p &lt;HWND&gt;</c>;
 /// Windows is also seen passing the colon form (<c>/c:1234</c>, <c>/p:1234</c>), so both are accepted.
+/// Our own addition: <c>/menu</c> opens the story picker in a normal window; so does starting the .exe
+/// (not the .scr) without arguments, which Windows itself never does.
 /// </summary>
 internal readonly record struct ScreensaverArgs(ScreensaverMode Mode, IntPtr ParentHandle)
 {
@@ -17,7 +20,8 @@ internal readonly record struct ScreensaverArgs(ScreensaverMode Mode, IntPtr Par
     {
         if (args.Length == 0)
         {
-            return new(ScreensaverMode.Settings, IntPtr.Zero);
+            var launchedAsExe = string.Equals(Path.GetExtension(Environment.ProcessPath), ".exe", StringComparison.OrdinalIgnoreCase);
+            return new(launchedAsExe ? ScreensaverMode.StoryPicker : ScreensaverMode.Settings, IntPtr.Zero);
         }
 
         var first = args[0].Trim().ToLowerInvariant().Replace('-', '/');
@@ -40,6 +44,7 @@ internal readonly record struct ScreensaverArgs(ScreensaverMode Mode, IntPtr Par
         {
             "/s" => new(ScreensaverMode.Run, IntPtr.Zero),
             "/p" => new(ScreensaverMode.Preview, handle),
+            "/menu" => new(ScreensaverMode.StoryPicker, IntPtr.Zero),
             _ => new(ScreensaverMode.Settings, handle)
         };
     }

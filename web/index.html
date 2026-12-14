@@ -18,14 +18,31 @@
   #hint { left: 16px; bottom: 16px; color: rgba(255,255,255,.85); text-shadow: 0 1px 3px rgba(0,0,0,.6); }
   button { font: inherit; color: #fff; background: rgba(0,0,0,.45); border: 1px solid rgba(255,255,255,.4); border-radius: 8px; padding: 8px 12px; cursor: pointer; }
   button:hover { background: rgba(0,0,0,.7); }
+  #menu { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.45);
+          font: 14px/1.35 system-ui, -apple-system, "Segoe UI", sans-serif; color: #fff; z-index: 10; }
+  #menu.off { display: none; }
+  #menu .box { width: min(760px, 94vw); max-height: 88vh; overflow: auto; background: rgba(12,28,44,.92); border: 1px solid rgba(255,255,255,.25); border-radius: 12px; padding: 16px 20px; box-shadow: 0 8px 30px rgba(0,0,0,.5); }
+  #menu h2 { margin: 0 0 4px; font-size: 20px; }
+  #menu h3 { margin: 14px 0 6px; font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: rgba(255,255,255,.6); }
+  #menu .row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  #menu .eps { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 6px; }
+  #menu .ep { display: flex; flex-direction: column; gap: 4px; }
+  #menu .ep > button { display: flex; flex-direction: column; align-items: flex-start; text-align: left; padding: 7px 10px; flex: 1; }
+  #menu .ep small, #menu .muted { color: rgba(255,255,255,.6); font-size: 11px; }
+  #menu .ep .vars { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; }
+  #menu .ep .vars::before { content: "force:"; font-size: 11px; color: rgba(255,255,255,.6); }
+  #menu .chip { padding: 2px 7px; font-size: 11px; border-radius: 6px; }
+  #menu button.on { background: #e0a030; color: #000; border-color: #e0a030; }
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
 <div id="card" class="ui"><b id="epTitle"></b><span id="epSub">Castaway Wilson</span></div>
 <div id="info" class="off"></div>
-<div id="hint" class="ui">T pixel/fresh · D day/night · R pixel resolution · N next episode · I island state</div>
+<div id="menu" class="off"><div class="box"></div></div>
+<div id="hint" class="ui">M stories · 1-4 speed · T pixel/fresh · D day/night · R pixel resolution · N next episode · I island state</div>
 <div id="controls" class="ui">
+  <button id="btnMenu" type="button">Stories</button>
   <button id="btnNext" type="button">Next episode</button>
   <button id="btnTime" type="button">Time: Auto</button>
   <button id="btnRes" type="button">Res: 640x360</button>
@@ -82,5 +99,6 @@
 <script src="js/world.js"></script>
 <script src="js/poses.js"></script>
 <script src="js/main.js"></script>
+<script src="js/menu.js"></script>
 </body>
 </html>

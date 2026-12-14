@@ -40,7 +40,8 @@ const pick = (name, options, fallback) => {
 // Pixel skin buffer height in rows. 360 = 640x360 (default), 180 = 320x180 (extra chunky).
 const PIXEL_ROWS_OPTIONS = [180, 360];
 let PIXEL_ROWS = PIXEL_ROWS_OPTIONS.includes(Number(params.get('res'))) ? Number(params.get('res')) : 360;
-const SPEED = clamp(Number(params.get('speed')) || 1, 0.25, 8); // dev aid: ?speed=4
+let SPEED = clamp(Number(params.get('speed')) || 1, 0.25, 8); // ?speed=4, or the story picker's speed buttons
+const MENU = params.has('menu') && !params.has('scr');   // ?menu=1: open the story picker at start (the .exe does this)
 // Time of day: auto runs the island's own fast clock (see ISLAND_DAY), clock follows the real clock
 // (night from 19:00 to 7:00), or force day or night.
 const TIME_OPTIONS = ['auto', 'clock', 'day', 'night'];

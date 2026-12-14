@@ -131,7 +131,7 @@ The island, sea, sky and palm are Marco's painted day and night scenes. Wilson i
 | Art tool | `tools/ArtTool/`, `make-art.ps1` | Cuts the palm and a coconut out of each scene, fills the hole behind them, cuts Wilson's body parts out of the castaway picture and tints his clothes, builds the pixel palettes and writes `web/art/art.js` |
 | Skins | `web/js/skins.js` | Fresh look (full resolution, lighting) and pixel look (640x360 buffer, the scene reduced to 40 colours with ordered dithering, 1-pixel outlines) |
 | Episodes | `web/episodes/` | One file per mini story: scene setup plus a script of action blocks |
-| Windows host | `host/CastawayWilson/` | C# WinForms + WebView2 `.scr` that handles `/s`, `/p` and `/c` |
+| Windows host | `host/CastawayWilson/` | C# WinForms + WebView2 `.scr` that handles `/s`, `/p` and `/c`, plus `/menu` (story picker in a normal window, also what the `.exe` does without arguments) |
 
 Design doc: [Castaway screensaver: engine design](https://claude.ai/artifact/B2hG9HY1GWjjHUkWZbVmJG)
 
@@ -147,7 +147,7 @@ Open `web/index.html` directly (no build step, no web server needed).
 | N | Next episode (the scheduler picks it) |
 | I | Island state: what the island remembers, and which episodes may play now or why not |
 
-URL options: `?skin=pixel|fresh`, `?res=360|180`, `?time=auto|clock|day|night` (auto: the island's own clock starts at day or night at random, 35% night, and turns every 5 to 16 minutes, see `NIGHT_CHANCE`, `ISLAND_DAY` and `ISLAND_NIGHT` in `web/js/core.js`; clock: the real clock), `?zoom=0.66` (how close the island is, see `SCENE_SCALE`), `?hat=hair|headband|coconut|sunhat|captain|santa` (fix Wilson's headwear instead of picking one per episode), `?scr=1` (screensaver mode: no UI, any input exits), and for writing episodes `?speed=4` (fast-forward), `?ep=x-marks-the-spot` or `?ep=1` (start with that episode, whatever its requirements), `?state=fresh` (a brand-new island), `?state=crabs:hostile,island_damage:50` (start with these values set), `?state=reset` (wipe the saved island state for good) `?skip=12` (start 12 seconds in) and `?variant=ride` (take the `if` branches labelled with that `variant`, see below).
+URL options: `?skin=pixel|fresh`, `?res=360|180`, `?time=auto|clock|day|night` (auto: the island's own clock starts at day or night at random, 35% night, and turns every 5 to 16 minutes, see `NIGHT_CHANCE`, `ISLAND_DAY` and `ISLAND_NIGHT` in `web/js/core.js`; clock: the real clock), `?zoom=0.66` (how close the island is, see `SCENE_SCALE`), `?hat=hair|headband|coconut|sunhat|captain|santa` (fix Wilson's headwear instead of picking one per episode), `?scr=1` (screensaver mode: no UI, any input exits), `?menu=1` (open the story picker at start: `web/js/menu.js`, M key; picks play whatever their requirements at their own `time`, set `forest_met` in memory only, force a `variant`, and the menu returns when the story ends; test mode, nothing saved), and for writing episodes `?speed=4` (fast-forward), `?ep=x-marks-the-spot` or `?ep=1` (start with that episode, whatever its requirements), `?state=fresh` (a brand-new island), `?state=crabs:hostile,island_damage:50` (start with these values set), `?state=reset` (wipe the saved island state for good) `?skip=12` (start 12 seconds in) and `?variant=ride` (take the `if` branches labelled with that `variant`, see below).
 
 ## Change the scene art
 
@@ -170,7 +170,7 @@ Requirements: .NET 8 SDK, Windows 10 or 11 (the WebView2 Runtime ships with both
 ./build.ps1 -SelfContained  # larger, runs on any x64 Windows 10/11 PC
 ```
 
-Output goes to `dist/`. Right-click `CastawayWilson.scr` and choose **Install**, keeping the `web` folder next to it. Settings (skin, pixel resolution, time of day) are stored in `HKCU\Software\CastawayWilson`.
+Output goes to `dist/`. Double-click `CastawayWilson.exe` (or run `CastawayWilson.scr /menu`) for the story picker: a normal window with every story and a 1x/2x/4x/8x speed. Right-click `CastawayWilson.scr` and choose **Install**, keeping the `web` folder next to it. Settings (skin, pixel resolution, time of day) are stored in `HKCU\Software\CastawayWilson`.
 
 ## Updates and releases
 

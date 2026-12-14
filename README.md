@@ -115,7 +115,11 @@ In *Screen Saver Settings* (Start, type `screen saver`, choose **Change screen s
 - **Time of day**: island time (the default: it starts at day or night at random, and day and night take turns every 15 to 25 minutes, about two thirds of it day), follow the clock (night from 19:00 to 7:00), always day, or always night.
 - **Updates**: the version you have, a **Check now** button (and **Install** when there is something new), and a box to turn automatic updates off.
 
-The **Preview** button shows your choice right away.
+The **Preview** button shows your choice right away. **Story picker** opens the menu below.
+
+### Pick a story yourself
+
+Don't feel like waiting hours for the crab to show up? Double-click **`CastawayWilson.exe`** (the `.exe`, not the `.scr`) in the folder you unpacked. A window opens with a menu of every story: click one and it plays, and the menu comes back when it is over. Pick a speed of **1x, 2x, 4x or 8x** for the impatient. Stories with more than one ending have small **force** buttons to choose which one. Keys: **M** opens or closes the menu, **1** to **4** set the speed, **N** skips. Whatever you play here is off the record: the island's memory is not changed.
 
 ### Updates
 
@@ -138,6 +142,8 @@ No install needed: on the GitHub page click **Code**, then **Download ZIP**, unp
 | T | Switch between the fresh and the pixel look |
 | D | Time of day: follow the clock, day, night |
 | R | Pixel resolution: 640x360 or 320x180 |
+| M | The story picker: play any story, at 1x, 2x, 4x or 8x |
+| 1 to 4 | Speed: 1x, 2x, 4x, 8x |
 | N | Skip to the next episode |
 | I | Peek at the island's memory: what it remembers, and which stories may play next |
 

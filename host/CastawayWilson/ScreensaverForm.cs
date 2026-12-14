@@ -4,8 +4,8 @@ using Microsoft.Web.WebView2.WinForms;
 namespace CastawayWilson;
 
 /// <summary>
-/// Hosts the HTML5 engine in WebView2, either full screen on one monitor (/s)
-/// or as a child of the Control Panel preview window (/p).
+/// Hosts the HTML5 engine in WebView2: full screen on one monitor (/s), as a child of the
+/// Control Panel preview window (/p), or in a normal window with the story picker open (/menu, or the .exe).
 /// </summary>
 internal sealed class ScreensaverForm : Form
 {
@@ -18,6 +18,7 @@ internal sealed class ScreensaverForm : Form
 
     private readonly Settings _settings;
     private readonly IntPtr _previewParent;
+    private readonly bool _windowed;
     private readonly WebView2 _web = new() { Dock = DockStyle.Fill, DefaultBackgroundColor = Color.Black };
     private readonly System.Windows.Forms.Timer _watchdog = new() { Interval = 100 };
     private readonly DateTime _startedAt = DateTime.UtcNow;
@@ -38,10 +39,34 @@ internal sealed class ScreensaverForm : Form
     }
 
     /// <summary>Preview window inside the Control Panel dialog.</summary>
-    public ScreensaverForm(Settings settings, IntPtr previewParent)
+    public ScreensaverForm(Settings settings, IntPtr previewParent) : this(settings, previewParent, windowed: false)
+    {
+    }
+
+    /// <summary>
+    /// A normal, resizable window that opens on the story picker: pick any story and a speed (1x to 8x).
+    /// Input does not close it, and nothing it plays is saved to the island's memory.
+    /// </summary>
+    public static ScreensaverForm CreateStoryPicker(Settings settings)
+    {
+        var form = new ScreensaverForm(settings, IntPtr.Zero, windowed: true)
+        {
+            Text = "Castaway Wilson - story picker",
+            FormBorderStyle = FormBorderStyle.Sizable,
+            ShowInTaskbar = true,
+            StartPosition = FormStartPosition.CenterScreen,
+            Size = new Size(1280, 760),
+            MinimumSize = new Size(640, 400)
+        };
+        form.WindowState = FormWindowState.Maximized;
+        return form;
+    }
+
+    private ScreensaverForm(Settings settings, IntPtr previewParent, bool windowed)
     {
         _settings = settings;
         _previewParent = previewParent;
+        _windowed = windowed;
 
         Text = "Castaway Wilson";
         BackColor = Color.Black;
@@ -60,14 +85,17 @@ internal sealed class ScreensaverForm : Form
         {
             AttachToPreviewParent();
         }
-        else
+        else if (!_windowed)
         {
             Cursor.Hide();
             _startCursor = Cursor.Position;
             _startInputTick = NativeMethods.LastInputTick();
         }
 
-        _watchdog.Start();
+        if (!_windowed)
+        {
+            _watchdog.Start();
+        }
 
         // OnLoad is async void: anything thrown after an await lands in Application.ThreadException,
         // which used to be the .NET "unhandled exception" dialog. WebView2 start-up fails in more ways
@@ -142,7 +170,7 @@ internal sealed class ScreensaverForm : Form
             }
         };
 
-        var query = $"scr=1&skin={_settings.Skin}&res={_settings.PixelRows}&time={_settings.TimeOfDay}" + (IsPreview ? "&preview=1" : string.Empty);
+        var query = (_windowed ? "menu=1" : "scr=1") + $"&skin={_settings.Skin}&res={_settings.PixelRows}&time={_settings.TimeOfDay}" + (IsPreview ? "&preview=1" : string.Empty);
         _web.Source = new Uri($"https://{VirtualHost}/index.html?{query}");
         if (!IsPreview)
         {
@@ -241,7 +269,7 @@ internal sealed class ScreensaverForm : Form
 
     private void RequestExit()
     {
-        if (_exiting || IsPreview)
+        if (_exiting || IsPreview || _windowed)
         {
             return;
         }

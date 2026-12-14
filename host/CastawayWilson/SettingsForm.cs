@@ -44,15 +44,17 @@ internal sealed class SettingsForm : Form
         SetStatus($"Version {Updater.CurrentVersion}.", link: false);
 
         var preview = new Button { Text = "Preview", AutoSize = true };
+        var stories = new Button { Text = "Story picker", AutoSize = true };
+        stories.Click += (_, _) => { ApplyChoices(); _settings.Save(); StartSelf("/menu"); };
         var ok = new Button { Text = "OK", AutoSize = true, DialogResult = DialogResult.OK };
         var cancel = new Button { Text = "Cancel", AutoSize = true, DialogResult = DialogResult.Cancel };
-        preview.Click += (_, _) => { ApplyChoices(); _settings.Save(); StartPreview(); };
+        preview.Click += (_, _) => { ApplyChoices(); _settings.Save(); StartSelf("/s"); };
         ok.Click += (_, _) => { ApplyChoices(); _settings.Save(); Close(); };
         AcceptButton = ok;
         CancelButton = cancel;
 
         var buttons = new FlowLayoutPanel { FlowDirection = FlowDirection.RightToLeft, AutoSize = true, Dock = DockStyle.Fill };
-        buttons.Controls.AddRange([cancel, ok, preview]);
+        buttons.Controls.AddRange([cancel, ok, preview, stories]);
 
         var layout = new TableLayoutPanel { ColumnCount = 1, AutoSize = true, Dock = DockStyle.Fill };
         layout.Controls.Add(new Label { Text = "Look", AutoSize = true, Font = new Font(Font, FontStyle.Bold) });
@@ -179,12 +181,12 @@ internal sealed class SettingsForm : Form
         Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
     }
 
-    private static void StartPreview()
+    private static void StartSelf(string arguments)
     {
         var self = Environment.ProcessPath;
         if (self is not null)
         {
-            Process.Start(new ProcessStartInfo(self, "/s") { UseShellExecute = false });
+            Process.Start(new ProcessStartInfo(self, arguments) { UseShellExecute = false });
         }
     }
 }
