@@ -8,11 +8,18 @@
      char   how black the wood has gone
      fall   the mast toppling over to the right; it stops where it meets Wilson's head, if he is there
      ash    the whole thing slumping into a smoking heap of ash
-   It glows at night while it burns, and smokes (and smoulders once it is out). */
+   It glows at night while it burns, and smokes (and smoulders once it is out).
+     cloud  a cartoon dust cloud over it (and the chest) while Wilson builds it; hide him with
+            tweak wilson "away": true, and show the raft while the cloud is up
+   The treasure chest (chest) that the hardware comes in: show it at the hole, then tweak
+     rise   0 still in the hole (only the lid shows) .. 1 pulled up onto the sand
+     open   the lid swinging back, with a golden glow and the hardware inside
+     pull   a log sliding up out of it, far longer than the chest (cartoon physics) */
 
-W.props.raft = { kind: 'raft', state: 'hidden', x: 0, y: GROUND, burn: 0, sail: 1, char: 0, fall: 0, ash: 0 };
+W.props.raft = { kind: 'raft', state: 'hidden', x: 0, y: GROUND, burn: 0, sail: 1, char: 0, fall: 0, ash: 0, cloud: 0 };
+W.props.chest = { kind: 'chest', state: 'hidden', x: 0, y: GROUND, rise: 0, open: 0, pull: 0 };
 const RAFT = { len: 17, mast: 50, deck: 4.6, sail: 30 };   // half its length, the mast's height, the deck's height
-function resetRaft() { Object.assign(W.props.raft, { state: 'hidden', burn: 0, sail: 1, char: 0, fall: 0, ash: 0 }); }
+function resetRaft() { Object.assign(W.props.raft, { state: 'hidden', building: false, burn: 0, sail: 1, char: 0, fall: 0, ash: 0, cloud: 0 }); Object.assign(W.props.chest, { state: 'hidden', rise: 0, open: 0, pull: 0 }); }
 
 // Where the mast stands and how far over it has gone: it falls to the right and comes to rest on his
 // head when he is in reach, otherwise all the way down on the sand.
@@ -44,8 +51,12 @@ function raftFlames(ctx, x0, x1, y, h, t, seed) {
   ctx.globalCompositeOperation = 'source-over';
 }
 function drawRaft(ctx, C) {
+  drawRaftBody(ctx, C);
+  drawChest(ctx, C);
+}
+function drawRaftBody(ctx, C) {
   const p = W.props.raft;
-  if (p.state === 'hidden') return;
+  if (p.state === 'hidden' || p.building) return;   // building: still inside the cloud
   const night = W.time === 'night', t = W.t, x = p.x, y = p.y, L = RAFT.len;
   const burn = clamp(p.burn, 0, 1.4), ash = clamp(p.ash, 0, 1), sq = 1 - ash * 0.8;   // sq: what is left of its height
   const charred = c => mixHex(night ? mixHex(c, '#0c1840', 0.42) : c, '#231a16', clamp(p.char, 0, 1) * 0.85);
@@ -126,4 +137,105 @@ function drawRaft(ctx, C) {
   // smoke while it burns, and a wisp now and then while it smoulders
   if (burn > 0.05 && Math.random() < 0.25 * burn) fx('exhale', { x: x + (Math.random() - 0.5) * L, y: y - 14 * Math.min(1, burn) - 6, vx: 2 });
   else if (burn <= 0.05 && p.char > 0.3 && Math.random() < 0.05) fx('smoke', { x: x + (Math.random() - 0.5) * L, y: y - 3 * sq });
+}
+
+/* ------------------------------------------------------------ the treasure chest */
+// A small pirate's chest: planks, iron bands, a domed lid and a padlock hasp. Opened, it glows gold
+// and shows what is inside: a coil of rope, a hammer, a saw, a folded blue shirt, a log end.
+function drawChest(ctx, C) {
+  const p = W.props.chest;
+  if (p.state === 'hidden') return;
+  const night = W.time === 'night', t = W.t, rise = clamp(p.rise, 0, 1), open = clamp(p.open, 0, 1);
+  const nc = c => night ? mixHex(c, '#0c1840', 0.42) : c;
+  const wood = nc('#8a5a2e'), band = nc('#5a5a62'), gold = nc('#e8c040');
+  const x = p.x, y = p.y + (1 - rise) * 10.5, w = 8, h = 7;   // y: the bottom of the chest
+  ctx.save();
+  if (rise < 1) { ctx.beginPath(); ctx.rect(view.left, view.top, view.vw, GROUND + 0.6 - view.top); ctx.clip(); }
+  // the glow of treasure, and a log far too long for the chest sliding out of it
+  if (!INK && open > 0.1) {
+    const r = 16 * open;
+    ctx.fillStyle = rad(ctx, x, y - h, 0, x, y - h, r, [[0, `rgba(255,220,110,${0.6 * open})`], [1, 'rgba(255,220,110,0)']]);
+    ctx.fillRect(x - r, y - h - r, 2 * r, 2 * r);
+    ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + (i - 2) * 0.32 + Math.sin(t * 1.5 + i) * 0.05, L = (10 + 4 * Math.sin(t * 3 + i * 2)) * open;
+      line(ctx, x + Math.cos(a) * 3, y - h + Math.sin(a) * 3, x + Math.cos(a) * L, y - h + Math.sin(a) * L, 0.7, 'rgba(255,230,140,0.35)'); }
+    ctx.globalCompositeOperation = 'source-over';
+  }
+  if (p.pull > 0) inked(ctx, () => {
+    const top = y - h - p.pull * 40;
+    shape(ctx, INK ? wood : lin(ctx, x - 2, 0, x + 2, 0, [[0, nc('#c0915a')], [0.5, nc('#a8794a')], [1, nc('#6e4826')]]), c => { c.rect(x - 2, top, 4, y - 1 - top); });
+    if (!INK) for (let yy = top + 3; yy < y - h; yy += 4.5) line(ctx, x - 0.8, yy, x + 0.6, yy + 1.4, 0.15, 'rgba(30,18,8,0.5)');
+    ell(ctx, x, top, 2, 0.8, nc('#e2c08e')); if (!INK) ell(ctx, x, top, 1, 0.4, nc('#a77a4a'));
+  });
+  inked(ctx, () => {
+    // the box
+    shape(ctx, INK ? wood : lin(ctx, 0, y - h, 0, y, [[0, lit(wood, 0.15)], [1, dim(wood, 0.35)]]), c => c.rect(x - w, y - h, 2 * w, h));
+    if (!INK) {
+      for (let i = 1; i < 3; i++) line(ctx, x - w, y - h + i * h / 3, x + w, y - h + i * h / 3, 0.12, dim(wood, 0.5));
+      for (const bx of [-w + 1.2, w - 1.2]) rect(ctx, x + bx - 0.5, y - h, 1, h, band);
+      // what is inside, once the lid is up
+      if (open > 0.3) {
+        ell(ctx, x - 4, y - h, 2, 0.9, nc('#d8c48a')); ell(ctx, x - 3.2, y - h, 1, 0.4, dim(nc('#d8c48a'), 0.3));    // rope
+        line(ctx, x - 0.6, y - h + 0.2, x + 1.2, y - h - 3.4, 0.5, nc('#8a5a2e')); rect(ctx, x + 0.4, y - h - 4.2, 2, 1, nc('#4a4a52'));   // hammer
+        shape(ctx, nc('#c9d2d8'), c => { c.moveTo(x + 2, y - h + 0.2); c.lineTo(x + 5.4, y - h - 2.6); c.lineTo(x + 5.8, y - h - 1.8); c.lineTo(x + 3.2, y - h + 0.2); c.closePath(); });   // saw
+        ell(ctx, x + 4, y - h, 1.8, 0.7, nc('#bcd4ea'));   // a shirt
+      }
+    }
+    // the lid, hinged at the back (left, away from Wilson), swinging up and over
+    ctx.save(); ctx.translate(x - w, y - h); ctx.rotate(-open * 1.95);
+    shape(ctx, INK ? wood : lin(ctx, 0, -4, 0, 0, [[0, lit(wood, 0.25)], [1, wood]]), c => { c.moveTo(0, 0); c.quadraticCurveTo(0, -4, w, -4); c.quadraticCurveTo(2 * w, -4, 2 * w, 0); c.closePath(); });
+    if (!INK) { for (const bx of [1.4, 2 * w - 1.4]) line(ctx, bx, 0, bx, -3.2, 1.1, band); shape(ctx, gold, c => c.rect(w - 0.9, -0.4, 1.8, 2.2)); }
+    ctx.restore();
+    if (!INK && open < 0.2) ell(ctx, x, y - h + 1.6, 0.6, 0.6, gold);
+  });
+  ctx.restore();
+  if (!INK && open > 0.5) for (let i = 0; i < 3; i++) { const u = (t * 0.8 + i / 3) % 1; star(ctx, x + (seeded(i + Math.floor(t * 0.8 + i / 3)) - 0.5) * 12, y - h - 2 - u * 8, 1.2 * Math.sin(u * Math.PI), '#fff4c0'); }
+}
+
+/* ------------------------------------------------------------ the build cloud */
+// Building it the cartoon way: a big rolling cloud of dust with a hammer, a saw, a log, a foot and
+// stars poking out of it, and a KLONK now and then. Drawn after Wilson, who is inside it (away).
+const BUILD_BITS = ['hammer', 'saw', 'log', 'foot', 'star', 'hammer', 'fist'];
+function drawRaftCloud(ctx, C) {
+  const p = W.props.raft, k = clamp(p.cloud || 0, 0, 1);
+  if (k <= 0.01) return;
+  const t = W.t, night = W.time === 'night', cx = p.x + 6, cy = GROUND - 12;
+  const dust = night ? '#8a8a96' : '#e6dcc6', shade = night ? '#6a6a76' : '#c9b997', skin = night ? '#a07858' : '#e0a070';
+  // the bits flying out, behind the front puffs
+  inked(ctx, () => {
+    for (let i = 0; i < 3; i++) {
+      const ph = t * 2.2 + i * 2.1, n = Math.floor(ph), u = ph - n, out = Math.sin(u * Math.PI) * k;
+      if (out < 0.1) continue;
+      const kind = BUILD_BITS[(n * 3 + i) % BUILD_BITS.length], a = seeded(n * 7 + i) * TAU;
+      const bx = cx + Math.cos(a) * (16 + 10 * out), by = cy + Math.sin(a) * (8 + 7 * out);
+      ctx.save(); ctx.translate(bx, by); ctx.rotate(a + Math.sin(t * 9 + i) * 0.5);
+      if (kind === 'hammer') { line(ctx, -3, 0, 2, 0, 0.7, '#8a5a2e'); rect(ctx, 2, -1.4, 1.6, 2.8, '#4a4a52'); }
+      else if (kind === 'saw') shape(ctx, '#c9d2d8', c => { c.moveTo(-4, -0.8); c.lineTo(3, -1.2); c.lineTo(3, 1); c.lineTo(-4, 0.8); c.closePath(); });
+      else if (kind === 'log') { line(ctx, -5, 0, 5, 0, 2.2, '#a8794a'); }
+      else if (kind === 'foot') { line(ctx, -3, 0, 1, 0, 1.8, skin); ell(ctx, 2, 0.4, 1.5, 1, skin); }
+      else if (kind === 'fist') { line(ctx, -3, 0, 1, 0, 1.8, '#bcd4ea'); ell(ctx, 2, 0, 1.4, 1.3, skin); }
+      else star(ctx, 0, 0, 2.2, '#ffd84a');
+      ctx.restore();
+    }
+  });
+  // the cloud itself: a ring of puffs rolling round
+  inked(ctx, () => {
+    for (let i = 0; i < 11; i++) {
+      const a = i / 11 * TAU + t * 1.6, r = 4.5 + 1.2 * Math.sin(t * 7 + i * 1.7);
+      ell(ctx, cx + Math.cos(a) * 13 * k, cy + Math.sin(a) * 7 * k, r * 1.3 * k + 2, r * k + 1.6, i % 2 ? dust : lit(dust, 0.1));
+    }
+    ell(ctx, cx, cy, 15 * k, 9 * k, dust);
+  });
+  if (!INK) {
+    ell(ctx, cx + 2, cy + 3, 11 * k, 4 * k, shade);
+    // the noises
+    const w = Math.floor(t * 1.4), u = t * 1.4 - w;
+    if (u < 0.55 && k > 0.6) {
+      const word = ['KLONK!', 'BANG!', 'SKREE!', 'BONK!'][w % 4], sx = cx + (seeded(w) - 0.5) * 26, sy = cy - 12 - seeded(w + 9) * 6, z = 0.8 + 0.4 * Math.sin(Math.min(1, u * 5) * Math.PI / 2);
+      ctx.save(); ctx.translate(sx, sy); ctx.rotate((seeded(w + 3) - 0.5) * 0.5); ctx.scale(z, z);
+      text(ctx, word, 0.3, 0.3, 6, '#1b1420', 'Impact, "Arial Black", sans-serif'); text(ctx, word, 0, 0, 6, '#ffd84a', 'Impact, "Arial Black", sans-serif');
+      ctx.restore();
+    }
+  }
+  if (Math.random() < 0.15 * k) fx('dust', { x: cx + (Math.random() - 0.5) * 26, y: GROUND });
 }

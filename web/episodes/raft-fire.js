@@ -1,5 +1,6 @@
-// Up in Smoke: Wilson has finally built a raft, with his old office shirt for a sail and his tie
-// flying from the mast. He christens it with a celebratory flare, which comes down on the sail.
+// Up in Smoke: Wilson dreams of a raft, digs where X marks the spot and finds a treasure chest full
+// of hardware (and a log far longer than the chest). One dust cloud of hammering later there is a
+// raft, with an old office shirt for a sail and a tie flying from the mast. He christens it with a celebratory flare, which comes down on the sail.
 // A quick change behind the palm and out runs a firefighter with a bucket. The fire fights back and
 // singes him, he wins anyway, and the mast falls on his helmet (which is what helmets are for).
 // Then the raft quietly crumbles into a heap of ash. At least the embers are nice and warm.
@@ -9,13 +10,63 @@ castawayEpisode({
   "title": "Up in Smoke",
   "weight": 1,
   "rest": 5,
-  "scene": { "props": { "forest": { "x": 200 }, "anvil": { "x": 150 } } },
+  "scene": { "props": { "forest": { "x": 200 }, "anvil": { "x": 214 } } },
   "script": [
+    { "do": "place", "x": 150, "face": "left" },
+    { "comment": "a dream of a raft. one tree on the island, and he is not cutting that down again" },
+    { "do": "think", "icon": "boat", "for": 2.4 },
+    { "do": "face", "dir": "right" },
+    { "do": "anim", "anim": "stare", "for": 1 },
+    { "do": "face", "dir": "left" },
+    { "do": "anim", "anim": "shrug", "for": 1.2 },
+    { "comment": "X marks the spot" },
+    { "do": "think", "icon": "x", "for": 1.4 },
+    { "do": "walk", "to": 126 },
+    { "do": "face", "dir": "left" },
+    { "do": "dig", "with": "shovel", "for": 3.2 },
+    { "comment": "klonk" },
+    { "do": "show", "what": "chest", "at": { "at": "hole" } },
+    { "do": "fx", "kind": "bonk", "at": { "at": "hole", "dy": -4 } },
+    { "do": "anim", "anim": "startle", "for": 0.6 },
+    {
+      "together": [
+        { "do": "anim", "anim": "pickUp", "for": 1.2 },
+        { "do": "tweak", "what": "chest", "rise": 1, "for": 1.2 }
+      ]
+    },
+    { "do": "walk", "to": 134 },
+    { "do": "face", "dir": "left" },
+    {
+      "together": [
+        { "do": "tweak", "what": "chest", "open": 1, "for": 0.8 },
+        { "do": "fx", "kind": "sparkle", "at": { "at": "chest", "dy": -10 } }
+      ]
+    },
+    { "do": "anim", "anim": "cheer", "for": 1.2 },
+    { "do": "anim", "anim": "peek", "for": 1 },
+    { "comment": "no gold. hardware. and one log, much longer than the chest" },
+    { "do": "anim", "anim": "idle", "for": 0.2 },
+    { "do": "tweak", "what": "chest", "pull": 1, "for": 1.8 },
+    { "do": "face", "dir": "camera" },
+    { "do": "anim", "anim": "stare", "for": 1.4 },
+    { "do": "face", "dir": "left" },
+    { "do": "anim", "anim": "nod", "for": 1 },
+    { "comment": "building it, the cartoon way" },
+    { "do": "tweak", "what": "raft", "building": true },
     { "do": "show", "what": "raft", "at": [105, 133] },
+    { "do": "tweak", "what": "wilson", "away": true },
+    { "do": "fx", "kind": "dust", "at": "wilson" },
+    { "do": "tweak", "what": "raft", "cloud": 1, "for": 0.4 },
+    { "do": "hide", "what": "chest" },
+    { "do": "hide", "what": "hole" },
+    { "do": "wait", "for": 4.2 },
+    { "do": "tweak", "what": "raft", "building": false },
     { "do": "place", "x": 134, "face": "left" },
+    { "do": "tweak", "what": "wilson", "away": false },
+    { "do": "tweak", "what": "raft", "cloud": 0, "for": 0.6 },
     { "comment": "the proud shipbuilder" },
     { "do": "anim", "anim": "stare", "for": 1 },
-    { "do": "think", "icon": "boat", "for": 2.2 },
+    { "do": "think", "icon": "boat", "for": 1.6 },
     { "do": "anim", "anim": "cheer", "for": 1 },
     { "comment": "she needs a proper launch: a flare, aimed up and over the bows" },
     { "do": "anim", "anim": "aim", "for": 1.1 },
