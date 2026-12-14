@@ -60,7 +60,7 @@ param(
     [double]$Zoom = 0,
 
     # The branch on GitHub to test.
-    [string]$Branch = 'everyday-life',
+    [string]$Branch = 'test',
 
     # Where the test copy lives.
     [string]$TestPath = (Join-Path (Split-Path $PSScriptRoot -Parent) 'Johnny-test'),
