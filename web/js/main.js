@@ -103,6 +103,7 @@ function render() {
   drawHole(ctx, C);
   drawSprout(ctx, C);
   drawFire(ctx, C);
+  drawRaft(ctx, C);
   drawAnvil(ctx, C);
   const fo = W.props.forest;
   if (fo.state !== 'hidden') {
