@@ -198,6 +198,11 @@ function drawBubbles(ctx, C, t, skin) {
         for (let i = 0; i < 4; i++) line(ctx, -1.4, -0.6 + i * 1.1, 2.6, -0.6 + i * 1.1, 0.3, '#8a7a5a');
         curve(ctx, 0.45, '#c0281e', c => { c.moveTo(-2.8, -0.6); c.lineTo(-2.3, -0.1); c.lineTo(-1.6, -1.2); });
       }
+      else if (b.icon === 'medic') {
+        // a first-aid sign: a red cross on a white disc
+        ell(ctx, 0, 0, 4.2, 4.2, C.ink); ell(ctx, 0, 0, 3.7, 3.7, '#ffffff');
+        ctx.fillStyle = '#d42a22'; ctx.fillRect(-0.9, -2.7, 1.8, 5.4); ctx.fillRect(-2.7, -0.9, 5.4, 1.8);
+      }
       else if (b.icon === 'x') { line(ctx, -2.5, -2.5, 2.5, 2.5, 1.4, C.grawlix); line(ctx, -2.5, 2.5, 2.5, -2.5, 1.4, C.grawlix); }
       else { const w = (b.icon || '?').length; text(ctx, b.icon || '?', 0, 0.5, w > 3 ? Math.max(3.5, 26 / w) : 8, C.ink, skin.font); }   // a word shrinks to fit the cloud
     } else {
@@ -256,6 +261,9 @@ function fx(kind, at) {
     for (let i = 0; i < n; i++) P.push({ k: wet ? 'drop' : 'clump', x: at.x + (rnd() - 0.5) * 2, y: at.y + (rnd() - 0.5) * 2, vx: at.vx * (0.8 + rnd() * 0.4), vy: at.vy * (0.85 + rnd() * 0.3), g: G * 0.55, life: 2.5, max: 2.5, floor: at.floor ?? GROUND, big: i === 0 });
   } else if (kind === 'exhale') {
     P.push({ k: 'smoke', x: at.x, y: at.y, vx: (at.vx || 0) * (0.7 + rnd() * 0.6), vy: -3 - rnd() * 4, g: 0, life: 1.8, max: 1.8, big: 1 });
+  } else if (kind === 'unravel') {
+    // a bandage bursting off: white strips flung out every way, curling as they fall
+    for (let i = 0; i < 9; i++) { const a = -Math.PI / 2 + (i - 4) * 0.36 + (rnd() - 0.5) * 0.2; P.push({ k: 'strip', x: at.x, y: at.y, vx: Math.cos(a) * (40 + rnd() * 30), vy: Math.sin(a) * (40 + rnd() * 30), g: 90, drag: 1.2, life: 1.8, max: 1.8, ph: rnd() * 6, len: 2 + rnd() * 2.5 }); }
   } else if (kind === 'ring') {
     P.push({ k: 'ring', x: at.x, y: at.y, vx: 1.5, vy: -6, g: 0, life: 2.4, max: 2.4 });
   } else if (kind === 'sparkle') {
@@ -298,6 +306,7 @@ function drawParts(ctx, C, skin) {
       const r = 1.2 + (1 - k) * 2.8; ctx.globalAlpha = Math.min(1, 1.4 * k); ctx.beginPath(); ctx.ellipse(p.x, p.y, r, r * 0.55, 0, 0, TAU);
       ctx.strokeStyle = 'rgba(70,70,80,0.35)'; ctx.lineWidth = 1.1; ctx.stroke(); ctx.strokeStyle = '#f4f4f4'; ctx.lineWidth = 0.6; ctx.stroke(); ctx.globalAlpha = 1;
     }
+    else if (p.k === 'strip') { const a = W.t * 9 + p.ph, l = p.len; curve(ctx, 0.7, W.time === 'night' ? '#c8cbd8' : '#f6f3ea', c => { c.moveTo(p.x - Math.cos(a) * l, p.y - Math.sin(a) * l * 0.5); c.quadraticCurveTo(p.x + Math.sin(a) * 1.2, p.y + Math.cos(a) * 1.2, p.x + Math.cos(a) * l, p.y + Math.sin(a) * l * 0.5); }); }
     else if (p.k === 'puff') ell(ctx, p.x, p.y, 2.2 * (1.3 - k), 1.8 * (1.3 - k), C.bubble);
     else if (p.k === 'spark') { ctx.globalAlpha = clamp(k * 1.5, 0, 1) * (0.7 + 0.3 * Math.sin(W.t * 40 + p.x)); ell(ctx, p.x, p.y, 1.2, 1.2, p.col); ell(ctx, p.x, p.y, 0.5, 0.5, '#ffffff'); ctx.globalAlpha = 1; }
     else if (p.k === 'chip') { ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot + p.life * 12); ctx.fillStyle = W.time === 'night' ? '#9a8058' : '#e8c890'; ctx.fillRect(-0.7, -0.35, 1.4, 0.7); ctx.restore(); }
