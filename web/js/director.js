@@ -18,7 +18,7 @@ function anchor(name) {
     case 'hole': return { x: W.props.hole.x, y: W.props.hole.y };
     case 'palm': return { x: PALM_BASE.x, y: GROUND };
     case 'shore': return { x: shoreEdge(), y: GROUND };   // where the sand meets the sea
-    case 'cloud': { const b = W.bubbles.wilson; return b && b.box ? { x: b.box.x, y: b.box.y } : thoughtHome('wilson'); }
+    case 'cloud': { const b = W.bubbles.wilson; return b && b.free ? { x: b.free.x, y: b.free.y } : b && b.box ? { x: b.box.x, y: b.box.y } : thoughtHome('wilson'); }
     default: {
       if (W.props[name]) return { x: W.props[name].x, y: W.props[name].y };
       if (W.animals[name]) return { x: W.animals[name].x, y: W.animals[name].y };
@@ -131,11 +131,14 @@ function build(s) {
       };
     }
     // Wilson's thought cloud: grow it ("size"), darken it ("storm"), make it rain ("rain", 0..1),
-    // send it somewhere ("at": a point, or "home" back above his head) and "pop" it.
+    // send it somewhere ("at": a point, or "home" back above his head) and "pop" it. "icon" changes
+    // the picture in it; "trail": true keeps the puffs back to his head while it is loose (a dream).
     case 'cloud': {
       const b = () => W.bubbles.wilson; let from;
       return timed(() => {
         const c = b(); if (!c) return;
+        if ('icon' in s) c.icon = s.icon;
+        if ('trail' in s) c.trail = s.trail;
         const box = c.box || thoughtHome('wilson');
         from = { size: c.size || 1, storm: c.storm || 0, rain: c.rain || 0, x: c.free ? c.free.x : box.x, y: c.free ? c.free.y : box.y };
       }, (dt, tt) => {

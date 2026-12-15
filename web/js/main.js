@@ -99,11 +99,13 @@ function render() {
   drawChange(ctx);
   drawPalm(ctx, C);
   if (sk.lowRes) { quantize(lctx, low.width, low.height, true); ctx.setTransform(v.s, 0, 0, v.s, -v.left * v.s, -v.top * v.s); }
+  drawXmasTree(ctx, C);   // the palm's Christmas decorations, if it has any
   // Cast and props: cartoon sprites with outlines.
   drawHole(ctx, C);
   drawSprout(ctx, C);
   drawFire(ctx, C);
   drawRaft(ctx, C);
+  drawXmasBox(ctx, C);
   drawAnvil(ctx, C);
   const fo = W.props.forest;
   if (fo.state !== 'hidden') {
@@ -129,6 +131,7 @@ function render() {
   drawPoseidonWorld(ctx, 'body');
   drawWilson(ctx, C);
   drawRaftCloud(ctx, C);
+  drawFishbowl(ctx, C);
   drawPoseidonWorld(ctx, 'arm');
   drawCutlery(ctx, C);
   drawSack(ctx, C, true);
@@ -164,6 +167,7 @@ function render() {
   drawBinoView(ctx);
   drawSky(ctx, C);
   drawBubbles(ctx, C, t, sk);
+  drawClaus(ctx, C);   // after the bubbles: he steps out of a dream cloud
   sk.light(ctx, v, t);
   drawPhoneZoom(ctx, C);
   if (W.fade > 0) { ctx.fillStyle = `rgba(0,0,0,${ease(W.fade)})`; ctx.fillRect(v.left, v.top, v.vw, v.vh); }
