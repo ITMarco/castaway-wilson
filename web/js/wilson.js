@@ -715,6 +715,7 @@ function drawWilson(ctx, C) {
   leg(P.legFar, true);
   leg(P.legNear);
   drawXf(ctx, P.body, null, outfitImg(P.body.part.img, fit));
+  drawCoatTails(ctx, r);
   if (!fit || fit.tie !== false) drawTie(ctx, r, t);
   drawOutfitExtra(ctx, r);
   drawHead(ctx, P.head, (x = ctx) => { headwear(x, hat, t); sheetFace(x, p, t); }, Math.max(g.flush || 0, (expressionOf(g) || {}).flush || 0) > 0.03 ? flushedHead(Math.max(g.flush || 0, (expressionOf(g) || {}).flush || 0)) : null, night);

@@ -10,11 +10,12 @@
      hatColor  for the cap
      tie       false takes the tie off
      extra     'stethoscope', 'badge' or 'apron': something worn over the coat
+     long      true: the coat hangs down past his shorts to the knees (a doctor's white coat)
    The 'change' block (director.js) runs the change; W.outfit is cleared with the scene. */
 
 const OUTFITS = {
   firefighter: { coat: '#3b3a36', stripes: '#e8e23a', hat: 'firehelmet', tie: false },
-  doctor: { coat: '#f4f6f8', hat: 'headmirror', extra: 'stethoscope' },
+  doctor: { coat: '#f4f6f8', hat: 'headmirror', extra: 'stethoscope', long: true },
   chef: { coat: '#f7f5ef', hat: 'chefhat', tie: false, extra: 'apron' },
   lifeguard: { coat: '#d8322a', hat: 'cap', hatColor: '#d8322a', tie: false },
   police: { coat: '#24345e', hat: 'cap', hatColor: '#1c2440', extra: 'badge' },
@@ -109,6 +110,42 @@ function outfitHeadwear(ctx, kind, s) {
     ctx.restore();
   } else return false;
   return true;
+}
+
+/* ------------------------------------------------------------ a long coat */
+// The skirt of a long coat (outfit.long): from the waist down over his shorts to the knees, flaring
+// a little, split up the front, following whichever leg is forward and whichever is back.
+function drawCoatTails(ctx, r) {
+  const o = outfitOf(); if (!o || !o.long || !r.legL || !r.legR) return;
+  const S = r.S, H = r.hip, d = r.d || 1;
+  // his own frame from hip to shoulder (the art's rig keeps other units in r.up and r.fwd)
+  const ul = Math.hypot(r.sh.x - H.x, r.sh.y - H.y) || 1, up = { x: (r.sh.x - H.x) / ul, y: (r.sh.y - H.y) / ul }, fwd = { x: -up.y * d, y: up.x * d };
+  const p = (b, u, f) => ({ x: b.x + (up.x * u + fwd.x * f) * S, y: b.y + (up.y * u + fwd.y * f) * S });
+  const knee = l => ({ x: lerp(l.o.x, l.e.x, 0.6), y: lerp(l.o.y, l.e.y, 0.6) });
+  const ahead = l => (l.e.x - H.x) * fwd.x + (l.e.y - H.y) * fwd.y;
+  const [front, back] = ahead(r.legL) > ahead(r.legR) ? [r.legL, r.legR] : [r.legR, r.legL];
+  const kf = knee(front), kb = knee(back);
+  const h = (b, f) => ({ x: b.x + d * f * S, y: b.y });   // hems hang straight down
+  const wb = p(H, 2.4, -2.4), wf = p(H, 2.6, 2.3), hf = h(kf, 1.5);
+  // the back tail hangs from his seat: when he bends over it drops past the back of his knees
+  const hb = { x: Math.min(d * kb.x, d * wb.x) * d - d * 1.6 * S, y: Math.max(kb.y, wb.y + 5 * S) };
+  const mid = { x: (hf.x + hb.x) / 2, y: Math.max(hf.y, hb.y) + 0.6 * S };
+  const col = nc(o.coat), shade = mixHex(col, '#8a96a6', 0.35);
+  ctx.save(); ctx.lineJoin = 'round';
+  ctx.beginPath(); ctx.moveTo(wb.x, wb.y); ctx.lineTo(wf.x, wf.y);
+  ctx.quadraticCurveTo(lerp(wf.x, hf.x, 0.5) + fwd.x * 0.6 * S, lerp(wf.y, hf.y, 0.5), hf.x, hf.y);
+  ctx.quadraticCurveTo(mid.x, mid.y, hb.x, hb.y);
+  ctx.quadraticCurveTo(lerp(wb.x, hb.x, 0.5) - fwd.x * 0.8 * S, lerp(wb.y, hb.y, 0.5), wb.x, wb.y); ctx.closePath();
+  ctx.fillStyle = col; ctx.fill(); ctx.strokeStyle = '#140c08'; ctx.lineWidth = 0.28 * S; ctx.stroke();
+  // shade down the back, the front opening, a pocket
+  ctx.save(); ctx.clip();
+  ctx.fillStyle = shade; ctx.globalAlpha = 0.45; ctx.beginPath(); ctx.moveTo(wb.x, wb.y); ctx.lineTo(hb.x, hb.y); ctx.lineTo(lerp(hb.x, hf.x, 0.35), lerp(hb.y, hf.y, 0.35) + 0.6 * S); ctx.lineTo(lerp(wb.x, wf.x, 0.3), lerp(wb.y, wf.y, 0.3)); ctx.closePath(); ctx.fill();
+  ctx.globalAlpha = 1; ctx.restore();
+  const of = p(H, 2.8, 1.5), oh = h(kf, 0.7);
+  line(ctx, of.x, of.y, oh.x, oh.y, 0.2 * S, '#140c08');
+  const pk = p(H, 0.4, 0.2), pk2 = p(H, 0.4, 1.6);
+  line(ctx, pk.x, pk.y, pk2.x, pk2.y, 0.18 * S, mixHex(col, '#5a6474', 0.6));
+  ctx.restore();
 }
 
 /* ------------------------------------------------------------ worn over the coat */

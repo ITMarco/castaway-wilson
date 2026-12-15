@@ -61,6 +61,7 @@ function bubbleAnchor(who) {
   if (who === 'forest') { const f = W.props.forest; return { x: f.x, y: f.y - 4 * PROP_SCALE, d: 1 }; }
   if (who === 'poseidon') { const p = W.animals.poseidon; return { x: p.x + (p.dir || 1) * 4, y: GROUND + 3 - 112 * POSEIDON_K, d: p.dir || 1 }; }
   if (who === 'santa') { const s = W.props.sleigh, d = s.dir || 1; return { x: s.x + d * 5.8 * SLEIGH_K, y: s.y - 17 * SLEIGH_K, d }; }
+  if (who === 'claus') { const c = W.animals.claus, d = c.dir || 1; return { x: c.x + d * 2 * CLAUS_K, y: c.y - 27 * CLAUS_K, d }; }
   if (who === 'ship') return { x: W.ship.x - 2.6 * (W.ship.near ? 2.6 : 1), y: HORIZON + 9 * (W.ship.near || 0) - 6.5 * (W.ship.near ? 2.6 : 1), d: 1 };   // its funnel: a horn blast
   if (who === 'ranger') { const r = W.animals.ranger; return { x: r.x + (r.dir || 1) * 1, y: r.y - 40 * RANGER_K, d: r.dir || 1 }; }
   const r = W.wilson.rig; return { x: r.head.x, y: r.head.y - 4 * WILSON_SCALE, d: r.front ? 1 : r.d };
@@ -96,7 +97,7 @@ function drawThought(ctx, C, b, a, t) {
   b.box = { x: at.x, y: at.y, w: 22 * K * k, h: 15 * K * k, k };
   const lw = 0.45 / K;
   // the trail of puffs from his head up to the cloud
-  if (!b.free) for (let i = 0; i < 3; i++) {
+  if (!b.free || b.trail) for (let i = 0; i < 3; i++) {   // "trail": a loose cloud still trails back to his head (a dream)
     const f = (i + 1) / 4, pk = pop(i);
     if (pk <= 0) continue;
     const px = lerp(a.x + d * 3 * K, at.x - d * 4 * K, f), py = lerp(a.y - 1 * K, at.y + 8 * K, f) - Math.sin(f * Math.PI) * 1.5 * K;
@@ -204,6 +205,7 @@ function drawBubbles(ctx, C, t, skin) {
         ell(ctx, 0, 0, 4.2, 4.2, C.ink); ell(ctx, 0, 0, 3.7, 3.7, '#ffffff');
         ctx.fillStyle = '#d42a22'; ctx.fillRect(-0.9, -2.7, 1.8, 5.4); ctx.fillRect(-2.7, -0.9, 5.4, 1.8);
       }
+      else if (drawXmasIcon(ctx, b, t)) { /* xmas.js */ }
       else if (b.icon === 'x') { line(ctx, -2.5, -2.5, 2.5, 2.5, 1.4, C.grawlix); line(ctx, -2.5, 2.5, 2.5, -2.5, 1.4, C.grawlix); }
       else { const w = (b.icon || '?').length; text(ctx, b.icon || '?', 0, 0.5, w > 3 ? Math.max(3.5, 26 / w) : 8, C.ink, skin.font); }   // a word shrinks to fit the cloud
     } else {
