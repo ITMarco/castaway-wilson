@@ -66,6 +66,21 @@ function crawlArm(k) {
   const u = (ph - 0.6) / 0.4;   // recovery: elbow up and bent, hand trailing close to his side
   return { ang: off + lerp(-1.25, 1.45 - TAU, ease(u)), bend: 0.2 + 1.35 * Math.sin(Math.PI * Math.min(1, u * 1.3)), wrist: 0.5 * Math.sin(Math.PI * u) };   // straightens as it reaches forward
 }
+// Anticipation: the first ANTIC_T of a jump is a dip to push off from (knees bent, arms back a
+// little); lift is held at 0 until then. crouch(p, k) adds a dip of depth k to a pose.
+const ANTIC_T = 0.14;
+function crouch(p, k) {
+  if (k <= 0) return p;
+  p.hip = (p.hip ?? 10) - 1.1 * k; p.kneeL = (p.kneeL || 0) + 0.55 * k; p.kneeR = (p.kneeR || 0) + 0.4 * k; p.lean = (p.lean || 0) + 0.12 * k;
+  return p;
+}
+function antic(t, pose) {
+  if (t >= ANTIC_T * 2) return pose;
+  if (t >= ANTIC_T) return crouch(pose, 1 - (t - ANTIC_T) / ANTIC_T);   // pushing off: the legs straighten as he rises
+  const k = Math.sin(t / ANTIC_T * Math.PI * 0.5);   // down into the dip
+  pose.lift = 0; pose.armL = lerp(0.3, pose.armL ?? 0.2, 0.3); pose.armR = lerp(0.3, pose.armR ?? 0.2, 0.3);
+  return crouch(pose, k);
+}
 const ANIMS = {
   idle: t => ({ armL: 0.14 + 0.04 * Math.sin(t * 2.1), armR: -0.1 + 0.04 * Math.sin(t * 2.1 + 1) }),
   walk: (t, g) => Object.assign(stride(g.walkPhase, 0.5, 0.95, 0.4), { lean: 0.06 + 0.02 * Math.cos(2 * g.walkPhase), head: 0.03 * Math.sin(2 * g.walkPhase) }),
@@ -80,11 +95,11 @@ const ANIMS = {
   kick: t => t < 0.16 ? { legR: -0.5, kneeR: 1.2, armL: 0.5, armR: -0.5, lean: -0.05 } : { legR: 1.15, kneeR: 0.05, armL: -0.7, armR: 0.8, lean: -0.12, mouth: 'o' },
   // turned away from someone, bent over and wiggling his behind at them
   taunt: t => { const w = Math.sin(t * 11); return { lean: 0.62, hip: 9.2, legL: 0.25, legR: -0.05, kneeL: 0.35, kneeR: 0.2, armL: 0.5 + 0.35 * w, armR: 0.5 - 0.35 * w, bendL: 0.4, bendR: 0.4, dx: 0.8 * w, head: -0.55, mouth: 'smile' }; },
-  hop: t => ({ lift: Math.abs(Math.sin(t * 9)) * 3.2, legR: 1.0, kneeR: 1.3, legL: -0.08, kneeL: 0.15, armL: 0.95, armR: 1.05, lean: 0.65, eyes: 'closed', mouth: 'o', dx: Math.sin(t * 3.2) * 4 }),
+  hop: t => antic(t, { lift: Math.abs(Math.sin((t - ANTIC_T) * 9)) * 3.2, legR: 1.0, kneeR: 1.3, legL: -0.08, kneeL: 0.15, armL: 0.95, armR: 1.05, lean: 0.65, eyes: 'closed', mouth: 'o', dx: Math.sin(t * 3.2) * 4 }),
   sigh: () => ({ lean: 0.25, head: -0.3, armL: 0.05, armR: 0, mouth: 'o' }),
   dazed: t => ({ lean: 0.14 * Math.sin(t * 3.4), dx: 1.6 * Math.sin(t * 3.4), head: 0.15 * Math.sin(t * 3.4 + 1), armL: 0.45 + 0.1 * Math.sin(t * 3), armR: -0.35, eyes: 'dazed', mouth: 'o' }),
   pickUp: t => { const k = Math.sin(clamp(t / 0.5, 0, 1) * Math.PI); return { lean: 1.0 * k, hip: 10 - 3 * k, legL: 0.6 * k, legR: 0.1 * k, kneeL: 0.9 * k, kneeR: 0.6 * k, armR: 0.15 * k + 0.05, armL: 0.3 * k }; },
-  cheer: t => ({ armL: 3.15, armR: 3.3, bendL: 0.15, bendR: 0.15, lift: Math.abs(Math.sin(t * 7)) * 2.2, head: 0.3, mouth: 'smile' }),
+  cheer: t => antic(t, { armL: 3.15, armR: 3.3, bendL: 0.15, bendR: 0.15, lift: Math.abs(Math.sin((t - ANTIC_T) * 7)) * 2.2, head: 0.3, mouth: 'smile' }),
   windUp: t => { const k = ease(clamp(t / 0.4, 0, 1)); return { armL: lerp(0.2, 3.3, k), armR: lerp(0.2, 3.4, k), lean: -0.18 * k, lift: (0.8 + 0.3 * Math.sin(t * 5)) * k, head: 0.15, mouth: 'smile' }; },
   slam: () => ({ armL: 1.15, armR: 1.2, lean: 0.55, hip: 8, legL: 0.3, kneeL: 0.5, kneeR: 0.3, eyes: 'wide', mouth: 'o' }),
   ouch: t => { const j = Math.sin(t * 30); return { armL: 0.9 + 0.5 * j, armR: 0.9 - 0.5 * j, lift: Math.abs(Math.sin(t * 8)) * 1.5, eyes: 'closed', mouth: 'o', lean: 0.05 }; },
@@ -132,12 +147,13 @@ const ANIMS = {
     return Object.assign({}, SIT, { lean: 0.08, armL: 0.5, armR: 1.1, reachR: 'mouth', awayR: 1 - up, head: 0.1 - 0.08 * up, mouth: c > 0.18 && c < 0.42 ? 'o' : c >= 0.5 ? (Math.sin(t * 16) > 0 ? 'flat' : 'smile') : 'flat', eyes: c > 0.3 && c < 0.5 ? 'closed' : 'open' }); },
   sitIdle: t => Object.assign({}, SIT, { lean: -0.1, armL: 0.35, armR: 0.45, head: 0.05 * Math.sin(t * 0.7) }),
   stretch: t => { const k = Math.sin(clamp(t / 1.6, 0, 1) * Math.PI); return { armL: 0.2 + 2.95 * k, armR: 0.2 + 3.05 * k, lean: -0.2 * k, lift: 0.8 * k, eyes: k > 0.5 ? 'closed' : 'open', mouth: 'o' }; },
-  jumpingJack: t => { const k = Math.abs(Math.sin(t * 6)); return { armL: 0.2 + 2.85 * k, armR: 0.2 + 2.95 * k, legL: -0.35 * k, legR: 0.35 * k, kneeL: 0.3 * (1 - k), kneeR: 0.3 * (1 - k), lift: 2.2 * k, mouth: 'o' }; },
+  jumpingJack: t => { const k = t < ANTIC_T ? 0 : Math.abs(Math.sin((t - ANTIC_T) * 6)); return { armL: 0.2 + 2.85 * k, armR: 0.2 + 2.95 * k, legL: -0.35 * k, legR: 0.35 * k, kneeL: 0.3 * (1 - k), kneeR: 0.3 * (1 - k), lift: 2.2 * k, mouth: 'o' }; },
   // the feast
   growl: t => ({ armL: 1.05, armR: 1.15, lean: 0.25, hip: 9.5, kneeL: 0.25, kneeR: 0.2, bendL: 0.6, bendR: 0.6, head: -0.2, eyes: 'closed', mouth: 'o', dx: 0.25 * Math.sin(t * 40) }),
   growlSit: t => Object.assign({}, SIT, { armL: 1.05, armR: 1.15, lean: 0.2, head: -0.3, eyes: 'closed', mouth: 'o', dx: 0.25 * Math.sin(t * 40) }),
   sneak: (t, g) => Object.assign(stride(g.walkPhase, 0.45, 1.1, 0), { kneeL: 0.5 + 0.6 * Math.max(0, Math.cos(g.walkPhase)), kneeR: 0.5 + 0.6 * Math.max(0, -Math.cos(g.walkPhase)), lean: 0.5, armL: 1.25, armR: 1.4 + 0.1 * Math.sin(g.walkPhase), bendL: 0.5, bendR: 0.5, head: -0.15, mouth: 'flat' }),
-  pounce: t => { const k = Math.sin(clamp(t / 0.6, 0, 1) * Math.PI); return { lift: 4 * k, lean: 0.9 * k, armL: 1.5 + 0.7 * k, armR: 1.6 + 0.7 * k, legL: -0.6 * k, legR: 0.8 * k, eyes: 'wide', mouth: 'o' }; },
+  pounce: t => { if (t < 0.12) return crouch({ lean: 0.55, armL: 0.9, armR: 1.0, head: -0.1, eyes: 'wide', mouth: 'flat' }, Math.sin(t / 0.12 * Math.PI * 0.5) * 1.3);   // gathering himself
+    const k = Math.sin(clamp((t - 0.12) / 0.48, 0, 1) * Math.PI), push = Math.max(0, 1 - (t - 0.12) / 0.12); return crouch({ lift: 4 * k, lean: Math.max(0.55 * push, 0.9 * k), armL: 1.5 + 0.7 * k, armR: 1.6 + 0.7 * k, legL: -0.6 * k, legR: 0.8 * k, eyes: 'wide', mouth: 'o' }, 1.3 * push); },
   cutlery: t => { const k = ease(clamp(t / 0.6, 0, 1)); return { armL: lerp(0.2, 1.75, k), armR: lerp(0.2, 1.5, k) + 0.04 * Math.sin(t * 3), lean: 0.05, head: 0.1, mouth: 'smile' }; },
   cutlerySit: t => { const k = ease(clamp(t / 2.5, 0, 1)); return Object.assign({}, SIT, { lean: -0.2, armL: lerp(0.35, 1.75, k), armR: lerp(0.45, 1.5, k), head: 0.1 * k, eyes: 'open', mouth: k > 0.9 ? 'smile' : 'flat' }); },
   lounge: t => Object.assign({}, SIT, { lean: -0.35, armL: 0.25, armR: 0.5, head: -0.05 + 0.04 * Math.sin(t * 0.8), mouth: 'smile', eyes: (t % 5 > 4.8) ? 'closed' : 'open' }),
@@ -264,6 +280,13 @@ function finishPose(st, p, dt, t) {
     if (p[bend] == null) p[bend] = 0.12;
     p[bend] += Math.min(0.25, Math.abs(st[k]) * 0.4);
   }
+  // landing: after any jump (lift up past 1.2 and back down) his knees give, then straighten
+  const L = p.lift || 0;
+  st.peakLift = L > 0.4 ? Math.max(st.peakLift || 0, L) : st.peakLift;
+  if ((st.prevLift || 0) > 0.4 && L <= 0.4 && (st.peakLift || 0) > 1.2) { st.settle = Math.min(1, st.peakLift / 3); st.peakLift = 0; }
+  st.prevLift = L;
+  if (st.settle > 0.01 && p.plant !== false && (p.hip ?? 10) >= 8) { crouch(p, st.settle * Math.min(1, (0.4 - Math.min(L, 0.4)) / 0.4 + 0.3)); }
+  st.settle = Math.max(0, (st.settle || 0) - dt * 4);
   if (!p.reachL) {
     const dA = p.armL - p.armR, w = clamp((Math.abs(dA) - 0.15) / 0.3, 0, 1);
     p.armL = p.armR + dA * w; p.bendL = lerp(p.bendR, p.bendL, w);

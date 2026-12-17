@@ -11,7 +11,8 @@ const { page, arg, flag, outDir, browser } = require('./common');
 (async () => {
   const b = await browser(), p = await b.newPage({ viewport: { width: 1280, height: 720 } });
   const pageErrors = [];
-  p.on('pageerror', e => pageErrors.push(e.message));
+  // a script that doesn't even load (a syntax error) would leave the page waiting forever: stop at once
+  p.on('pageerror', e => { pageErrors.push(e.message); if (/SyntaxError|is not defined/.test(e.message)) { console.error('Page error: ' + e.message); process.exit(1); } });
   const q = new URLSearchParams({ qa: 'lint', state: 'fresh', date: arg('date', '2026-12-20'), runs: arg('runs', '1') });
   if (arg('ep')) q.set('ep', arg('ep'));
   await p.goto(page(q.toString()));
