@@ -162,6 +162,7 @@ function render() {
   const gl = W.animals.gull; if (gl.visible) drawGull(ctx, C, gl);
   const pl = W.animals.plane; if (pl.visible) drawPlane(ctx, C, pl);
   drawParts(ctx, C, sk);
+  if (QA_MASK) drawLandOverlay(ctx);   // ?qa=mask
   drawWeatherTint(ctx);
   drawFlung(ctx);
   drawBinoView(ctx);
@@ -281,7 +282,7 @@ for (let r = clamp(Number(params.get('skip')) || 0, 0, 600); r > 0; r -= 0.05) u
 // Dev aid: ?poses=1 shows every pose side by side instead of an episode (js/poses.js).
 if (params.get('poses')) startPoseSheet(params.get('poses'));
 // Dev aid: ?qa=1 the pose sheet with props in hand and the hands marked, ?qa=lint the episode lint (js/qa.js).
-else if (params.get('qa')) startQA(params.get('qa'));
+else if (params.get('qa') && startQA(params.get('qa'))) { /* the QA page runs itself */ }
 else { showUI(); requestAnimationFrame(frame); }
 
 // Exposed for tinkering from the dev console.

@@ -225,7 +225,7 @@ castawayEpisode({
 | `dig` | `with` (`hands`: on hands and knees, or `shovel`: standing, the shovel turns up from nowhere), `for` | Creates and grows a hole in front of Wilson |
 | `pickup`, `put` | `what`, `on` | Props: `coconut` (the one from the painted palm), `shell`, `forest`, `stick`, `sprout`, `fish`, `boot`, `book`, `fire`, and for the stories `cutlery`, `bird`, `spit`, `button`, `lifeboat`, `hat`, `crate`, `sandwich`, `dinghy`, `sleigh`, `present`, `sack`, `ketchup`, `raft`, `chest`, `xmastree`, `xmasbox`, `fishbowl` |
 | `drop` | `what`, `from` (anchor, point or `sky`), `onto` (anchor or point), `time`, `bounce`, `exit` | Ballistic arc that always hits its target. `exit` for a kick or throw off screen |
-| `move` | `who` (`gull`, `crab`, `dolphin`, `hog`, `plane`, `shark`, or a prop), `path`, `time`, `grab`, `grabAt`, `exit`, `water`, `float` | Animals enter, act and leave along a smooth path. A swimmer with `water` (the sea's surface y) shows only above it and splashes as it breaks through. A prop rolls along the path; `"float": true` leaves it bobbing in the sea |
+| `move` | `who` (`gull`, `crab`, `dolphin`, `hog`, `plane`, `shark`, or a prop), `path`, `time`, `grab`, `grabAt`, `exit`, `water`, `float`, `land` | Animals enter, act and leave along a smooth path. A swimmer with `water` (the sea's surface y) shows only above it and splashes as it breaks through; it never crosses the sand (it hugs the shore instead) unless `"land": true`. A prop rolls along the path; `"float": true` leaves it bobbing in the sea |
 | `attach`, `detach` | `who`, `to` | Crab on Wilson's nose, or with `"to": "wilson.seat"` on the seat of his shorts. `detach` drops it (it also knocks a crab off mid-leap, such as one bouncing off his nose guard) |
 | `shake` | `who: "palm"`, `strength`, `for` | |
 | `fx` | `kind` (`bonk`, `dust`, `feathers`, `rain`, `splash`, `pop`, `sparkle`, `stardust`, `unravel`), `at` | `unravel`: bandage strips bursting off in every direction |
@@ -331,6 +331,7 @@ Three checks for the finesse: hands that hold things, props that come from somew
 | --- | --- | --- |
 | QA pose sheet: every pose holding what it holds in the stories, hands marked (near hand cyan, far hand magenta, elbows as rings) | `?qa=1`, `?qa=props` (only tiles with something in hand), `&at=1.2` freezes, `&dir=1` faces right; keys F, D, H, Space as on the pose sheet, G hides the marks. `testwilson.ps1 -QA` | `node snap.js --poses` writes `out/poses/*.png` |
 | Episode lint: plays every episode flat out, unseen, and lists findings | `?qa=lint`, `&ep=id` for one, `&runs=3` to play each three times (variants are random). `testwilson.ps1 -Lint` | `node lint.js [--ep id] [--runs 3] [--strict]` writes `out/lint.md` and `out/lint.json`; exits 1 on errors (with `--strict`, on warnings too) |
+| Sand mask over the scene: land red, swimmers' waterline points as dots (green at sea, red ashore) | `?qa=mask` with any other options, such as `&ep=special-delivery`. `testwilson.ps1 -Mask -Episode <id>` | |
 | Contact sheets: per episode, a close-up of Wilson each time he changes what he does | | `node snap.js [--ep id,id] [--skin pixel] [--time night] [--wide]` writes `out/episodes/<id>.jpg` |
 
 On Windows, `tools\qa\qa.ps1 lint` and `tools\qa\qa.ps1 snap` install Playwright the first time and run the headless checks. CI runs the lint and the contact sheets on every push to `test` (`.github/workflows/qa.yml`); the sheets and the report are attached to the run as an artifact.
@@ -342,9 +343,12 @@ What the lint reports (`web/js/qa.js`):
 | error | the story threw, or was still running after 420 s |
 | gear | a tool turned up in his hands with nothing to fetch it (the `gear` of a pose: shovel, bucket, paddles, binoculars, flare gun, axe, blanket) |
 | snap | `pickup` pulled a prop into his hand from more than 6 units away, or from nowhere |
-| swimmer | a swimmer (anything moved with `water`) inside the island's surf ellipse, where sand may show through it. Approximate until the sand mask from the painting replaces the ellipse |
+| swimmer | a swimmer (anything moved with `water`) has its waterline on the sand, by the sand mask |
+| route | a swimmer's scripted path crosses the beach and the engine kept it at sea (information) |
 | pop | `show` or `hide` made something appear or vanish in plain sight (information: sometimes that is the joke) |
 | leftover | something still in his hand when the story ended |
+
+**The sand mask.** `landMask()` in `island.js` reads the island off the scene as drawn (the painting, plus the flood on a washed-away island and the wider beach at low tide): a cell is land where red is well above blue (`LAND_WARM`); sea and surf foam are not. Kept per time of day, tide and damage. `onLand(x, y)` answers for a world point. A swimmer moved with `water` is checked at its waterline point each frame and, where its path runs over the sand, `keepAtSea` slides it out along the shore instead (4 units clear). `"land": true` on a `move` lets one come ashore on purpose.
 
 **Tools placed by the action.** A pose can place a tool itself instead of fitting it between his hands: `tool: { kind, x, y, ang, load }` (where the blade meets the shaft, from his hip in body units, forwards and down; the shaft's tilt from upright; how full the blade is) with `reachL: 'tool'` and `reachR: 'tool'`, and both arms solve their IK to the tool's grips (far hand on the handle, near hand halfway down). The shovel works this way: `SHOVEL_KEYS` in `wilson.js` is one shovelful as keyframes (`keyframes()` eases between them): blade on the sand, foot on it, pushed in, levered back, lifted level with a heap of sand (or sea, in a `scoop` of water), flicked up and out at `SHOVEL_TOSS`, where the sand leaves the blade. The part of the blade below the sand is hidden. The other two-handed gear moves to this in phase 4.
 

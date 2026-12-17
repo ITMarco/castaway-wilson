@@ -15,6 +15,7 @@
     .\testwilson.ps1 -Reset                          # wipe the saved island state, then play normally
     .\testwilson.ps1 -QA                             # pose sheet with props in hand and the hands marked
     .\testwilson.ps1 -Lint                           # episode lint report (add -Episode for one story)
+    .\testwilson.ps1 -Mask -Episode special-delivery # the story with the island's sand mask shown
 #>
 [CmdletBinding()]
 param(
@@ -84,7 +85,10 @@ param(
     [switch]$QA,
 
     # The episode lint: plays every episode (or -Episode) flat out and lists what breaks the illusion.
-    [switch]$Lint
+    [switch]$Lint,
+
+    # Play as normal with the island's sand mask over the scene: land in red, swimmers as dots.
+    [switch]$Mask
 )
 
 $ErrorActionPreference = 'Stop'
@@ -123,6 +127,7 @@ else {
 }
 if ($QA) { $query.qa = '1' }
 if ($Lint) { $query.qa = 'lint'; $query.state = 'fresh' }
+if ($Mask) { $query.qa = 'mask' }
 if ($PSBoundParameters.ContainsKey('Poses')) { $query.poses = if ($Poses -and $Poses[0]) { $Poses -join ',' } else { '1' } }
 if ($Hat) { $query.hat = $Hat }
 if ($Tide) { $query.tide = $Tide }

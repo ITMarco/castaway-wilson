@@ -8,13 +8,15 @@
      gear      a tool turned up in his hands with nothing to fetch it (shovel, bucket, paddles...)
      snap      "pickup" pulled a prop into his hand from further away than he can reach
      pop       "show" or "hide" made something appear or vanish in plain sight
-     swimmer   a swimmer (shark, dolphin...) inside the island's surf, where sand may show through it
+     swimmer   a swimmer (shark, dolphin...) on the sand: the island's sand mask says its waterline is ashore
+     route     a swimmer's scripted path crosses the beach, and the engine kept it at sea (worth a look)
      leftover  something still in his hand, or a visitor still on screen, after the story ended
-   Later phases make "swimmer" exact (a sand mask from the painting) and add grip checks. */
+   ?qa=mask plays the stories as normal with the sand mask over them (land in red, swimmers' waterline
+   points as dots: green at sea, red ashore). Later phases add grip checks. */
 
 const QA_STEP = 0.05, QA_MAX_T = 420;   // seconds of story time per episode before it counts as stuck
 const QA_REACH = 6;                      // world units: further than this from his hand is a snap
-const QA_LEVEL = { error: 3, gear: 2, snap: 2, swimmer: 2, leftover: 1, pop: 1 };
+const QA_LEVEL = { error: 3, gear: 2, snap: 2, swimmer: 2, route: 1, leftover: 1, pop: 1 };
 
 // What the current step is, so a finding can say where in the story it happened.
 let qaRun = null;
@@ -61,8 +63,6 @@ function qaWatchStep(s) {
   }
 }
 
-// The island's surf as an ellipse (island.js SHORE). Generous on purpose until phase 2's mask.
-function qaInSurf(x, y) { return ((x - ISLAND.x) / SHORE.surfRx) ** 2 + ((y - SHORE.cy) / SHORE.surfRy) ** 2 < 1; }
 const QA_GEAR_WORDS = { shovel: 'a shovel', bucket: 'a bucket', paddles: 'paddles', binoculars: 'binoculars', flaregun: 'a flare gun', axe: 'an axe', blanket: 'a blanket' };
 
 // Plays one episode to its end, unseen. Returns { id, findings, t }.
@@ -80,10 +80,12 @@ function qaLintEpisode(ep) {
       r.gear = gear || null;
       for (const k in W.animals) {
         const a = W.animals[k];
-        if (a.visible && a.water != null && a.y >= a.water - 3 && qaInSurf(a.x, a.y)) {
-          const f = qaFind('swimmer', `${k} swims inside the island's surf`);
+        if (!a.visible || a.water == null) continue;
+        if (a.rerouted) { a.rerouted = false; qaFind('route', `${k}'s path crosses the beach (kept at sea)`); }
+        if (a.y >= a.water - 3 && onLand(a.x, a.water)) {
+          const f = qaFind('swimmer', `${k} is on the sand`);
           f.x0 = Math.min(f.x0 ?? a.x, a.x); f.x1 = Math.max(f.x1 ?? a.x, a.x);
-          f.msg = `${k} swims inside the island's surf (x ${f.x0.toFixed(0)} to ${f.x1.toFixed(0)})`;
+          f.msg = `${k} is on the sand (x ${f.x0.toFixed(0)} to ${f.x1.toFixed(0)})`;
         }
       }
     }
@@ -131,7 +133,7 @@ function startLint() {
     report.forEach(m => m.findings.forEach(f => { totals[f.kind] = (totals[f.kind] || 0) + 1; }));
     window.QA_RESULT = { runs, totals, episodes: report };
     const esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
-    const col = { error: '#b3261e', gear: '#a05a00', snap: '#a05a00', swimmer: '#a05a00', pop: '#566', leftover: '#566' };
+    const col = { error: '#b3261e', gear: '#a05a00', snap: '#a05a00', swimmer: '#a05a00', route: '#566', pop: '#566', leftover: '#566' };
     box.innerHTML = `<h2 style="margin:0 0 4px">Castaway Wilson: episode lint</h2>
       <p style="margin:0 0 12px">${report.length} episodes, ${runs} run(s) each. ${Object.entries(totals).map(([k, n]) => `<b style="color:${col[k]}">${k}</b> ${n}`).join(' &middot; ') || 'Nothing found.'}</p>` +
       report.map(m => `<h3 style="margin:14px 0 2px">${esc(m.title)} <small style="font-weight:normal;color:#789">${esc(m.id)}, ${m.t} s</small></h3>` +
@@ -143,8 +145,24 @@ function startLint() {
   setTimeout(next, 50);
 }
 
-// ?qa=...: the checks instead of the screensaver.
+// ?qa=mask: the sand mask over the scene (drawn from render, see main.js).
+let QA_MASK = false;
+function drawLandOverlay(ctx) {
+  const m = landPicture(); if (!m) return;
+  ctx.save(); ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(m.canvas, m.X0, m.Y0, m.X1 - m.X0, m.Y1 - m.Y0);
+  for (const k in W.animals) {
+    const a = W.animals[k]; if (!a.visible || a.water == null) continue;
+    ctx.beginPath(); ctx.arc(a.x, a.water, 1.2, 0, TAU); ctx.fillStyle = onLand(a.x, a.water) ? '#ff2020' : '#20e060'; ctx.fill();
+    ctx.lineWidth = 0.3; ctx.strokeStyle = '#000'; ctx.stroke();
+  }
+  ctx.restore();
+}
+
+// ?qa=...: the checks instead of the screensaver (except mask, which is the screensaver plus the mask).
 function startQA(mode) {
   if (mode === 'lint') startLint();
+  else if (mode === 'mask') { QA_MASK = true; return false; }
   else startPoseSheet(mode, true);
+  return true;
 }

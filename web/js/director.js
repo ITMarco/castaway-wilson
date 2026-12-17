@@ -322,6 +322,12 @@ function build(s) {
             if ((a.y - a.water) * (ny - a.water) < 0) fx('splash', { x: nx, y: a.water });
           }
           a.x = nx; a.y = ny;
+          // a swimmer never crosses the beach: where the path runs over sand it hugs the shore instead
+          // (s.land: true lets one come ashore on purpose)
+          if (a.water != null && !s.land) {
+            const q = keepAtSea(a.x, a.water);
+            if (q.x !== a.x) { a.x = q.x; a.rerouted = true; }
+          }
           if (s.grab && !grabbed && f >= (s.grabAt || 0)) { grabbed = true; W.props[s.grab].state = s.who; W.props[s.grab].water = null; if (s.who === 'gull') fx('feathers', { x: nx, y: ny }); }
           if (u >= 1) { if (s.exit) { a.visible = false; if (grabbed) W.props[s.grab].state = 'hidden'; } return true; }
           return false;

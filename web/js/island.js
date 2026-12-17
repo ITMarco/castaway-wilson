@@ -511,6 +511,63 @@ function drawLowTide(ctx, t) {
   if (L) ctx.drawImage(L.canvas, L.X0, L.Y0, L.w, L.h);
 }
 
+/* ------------------------------------------------------------ the sand mask */
+// Which parts of the island are sand (or palm, grass, rocks) and which are sea, read off the scene as
+// it is drawn right now: Marco's painting, with the flood over a washed-away island and the wider
+// beach of low tide on top. Sand is warm (red well above blue); sea and surf foam are not. Kept per
+// scene, tide and amount of damage. onLand(x, y) answers for a world point; swimmers use it to stay
+// off the beach (see keepAtSea), the lint to catch any that don't, and ?qa=1 shows it (M key).
+const LAND_S = 2, LAND_WARM = 18;   // mask cells per world unit; how much redder than blue sand is
+const landCache = { key: null };
+function landMask() {
+  const a = art(), im = a && a.backdropImg; if (!im || !im.complete || !im.naturalWidth) return null;
+  const d = W.island.damage > 0.05 ? Math.round(W.island.damage) : 0;
+  const key = W.time + '|' + W.tide + '|' + d + '|' + a.k;
+  if (landCache.key === key) return landCache;
+  const X0 = ISLAND.x - SHORE.surfRx - 24, X1 = SHORE.right + 30, Y0 = SHORE.cy - 30, Y1 = SHORE.cy + 34;
+  const w = Math.ceil((X1 - X0) * LAND_S), h = Math.ceil((Y1 - Y0) * LAND_S);
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d', { willReadFrequently: true });
+  g.setTransform(LAND_S, 0, 0, LAND_S, -X0 * LAND_S, -Y0 * LAND_S);
+  g.drawImage(im, ISLAND.x - a.island.cx / a.k, ISLAND.y - a.island.cy / a.k, a.size[0] / a.k, a.size[1] / a.k);
+  const keepInk = INK; INK = null;
+  drawFlood(g, 0); drawLowTide(g, 0);
+  INK = keepInk;
+  const px = g.getImageData(0, 0, w, h).data, land = new Uint8Array(w * h);
+  // everything at or above the horizon is sky and far sea, never land
+  for (let i = 0, j = 0; i < land.length; i++, j += 4) land[i] = px[j] - px[j + 2] > LAND_WARM ? 1 : 0;
+  // the palm's crown and the sky behind are no concern: only rows near the beach count
+  for (let y = 0; y < h; y++) if (Y0 + y / LAND_S < HORIZON + 1) land.fill(0, y * w, (y + 1) * w);
+  return Object.assign(landCache, { key, X0, Y0, X1, Y1, w, h, land, canvas: null });
+}
+function onLand(x, y) {
+  const m = landMask(); if (!m || x < m.X0 || x >= m.X1 || y < m.Y0 || y >= m.Y1) return false;
+  const i = Math.floor((y - m.Y0) * LAND_S) * m.w + Math.floor((x - m.X0) * LAND_S);
+  return m.land[i] === 1;
+}
+// A point moved out from the island's middle until it is in the sea, with room to spare (margin).
+function keepAtSea(x, y, margin = 4) {
+  if (!onLand(x, y)) return { x, y };
+  const cx = W.island.damage > 0.05 ? (shoreX(W.island.damage) + SHORE.right) / 2 : ISLAND.x;
+  let ux = (x - cx) / SHORE.surfRx, uy = (y - SHORE.cy) / SHORE.surfRy; const l = Math.hypot(ux, uy) || 1;
+  ux /= l; uy /= l;
+  for (let k = 0.5; k < 80; k += 0.5) {
+    const px = x + ux * k * SHORE.surfRx / SHORE.surfRy * 0.6, py = y + uy * k * 0.25;
+    if (!onLand(px, py)) return { x: px + Math.sign(ux || 1) * margin, y: py };
+  }
+  return { x, y };
+}
+// The mask as a picture (for ?qa=1 and the lint's debugging): land tinted red.
+function landPicture() {
+  const m = landMask(); if (!m) return null;
+  if (m.canvas) return m;
+  const c = document.createElement('canvas'); c.width = m.w; c.height = m.h;
+  const g = c.getContext('2d'), img = g.createImageData(m.w, m.h);
+  for (let i = 0; i < m.land.length; i++) if (m.land[i]) { img.data[i * 4] = 255; img.data[i * 4 + 1] = 40; img.data[i * 4 + 2] = 40; img.data[i * 4 + 3] = 110; }
+  g.putImageData(img, 0, 0); m.canvas = c;
+  return m;
+}
+
 /* --------------------------------------------------------------- visitors */
 // Passers-by that come and go on their own, whatever Wilson is doing: a gull crossing the sky,
 // a dolphin leaping far out, a plane far too high up to see him. Independent of the episodes,

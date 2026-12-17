@@ -24,8 +24,8 @@ A running list of what is done and what is next, so work can pick up after a bre
 
 Plan: https://claude.ai/artifact/LfMCWAS1YW4QikBTYfX5rD
 
-1. QA harness and lint: `?qa=1`, `?qa=lint`, `tools/qa/` (done on `test`).
-2. Sea mask and swimmers (shark through the island).
+1. QA harness and lint: `?qa=1`, `?qa=lint`, `tools/qa/` (done on `test`). Shovel pulled forward from 4 (done).
+2. Sea mask and swimmers (shark through the island): `landMask`/`onLand`/`keepAtSea`, `?qa=mask` (done on `test`).
 3. Grip hands and one-handed props (fish outside the fist, rod).
 4. Two-handed gear placed by the action, keyframed shovel, paddle and cast.
 5. Fetch and stow: gear comes from somewhere.
