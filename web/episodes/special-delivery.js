@@ -172,15 +172,15 @@ castawayEpisode({
     { "do": "hide", "what": "dinghy" },
     { "do": "tweak", "what": "shark", "front": false },
 
-    { "comment": "and he swims for it, the fin right behind him" },
+    { "comment": "and he swims for it, the fin circling him all the way" },
     { "do": "face", "dir": "right" },
     { "together": [
-      { "do": "walk", "to": 92, "anim": "swim", "speed": 4.6 },
-      { "do": "move", "who": "shark", "path": [{ "at": "wilson", "dx": 10, "dy": 15 }, { "at": "wilson", "dx": -20, "dy": 7.5 }, { "at": "wilson", "dx": 6, "dy": 7.5 }, [76, 140.5]], "water": 134, "time": 14 }
+      { "do": "walk", "to": 84, "anim": "swim", "speed": 4.6 },
+      { "do": "circle", "who": "shark", "around": "wilson", "r": 26, "rTo": 14, "depth": 3, "speed": 14, "water": 134, "time": 30, "untilAshore": true }
     ] },
     { "together": [
       { "do": "run", "to": "palm", "offset": -11, "anim": "panic" },
-      { "do": "move", "who": "shark", "path": [[78, 140.5], [86, 140.5], [70, 141], ["L-30", 141]], "water": 134, "time": 4.5 }
+      { "do": "circle", "who": "shark", "around": { "at": "shore", "dx": -12, "sea": true }, "r": 10, "depth": 2.5, "speed": 18, "water": 134, "time": 3.4, "exit": "L-30" }
     ] },
     { "do": "hide", "what": "shark" },
     { "do": "face", "dir": "left" },

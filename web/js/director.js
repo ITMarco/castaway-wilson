@@ -289,6 +289,51 @@ function build(s) {
         }
       }, () => { g.scooping = false; g.scoopWet = false; });
     }
+    // A swimmer circling someone: { "do": "circle", "who": "shark", "around": "wilson", "r": 24, "rTo": 12,
+    // "time": 14 }. It orbits the spot (which may move: "wilson" follows him as he swims), passing in
+    // front of him and behind ("depth": how far nearer and further, default 3), "r" easing to "rTo"
+    // over the time, "speed" in turns a minute (default 13), "spin": -1 the other way round. Never over
+    // the sand (it hugs the shore). "untilAshore": true ends it once Wilson stops swimming or is out of the water;
+    // "exit": "L-30" then swims off to that x. "water" as for move.
+    case 'circle': {
+      const a = W.animals[s.who], dep = s.depth ?? 3, spin = s.spin ?? 1, w = (s.speed ?? 13) / 60 * TAU;
+      const centre = () => typeof s.around === 'string' ? anchor(s.around) : resolvePt(s.around);
+      let ang = 0, w0, off, from = null, leaving = null, lt = 0;
+      return {
+        update(dt) {
+          if (!started) {
+            started = true; w0 = s.water ?? a.water ?? SEA_Y; off = a.visible && a.water != null ? a.y - a.water : 6.5;
+            // join the circle where it already is (or behind him, coming in from the left)
+            const c = centre();
+            if (a.visible) { ang = Math.atan2(clamp((a.water - w0) / dep, -1, 1), (a.x - c.x) / (s.r || 20)); from = { x: a.x, w: a.water ?? w0 }; }
+            else ang = Math.PI * 0.9;
+            a.visible = true; a.state = 'free'; a.water = w0;
+          }
+          t += dt;
+          if (leaving) {
+            lt += dt; const k = ease(clamp(lt / leaving.time, 0, 1));
+            a.x = lerp(leaving.x0, leaving.x1, k); a.water = lerp(leaving.w, w0 + dep, k); a.y = a.water + off;
+            a.dir = leaving.x1 > leaving.x0 ? 1 : -1; a.ang = 0; a.front = false;
+            const q = keepAtSea(a.x, a.water); a.x = q.x;
+            return k >= 1;
+          }
+          const u = s.time ? clamp(t / s.time, 0, 1) : 0, r = lerp(s.r ?? 20, s.rTo ?? s.r ?? 20, u), c = centre();
+          ang += dt * w * spin;
+          let x = c.x + Math.cos(ang) * r, wl = w0 + Math.sin(ang) * dep;
+          if (from) { const k = ease(clamp(t / 1.2, 0, 1)); x = lerp(from.x, x, k); wl = lerp(from.w, wl, k); if (k >= 1) from = null; }
+          const q = keepAtSea(x, wl); x = q.x;
+          if (Math.abs(x - a.x) > 0.01) a.dir = x > a.x ? 1 : -1;
+          a.x = x; a.water = wl; a.y = wl + off; a.ang = 0;
+          a.front = Math.sin(ang) > 0;   // the near half of the circle: drawn in front of him
+          const over = (s.time != null && t >= s.time) || (s.untilAshore && t > 1 && (!wilsonWet() || W.wilson.anim !== 'swim'));
+          if (!over) return false;
+          if (s.exit == null) { a.front = false; return true; }
+          const x1 = resolveX(s.exit);
+          leaving = { x0: a.x, x1, w: a.water, time: s.exitTime ?? Math.max(1.5, Math.abs(x1 - a.x) / 30) };
+          return false;
+        }
+      };
+    }
     case 'move': {
       // A prop can be moved along a path too: it rolls as it goes, and "float": true leaves it
       // bobbing in the sea (drawn half under water).
