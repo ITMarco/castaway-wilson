@@ -58,6 +58,7 @@ function build(s) {
   }
   if (s.do === 'nap') return sequence(napBlocks(s));
   if (s.do === 'fish') return sequence(fishBlocks(s));
+  if (s.do === 'fetch' || s.do === 'stow') return sequence(stashBlocks(s));   // stash.js
   if (s.comment && !s.do) return sequence([]);   // { "comment": "..." } just labels a part of the script
   if (s.together) return together(s.together);
   if (s.if) return branch(s);
@@ -83,6 +84,7 @@ function build(s) {
       g.from = null; updateWilson(0);
     });
     case 'anim': return timed(() => setAnim(g, s.anim));
+    case 'stash': return stashStep(s);   // one rummage in the briefcase or a hand to his pocket (fetch, stow)
     case 'say': case 'think': {
       const who = s.who || 'wilson';
       // "keep": true leaves the bubble up after the block, for cloud blocks to play with.
@@ -452,9 +454,9 @@ function fishBlocks(s) {
   if (c === 'random') { const r = Math.random(); c = r < 0.45 ? 'fish' : r < 0.725 ? 'boot' : 'nothing'; }
   const start = [
     { do: 'rise' },
+    { do: 'fetch', what: 'rod', back: false },   // out of the briefcase (stash.js)
     { do: 'walk', to: s.at ?? { random: [89, 96] } },
     { do: 'face', dir: 'left' },
-    { do: 'rod', hold: true },
     // the line goes out as the rod whips forward (the cast anim's forward swing starts at 0.3 s)
     { together: [{ do: 'anim', anim: 'cast', for: 0.8 }, { then: [{ do: 'wait', for: 0.36 }, { do: 'rod', cast: FISH_CAST }] }] },
     { do: 'anim', anim: 'fish', for: s.for ?? [4, 8] }
@@ -466,11 +468,13 @@ function fishBlocks(s) {
       { do: 'drop', what: 'fish', from: 'bob', onto: 'wilson.hand', time: 0.7, catch: true },
       { do: 'rod', cast: null },
       { do: 'anim', anim: 'cheer', for: 1.4 },
-      { do: 'set', values: { fish: { add: 1 } } }
+      { do: 'set', values: { fish: { add: 1 } } },
+      { do: 'stow', what: 'rod' }
     ],
     boot: [
       { do: 'drop', what: 'boot', from: 'bob', onto: 'wilson.hand', time: 0.7, catch: true },
       { do: 'rod', cast: null },
+      { do: 'stow', what: 'rod' },
       { do: 'face', dir: 'camera' },
       { do: 'anim', anim: 'stare', for: 1.6 },
       { together: [{ do: 'anim', anim: 'ouch', for: 1.2 }, { do: 'say', kind: 'grawlix', for: 1.2 }] },
@@ -485,7 +489,8 @@ function fishBlocks(s) {
       { do: 'rod', bite: 0, for: 0.3 },
       { do: 'anim', anim: 'fish', for: 2 },
       { do: 'rod', cast: null },
-      { do: 'anim', anim: 'shrug', for: 1.4 }
+      { do: 'anim', anim: 'shrug', for: 1.4 },
+      { do: 'stow', what: 'rod' }
     ]
   }[c] || [];
   return [...start, { do: 'rod', bite: 1, for: 0.3 }, { do: 'anim', anim: 'reel', for: 2.6 }, ...ending, { do: 'hide', what: 'rod' }];

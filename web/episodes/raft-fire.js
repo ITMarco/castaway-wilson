@@ -21,9 +21,11 @@ castawayEpisode({
     { "do": "anim", "anim": "shrug", "for": 1.2 },
     { "comment": "X marks the spot" },
     { "do": "think", "icon": "x", "for": 1.4 },
+    { "do": "fetch", "what": "shovel", "back": false },
     { "do": "walk", "to": 126 },
     { "do": "face", "dir": "left" },
     { "do": "dig", "with": "shovel", "for": 3.2 },
+    { "do": "stow", "what": "shovel" },
     { "comment": "klonk" },
     { "do": "show", "what": "chest", "at": { "at": "hole" } },
     { "do": "fx", "kind": "bonk", "at": { "at": "hole", "dy": -4 } },
@@ -69,6 +71,7 @@ castawayEpisode({
     { "do": "think", "icon": "boat", "for": 1.6 },
     { "do": "anim", "anim": "cheer", "for": 1 },
     { "comment": "she needs a proper launch: a flare, aimed up and over the bows" },
+    { "do": "fetch", "what": "flaregun" },
     { "do": "anim", "anim": "aim", "for": 1.1 },
     {
       "together": [
@@ -103,6 +106,8 @@ castawayEpisode({
       ]
     },
     { "do": "anim", "anim": "cheer", "for": 0.8 },
+    { "do": "stow", "what": "flaregun" },
+    { "do": "fetch", "what": "bucket", "back": false },
     { "do": "run", "to": 131 },
     { "do": "face", "dir": "left" },
     { "comment": "round one" },
@@ -148,6 +153,7 @@ castawayEpisode({
         }
       ]
     },
+    { "do": "stow", "what": "bucket" },
     { "do": "fx", "kind": "smoke", "at": { "at": "raft", "dy": -6 } },
     { "do": "expression", "is": "exhausted", "for": 2 },
     { "do": "anim", "anim": "pant", "for": 1.6 },

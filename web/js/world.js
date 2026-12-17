@@ -11,7 +11,7 @@ function resetWorld() {
   Object.assign(W.animals.gull, { visible: false, sit: 0, hurt: 0, daze: 0, bandage: 0, hop: false, tilt: 0, float: false }); W.animals.crab.visible = false; W.animals.crab.snap = 0; W.animals.crab.cig = false; Object.assign(P.cig, { state: 'hidden', lit: 0 }); Object.assign(P.phone, { state: 'hidden', screen: null, zoom: 0, progress: 0, rot: 0 }); W.animals.dolphin.visible = false;
   Object.assign(W.animals.hog, { visible: false, pose: 'stand', cutlery: false, eyes: 'open' });
   for (const k of ['cutlery', 'bird', 'spit', 'button', 'lifeboat', 'hat']) Object.assign(P[k], { state: 'hidden', cooked: 0, eaten: 0, sink: 0, far: 0 });
-  Object.assign(W.wilson, { fat: 0, under: 0, ride: null, y: GROUND, popped: false, flush: 0, noseGuard: 0 }); P.fish.cooked = 0;
+  Object.assign(W.stash, { open: 0, emerge: 1, busy: false }); Object.assign(W.wilson, { carry: null, stashAct: null, fat: 0, under: 0, ride: null, y: GROUND, popped: false, flush: 0, noseGuard: 0 }); P.fish.cooked = 0;
   Object.assign(P.crate, { state: 'hidden', chute: 0, open: false }); Object.assign(P.sandwich, { state: 'hidden', bites: 0 }); P.bird.bites = 0; P.fish.bites = 0;
   Object.assign(P.dinghy, { state: 'hidden', chute: 0, packed: true, inflate: 0, hose: false, tow: false, drape: false, bitten: false, rot: 0, sink: 0, water: null });
   Object.assign(W.animals.plane, { visible: false }); Object.assign(W.animals.shark, { visible: false, bite: 0, ang: 0, front: false });

@@ -199,6 +199,11 @@ function updateWilson(dt) {
       for (const k in W.props) { const q = W.props[k]; if (q.state === 'held' && EDIBLE.includes(q.kind)) q.bites = Math.min(5, (q.bites || 0) + 1); }
     }
   } else g.biteN = -1;
+  // gear in his hands: was he carrying it (fetched from the briefcase), or did it come from nowhere?
+  // Either way he holds on to it afterwards, until a stow block puts it away.
+  const gear = g.pose && g.pose.gear;
+  if (gear !== g.lastGear) { g.gearFrom = gear ? (g.carry === gear ? 'carry' : 'nowhere') : null; g.lastGear = gear; }
+  if (gear && STASH_GEAR.includes(gear)) g.carry = gear;
   // the shovelful leaves the blade at the toss, up and out in front of him (a scoop block throws its own)
   if (g.anim === 'shovel') {
     const n = Math.floor(g.at / SHOVEL_T - SHOVEL_TOSS);
@@ -278,9 +283,12 @@ function rig(g) {
   const planted = p.plant !== false && p.hip >= 6;
   r.ground = g.y + (g.depth || 0);   // the sand under him (the shovel's blade hides below it)
   // a rod or stick in his hand runs across his fist: the wrist turns to it (see sheetRig's arm)
+  const ca = g === W.wilson ? carryAxis(g, p, d) : null;   // a shaft he carries (stash.js)
+  if (ca && !p.gripR) p.gripR = ca;
   if (!p.gripR && W.props.rod.state === 'held') { const a = p.rod != null ? p.rod : 0.95; p.gripR = { x: d * Math.cos(a), y: -Math.sin(a) }; }
   if (sheetWilson()) sheetRig(r, p, fat, planted ? fy : null, g.popped);
-  if (r.tool) r.tool.wet = !!g.scoopWet;   // a shovelful of sea, when he tries to shovel the sea away
+  if (r.tool) r.tool.wet = !!g.scoopWet;
+  r.carryAxis = ca;   // a shovelful of sea, when he tries to shovel the sea away
   return r;
 }
 
@@ -479,7 +487,7 @@ function shiftRig(r, dy) {
     if (!o || typeof o !== 'object' || seen.has(o) || Object.getPrototypeOf(o) !== Object.prototype && !Array.isArray(o)) return;
     seen.add(o);
     if (typeof o.x === 'number' && typeof o.y === 'number' && !Array.isArray(o)) o.y += dy;
-    for (const k in o) if (k !== 'part' && k !== 'A') walk(o[k]);
+    for (const k in o) if (k !== 'part' && k !== 'A' && !(o === r && (k === 'up' || k === 'fwd'))) walk(o[k]);   // directions, not points
   };
   walk(r);
 }
@@ -542,6 +550,7 @@ function sheetRig(r, p, fat = 0, ground, popped) {
     let T = { x: S0.x + tx / tl * reach, y: S0.y + ty / tl * reach };
     if (to === 'eye') { const m = { x: r.eye.x + d * 2.2 * WILSON_SCALE, y: r.eye.y + 1.2 }; T = { x: lerp(m.x, T.x, away || 0), y: lerp(m.y, T.y, away || 0) }; }
     if (to === 'tool' && r.tool) T = a === r.armL ? r.tool.gripL : r.tool.gripR;
+    if (to === 'stash' || to === 'pocket') { const m = stashReach(r, p, to); T = { x: lerp(m.x, T.x, away || 0), y: lerp(m.y, T.y, away || 0) }; }
     if (to === 'mouth') { const m = { x: r.mouth.x + d * 1.4 * WILSON_SCALE, y: r.mouth.y + 0.5 }; T = { x: lerp(m.x, T.x, away || 0), y: lerp(m.y, T.y, away || 0) }; }
     const solve = (T, extra) => {
       let vx = T.x - S0.x, vy = T.y - S0.y; const len = Math.hypot(vx, vy) || 1; vx /= len; vy /= len;
@@ -793,6 +802,7 @@ const drawNow = p => (p.state === 'held') === HELD_PASS;
 function drawHeldProps(ctx, C) {
   HELD_PASS = true;
   try {
+    drawCarry(ctx, W.wilson.rig);
     drawRod(ctx, C); drawStick(ctx, C); drawSmallProps(ctx, C); drawPhone(ctx, C); drawSandwich(ctx, C); drawBird(ctx, C);
     for (const key of ['coconut', 'shell']) { const p = W.props[key]; if (p.state === 'held') drawCoconut(ctx, C, p.x, p.y, p.rot, p.kind); }
     if (W.props.forest.state === 'held') drawForest(ctx, C);
@@ -818,6 +828,7 @@ function drawWilson(ctx, C) {
     if (!dark) { const keep = TINT; TINT = null; drawHeldProps(ctx, C); TINT = keep; }
     drawXf(ctx, A.hand);
     if (gear === 'flaregun' && !dark) drawFlareGun(ctx, A);
+    if (!dark) drawCarryAfter(ctx, A);
     if (gear === 'axe') drawAxe(ctx, dark ? A : other, dark ? other : A, dark);
     if (gear === 'blanket' && !dark) drawBlanket(ctx, other, A);
   });
@@ -880,7 +891,7 @@ function bladeAt(ctx, at, ang, len, wid, fill) {
 // The canoe paddle, where the pose put it (r.tool). Drawn after the boat (main.js), since it is
 // outside the hull on his near side, and then his hands again over it so they close round it.
 // Under the water the blade shows faintly through the sea.
-function drawPaddle(ctx, r) {
+function drawPaddle(ctx, r, dry) {
   const T = r.tool, S = WILSON_SCALE, v = { x: -T.ux, y: -T.uy }, n = { x: -v.y, y: v.x };
   const wood = (a, b, w) => woodStroke(ctx, a, b, w);
   const blade = () => {
@@ -900,6 +911,7 @@ function drawPaddle(ctx, r) {
   };
   const top = view.top - 10;
   ctx.save(); ctx.beginPath(); ctx.rect(-1e3, top, 3e3, SEA_Y - top); ctx.clip(); paint(); ctx.restore();
+  if (dry) { paint(); return; }
   if (Math.max(T.socket.y, T.tip.y) > SEA_Y) {
     ctx.save(); ctx.beginPath(); ctx.rect(-1e3, SEA_Y, 3e3, 200); ctx.clip(); ctx.globalAlpha = 0.3; paint(); ctx.restore();
     // a ring of ripples where the paddle goes into the sea

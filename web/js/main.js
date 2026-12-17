@@ -102,6 +102,7 @@ function render() {
   drawXmasTree(ctx, C);   // the palm's Christmas decorations, if it has any
   // Cast and props: cartoon sprites with outlines.
   drawHole(ctx, C);
+  drawStash(ctx, C);   // his briefcase by the palm
   drawSprout(ctx, C);
   drawFire(ctx, C);
   drawRaft(ctx, C);

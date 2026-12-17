@@ -76,7 +76,7 @@ function qaLintEpisode(ep) {
       updateWorld(QA_STEP); r.t += QA_STEP;
       if (current !== ep) break;
       const g = W.wilson, gear = g.pose && g.pose.gear;
-      if (gear && gear !== r.gear) qaFind('gear', `${QA_GEAR_WORDS[gear] || gear} appears in his hands (anim ${g.anim})`);
+      if (gear && gear !== r.gear && g.gearFrom !== 'carry') qaFind('gear', `${QA_GEAR_WORDS[gear] || gear} appears in his hands (anim ${g.anim})`);
       r.gear = gear || null;
       for (const k in W.animals) {
         const a = W.animals[k];
@@ -92,6 +92,7 @@ function qaLintEpisode(ep) {
     if (current === ep) qaFind('error', `still running after ${QA_MAX_T} s`);
     else {
       for (const k in W.props) if (W.props[k].state === 'held') qaFind('leftover', `${k} still in his hand when the story ends`);
+      if (W.wilson.carry && !W.wilson.ride) qaFind('leftover', `${W.wilson.carry} still in his hand when the story ends (stow it)`);
     }
   } catch (e) {
     qaFind('error', String(e && e.stack || e).split('\n').slice(0, 3).join(' | '));

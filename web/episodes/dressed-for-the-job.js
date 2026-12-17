@@ -28,6 +28,7 @@ castawayEpisode({
     { "do": "walk", "to": 166 },
     { "do": "change", "into": "firefighter", "side": -1, "for": 3.2 },
     { "do": "anim", "anim": "cheer", "for": 0.8 },
+    { "do": "fetch", "what": "bucket", "back": false },
     { "do": "walk", "to": 141 },
     { "do": "face", "dir": "left" },
     {
@@ -43,6 +44,7 @@ castawayEpisode({
         }
       ]
     },
+    { "do": "stow", "what": "bucket" },
     { "do": "hide", "what": "fire" },
     { "do": "fx", "kind": "smoke", "at": { "at": "fire", "dy": -3 } },
     { "do": "say", "text": "All in a day's work.", "for": 2 },

@@ -123,6 +123,7 @@ castawayEpisode({
     { "do": "anim", "anim": "pickUp", "for": 0.5 },
     { "do": "face", "dir": "left" },
     { "do": "move", "who": "dinghy", "path": [[114, 133], [82, 134], [62, 134]], "time": 1.8, "float": true },
+    { "do": "fetch", "what": "paddle" },
     { "do": "walk", "to": "dinghy", "speed": 7 },
     { "do": "board", "what": "dinghy" },
     { "do": "face", "dir": "left" },
@@ -155,6 +156,7 @@ castawayEpisode({
     { "do": "tweak", "what": "shark", "bite": 0, "for": 0.12 },
     { "do": "fx", "kind": "bonk", "at": { "at": "dinghy", "dy": -5 } },
     { "do": "tweak", "what": "dinghy", "bitten": true },
+    { "do": "stow", "what": "paddle", "lost": true },
     { "do": "board", "what": null },
     { "together": [
       { "do": "move", "who": "shark", "path": [{ "at": "dinghy", "dx": 14, "dy": -8 }, { "at": "dinghy", "dx": 2, "dy": 0 }, { "at": "dinghy", "dx": -10, "dy": 14 }], "water": 134, "time": 0.6 },

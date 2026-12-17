@@ -18,6 +18,7 @@ castawayEpisode({
     { "do": "think", "icon": "boat", "for": 1.4 },
     { "do": "anim", "anim": "wave", "for": 1.6 },
     { "comment": "the rescue flare: out of nowhere, aimed at the sky, fired" },
+    { "do": "fetch", "what": "flaregun" },
     { "do": "tweak", "what": "ship", "speed": 3, "for": 2 },
     { "do": "anim", "anim": "aim", "for": 1.1 },
     {
@@ -26,6 +27,7 @@ castawayEpisode({
         { "do": "flare", "text": "HAPPY NEW YEAR", "time": 1.6 }
       ]
     },
+    { "do": "stow", "what": "flaregun" },
     { "do": "anim", "anim": "lookUp", "for": 3.4 },
     { "comment": "that is not what it was supposed to say" },
     { "do": "anim", "anim": "stare", "for": 1.4 },

@@ -25,9 +25,11 @@ castawayEpisode({
     { "do": "anim", "anim": "cheer", "for": 1.2 },
 
     { "comment": "the box of decorations, buried in the same spot every year" },
+    { "do": "fetch", "what": "shovel", "back": false },
     { "do": "walk", "to": 126 },
     { "do": "face", "dir": "left" },
     { "do": "dig", "with": "shovel", "for": 2.6 },
+    { "do": "stow", "what": "shovel" },
     { "do": "show", "what": "xmasbox", "at": { "at": "hole" } },
     { "do": "fx", "kind": "bonk", "at": { "at": "hole", "dy": -4 } },
     { "do": "anim", "anim": "startle", "for": 0.6 },

@@ -17,6 +17,7 @@ castawayEpisode({
     { "do": "anim", "anim": "stare", "for": 1.6 },
     { "do": "think", "icon": "?", "for": 1.2 },
     { "comment": "a closer look" },
+    { "do": "fetch", "what": "binoculars" },
     {
       "together": [
         { "do": "anim", "anim": "binoculars", "for": 10.4 },
@@ -49,7 +50,8 @@ castawayEpisode({
             { "do": "say", "who": "poseidon", "kind": "grawlix", "for": 1.8 },
             { "do": "tweak", "what": "poseidon", "wag": 0, "for": 0.2 },
             { "comment": "confiscated" },
-            { "do": "tweak", "what": "poseidon", "reach": 1, "for": 1.2 }
+            { "do": "tweak", "what": "poseidon", "reach": 1, "for": 1.2 },
+            { "do": "stow", "what": "binoculars", "lost": true }
           ]
         }
       ]

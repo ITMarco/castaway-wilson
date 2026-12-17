@@ -49,11 +49,13 @@ castawayEpisode({
       "do": "run",
       "to": 142
     },
+    { "do": "fetch", "what": "shovel" },
     {
       "do": "dig",
       "with": "shovel",
       "for": 3.6
     },
+    { "do": "stow", "what": "shovel" },
     {
       "if": {
         "pinches": ">0"

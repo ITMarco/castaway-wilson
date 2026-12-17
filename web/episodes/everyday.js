@@ -69,6 +69,7 @@ castawayEpisode({
     {
       "do": "rise"
     },
+    { "do": "fetch", "what": "binoculars", "back": false },
     {
       "do": "walk",
       "to": {
@@ -166,7 +167,8 @@ castawayEpisode({
           170
         ]
       }
-    }
+    },
+    { "do": "stow", "what": "binoculars" }
   ]
 });
 castawayEpisode({
