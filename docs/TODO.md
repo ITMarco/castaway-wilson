@@ -29,7 +29,7 @@ Plan: https://claude.ai/artifact/LfMCWAS1YW4QikBTYfX5rD
 3. Grip hands and one-handed props (fish outside the fist, rod).
 4. Two-handed gear placed by the action, keyframed shovel, paddle and cast.
 5. Fetch and stow: gear comes from somewhere.
-6. Motion pass.
+6. Motion pass. First up (Marco, 12-17): the swim stroke. The arms windmill stiffly (reads as a swastika); make it a real front crawl: one arm recovering over the water with a bent elbow while the other pulls underneath, hand entering ahead of the head, head turning to breathe.
 
 ## Next
 
