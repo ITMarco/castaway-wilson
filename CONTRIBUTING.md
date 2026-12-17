@@ -346,6 +346,8 @@ What the lint reports (`web/js/qa.js`):
 | pop | `show` or `hide` made something appear or vanish in plain sight (information: sometimes that is the joke) |
 | leftover | something still in his hand when the story ended |
 
+**Tools placed by the action.** A pose can place a tool itself instead of fitting it between his hands: `tool: { kind, x, y, ang, load }` (where the blade meets the shaft, from his hip in body units, forwards and down; the shaft's tilt from upright; how full the blade is) with `reachL: 'tool'` and `reachR: 'tool'`, and both arms solve their IK to the tool's grips (far hand on the handle, near hand halfway down). The shovel works this way: `SHOVEL_KEYS` in `wilson.js` is one shovelful as keyframes (`keyframes()` eases between them): blade on the sand, foot on it, pushed in, levered back, lifted level with a heap of sand (or sea, in a `scoop` of water), flicked up and out at `SHOVEL_TOSS`, where the sand leaves the blade. The part of the blade below the sand is hidden. The other two-handed gear moves to this in phase 4.
+
 The lint wraps the director's `build` to know which step is running, so a finding names the step and the nearest `comment` in the script.
 
 ## Planned

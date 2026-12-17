@@ -16,7 +16,29 @@ function stride(f, reach, knee, armSwing, armBase = 0) {
 }
 const SMOKE_T = 3.4;   // seconds per drag on the cigarette (see smoke and updateCig)
 const EAT_BITE = 0.9;   // seconds per mouthful (see eat and updateWilson)
-const SHOVEL_T = 1.2, BAIL_T = 1.5;   // seconds per shovelful / bucketful
+const SHOVEL_T = 1.8, BAIL_T = 1.5;   // seconds per shovelful / bucketful
+// Keyframes over a cycle (c 0..1): each frame is { c, ...numbers }; between two frames every number
+// eases in and out. The last frame should match the first, so the cycle loops without a jump.
+function keyframes(frames, c) {
+  let i = 0; while (i < frames.length - 2 && c >= frames[i + 1].c) i++;
+  const a = frames[i], b = frames[i + 1], k = ease(clamp((c - a.c) / ((b.c - a.c) || 1), 0, 1)), out = {};
+  for (const key in a) if (key !== 'c') out[key] = lerp(a[key], b[key] ?? a[key], k);
+  return out;
+}
+// One shovelful (see the shovel anim). x, y: where the blade meets the shaft, from his hip, forwards and down, in body
+// units (the sand is at y 10); ang: the shaft's tilt from upright, its handle back towards him
+// (pi/2 is level); load: sand on the blade; step: his near foot pressing down on the blade.
+const SHOVEL_TOSS = 0.8;   // the moment the sand leaves the blade
+const SHOVEL_KEYS = [
+  { c: 0,    x: 7.5, y: 9.0,  ang: 0.35, load: 0, lean: 0.28, hip: 9.6, knee: 0.25, step: 0,    head: -0.25 },   // blade on the sand
+  { c: 0.16, x: 7.3, y: 9.6,  ang: 0.25, load: 0, lean: 0.34, hip: 9.5, knee: 0.3,  step: 0.35, head: -0.3 },    // foot on the blade
+  { c: 0.34, x: 7.0, y: 11.8, ang: 0.2,  load: 0, lean: 0.4,  hip: 9.1, knee: 0.45, step: 0.15, head: -0.3 },    // pushed in
+  { c: 0.5,  x: 7.8, y: 9.7,  ang: 0.62, load: 1, lean: 0.52, hip: 8.8, knee: 0.6,  step: 0,    head: -0.25 },   // levered back
+  { c: 0.66, x: 7.2, y: -0.5, ang: 1.5,  load: 1, lean: 0.12, hip: 9.8, knee: 0.25, step: 0,    head: 0.05 },    // lifted, level
+  { c: SHOVEL_TOSS, x: 9.4, y: -3.8, ang: 2.0, load: 1, lean: 0.02, hip: 10, knee: 0.15, step: 0, head: 0.15 },   // flicked up and out
+  { c: 0.87, x: 8.8, y: -2.0, ang: 1.75, load: 0, lean: 0.06, hip: 10, knee: 0.15, step: 0,    head: 0.1 },     // tossed
+  { c: 1,    x: 7.5, y: 9.0,  ang: 0.35, load: 0, lean: 0.28, hip: 9.6, knee: 0.25, step: 0,    head: -0.25 }
+];
 const ANIMS = {
   idle: t => ({ armL: 0.14 + 0.04 * Math.sin(t * 2.1), armR: -0.1 + 0.04 * Math.sin(t * 2.1 + 1) }),
   walk: (t, g) => Object.assign(stride(g.walkPhase, 0.5, 0.95, 0.4), { lean: 0.06 + 0.02 * Math.cos(2 * g.walkPhase), head: 0.03 * Math.sin(2 * g.walkPhase) }),
@@ -47,10 +69,14 @@ const ANIMS = {
   peek: t => ({ lean: 0.75, hip: 8.5, legL: 0.35, legR: 0.1, kneeL: 0.5, kneeR: 0.35, head: -0.25, armL: 0.5, armR: 0.4, eyes: 'open' }),
   // digging like a dog: on hands and knees, scooping sand back between his legs
   dig: t => { const s = Math.sin(t * 13); return { plant: false, hip: 4.4, legL: 0.12, legR: 0.02, kneeL: 1.7, kneeR: 1.62, lean: 1.3, armL: 0.35 + 0.55 * s, armR: 0.35 - 0.55 * s, bendL: 0.25, bendR: 0.25, head: 0.8, mouth: 'smile' }; },
-  // digging with a shovel (it turns up from nowhere): push it in, lever, toss the sand over his shoulder
-  shovel: t => { const c = (t % SHOVEL_T) / SHOVEL_T, k = c < 0.45 ? ease(c / 0.45) : 1 - ease((c - 0.45) / 0.55);
-    return { gear: 'shovel', lean: lerp(0.12, 0.55, k), hip: lerp(10, 8.8, k), legL: 0.35, legR: -0.1, kneeL: lerp(0.15, 0.55, k), kneeR: 0.15,
-      armL: lerp(1.75, 0.95, k), bendL: lerp(0.45, 0.6, k), armR: lerp(1.35, 0.55, k), bendR: lerp(0.35, 0.15, k), head: lerp(0.15, -0.2, k), mouth: k > 0.5 ? 'flat' : 'smile' }; },
+  // digging with a shovel (it still turns up from nowhere: fetching it is phase 5 of the finesse pass).
+  // The shovel leads (SHOVEL_KEYS: where its blade is, how far the shaft tilts) and his hands reach
+  // for its grips; the body follows: plant the blade, foot on it, push it in, lever back, lift the
+  // load of sand level, flick it up and out onto the pile, and back down for the next.
+  shovel: t => { const c = (t % SHOVEL_T) / SHOVEL_T, k = keyframes(SHOVEL_KEYS, c);
+    return { gear: 'shovel', reachL: 'tool', reachR: 'tool', tool: { kind: 'shovel', x: k.x, y: k.y, ang: k.ang, load: k.load },
+      lean: k.lean, hip: k.hip, legL: 0.42, legR: -0.12 + k.step, kneeL: k.knee, kneeR: 0.15 + k.step * 1.6,
+      armL: 1.2, armR: 1.2, bendL: 0.5, bendR: 0.5, head: k.head, mouth: c > 0.3 && c < 0.55 ? 'flat' : c > 0.7 && c < 0.86 ? 'o' : 'smile', eyes: c > 0.36 && c < 0.5 ? 'closed' : 'open' }; },
   // bailing with a bucket (from nowhere): scoop low, swing it up and forward, fling, back down
   bail: t => { const c = (t % BAIL_T) / BAIL_T, k = c < 0.35 ? ease(c / 0.35) : c < 0.6 ? 1 - ease((c - 0.35) / 0.25) * 1.4 : -0.4 + ease((c - 0.6) / 0.4) * 0.4;
     // k: 1 bucket down in the sea, 0 hanging, -0.4 thrown up and out
@@ -151,6 +177,11 @@ function updateWilson(dt) {
       for (const k in W.props) { const q = W.props[k]; if (q.state === 'held' && EDIBLE.includes(q.kind)) q.bites = Math.min(5, (q.bites || 0) + 1); }
     }
   } else g.biteN = -1;
+  // the shovelful leaves the blade at the toss, up and out in front of him (a scoop block throws its own)
+  if (g.anim === 'shovel') {
+    const n = Math.floor(g.at / SHOVEL_T - SHOVEL_TOSS);
+    if (n >= 0 && n !== g.tossN) { g.tossN = n; if (!g.scooping) { const tip = shovelTip(g.rig), d = g.rig.d || 1; fx('fling', { what: 'sand', x: tip.x, y: tip.y, vx: d * (22 + rnd() * 12), vy: -40 - rnd() * 12, floor: GROUND + 1 }); } }
+  } else g.tossN = -1;
   // reeling in: the float (and whatever bit) comes in towards him through the water
   const rod = W.props.rod;
   if (g.anim === 'reel' && rod && rod.cast) {
@@ -218,7 +249,9 @@ function rig(g) {
   r.seat = { x: r.hip.x + up.x * 1.6 * S - fwd.x * (2.3 + fat * 2.6) * S, y: r.hip.y + up.y * 1.6 * S - fwd.y * (2.3 + fat * 2.6) * S };
   // standing poses are planted on the ground; sitting ones (low hip) and swimming are not
   const planted = p.plant !== false && p.hip >= 6;
+  r.ground = g.y + (g.depth || 0);   // the sand under him (the shovel's blade hides below it)
   if (sheetWilson()) sheetRig(r, p, fat, planted ? fy : null, g.popped);
+  if (r.tool) r.tool.wet = !!g.scoopWet;   // a shovelful of sea, when he tries to shovel the sea away
   return r;
 }
 
@@ -456,6 +489,14 @@ function sheetRig(r, p, fat = 0, ground, popped) {
   };
   const legFar = leg(r.legL, p.kneeL || 0), legNear = leg(r.legR, p.kneeR || 0);
 
+  // A tool the pose places (p.tool): the shaft from where it meets the blade up to the handle, and
+  // the two grips the hands reach for (far hand on the handle, near hand down the shaft).
+  if (p.tool) {
+    const T = p.tool, Sc = WILSON_SCALE, sock = { x: r.hip.x + d * T.x * Sc, y: r.hip.y + T.y * Sc };
+    const up = { x: -d * Math.sin(T.ang), y: -Math.cos(T.ang) }, along = k => ({ x: sock.x + up.x * k * Sc, y: sock.y + up.y * k * Sc });
+    // (up is kept as numbers, not an {x, y}: planting him moves every point in the rig, not directions)
+    r.tool = { kind: T.kind, load: T.load, ux: up.x, uy: up.y, socket: sock, top: along(SHOVEL_LEN), gripL: along(SHOVEL_LEN - 0.4), gripR: along(SHOVEL_LEN * 0.5) };
+  }
   // Arms: two-bone IK from the shoulder to the hand's target.
   const ua = C.upperArm, fa = C.forearm, cap = sleeveCap(), FH = handParts();
   const L1 = (dist(ua.shoulder, ua.elbow) * ARM_STRETCH + CAP_IN) * u, L2 = dist(fa.elbow, fa.hand) * ARM_STRETCH * u;
@@ -465,6 +506,7 @@ function sheetRig(r, p, fat = 0, ground, popped) {
     const reach = (L1 + L2) * (0.97 - 0.5 * clamp(bend, 0, 1));
     let T = { x: S0.x + tx / tl * reach, y: S0.y + ty / tl * reach };
     if (to === 'eye') { const m = { x: r.eye.x + d * 2.2 * WILSON_SCALE, y: r.eye.y + 1.2 }; T = { x: lerp(m.x, T.x, away || 0), y: lerp(m.y, T.y, away || 0) }; }
+    if (to === 'tool' && r.tool) T = a === r.armL ? r.tool.gripL : r.tool.gripR;
     if (to === 'mouth') { const m = { x: r.mouth.x + d * 1.4 * WILSON_SCALE, y: r.mouth.y + 0.5 }; T = { x: lerp(m.x, T.x, away || 0), y: lerp(m.y, T.y, away || 0) }; }
     let vx = T.x - S0.x, vy = T.y - S0.y; const len = Math.hypot(vx, vy) || 1; vx /= len; vy /= len;
     const D = Math.max(Math.abs(L1 - L2) + 0.5, Math.min(len, (L1 + L2) * 0.985));
@@ -702,7 +744,7 @@ function drawWilson(ctx, C) {
     drawXf(ctx, A.upper, null, outfitImg(A.upper.part.img, fit)); drawXf(ctx, A.cap, null, outfitImg(A.cap.part.img, fit)); drawXf(ctx, A.fore, null, outfitImg(A.fore.part.img, fit));
     elbowJoint(ctx, A);
     if (gear === 'paddles') drawPaddle(ctx, A);
-    if (gear === 'shovel' && !dark) drawShovel(ctx, other, A);
+    if (gear === 'shovel' && !dark) drawShovel(ctx, r);
     if (gear === 'bucket' && !dark) drawBucket(ctx, other, A, r.d);
     drawXf(ctx, A.hand);
     if (gear === 'flaregun' && !dark) drawFlareGun(ctx, A);
@@ -774,23 +816,40 @@ function drawPaddle(ctx, A) {
   woodStroke(ctx, top, end, 0.55);
   bladeAt(ctx, end, Math.atan2(v.y, v.x), 3.4 * S, 1.7 * S, lin(ctx, end.x - 1, end.y, end.x + 1, end.y, [[0, nc('#c28a4e')], [1, nc('#8f5f30')]]));
 }
-// A shovel held with both hands: the far hand on the handle, the near one lower down the shaft.
-function drawShovel(ctx, top, low) {
-  const a = top.hand.P, b = low.hand.P, S = WILSON_SCALE;
-  const vx = b.x - a.x, vy = b.y - a.y, l = Math.hypot(vx, vy) || 1, v = { x: vx / l, y: vy / l };
-  const grip = { x: a.x - v.x * 1.4 * S, y: a.y - v.y * 1.4 * S }, end = { x: b.x + v.x * 6.5 * S, y: b.y + v.y * 6.5 * S };
-  woodStroke(ctx, grip, end, 0.6);
-  woodStroke(ctx, { x: grip.x - v.y * 0.9, y: grip.y + v.x * 0.9 }, { x: grip.x + v.y * 0.9, y: grip.y - v.x * 0.9 }, 0.5);
-  const ang = Math.atan2(v.y, v.x);
-  ctx.save(); ctx.translate(end.x, end.y); ctx.rotate(ang);
+// The shovel, where the pose put it (rig: r.tool): a wooden shaft with a T-handle, a steel blade at
+// the bottom carrying its load of sand, and the part of the blade that is in the sand hidden.
+const SHOVEL_LEN = 10.5;   // body units from the blade to the handle
+function drawShovel(ctx, r) {
+  const T = r.tool; if (!T) return;
+  const S = WILSON_SCALE, U = { x: T.ux, y: T.uy }, v = { x: -U.x, y: -U.y }, a = T.top, b = T.socket;
+  const ground = (r.ground ?? GROUND) + 0.4;
+  woodStroke(ctx, { x: a.x + U.x * 0.3, y: a.y + U.y * 0.3 }, b, 0.6);
+  woodStroke(ctx, { x: a.x - v.y * 0.9, y: a.y + v.x * 0.9 }, { x: a.x + v.y * 0.9, y: a.y - v.x * 0.9 }, 0.5);
+  ctx.save();
+  // in the sand: only what is above it shows
+  ctx.beginPath(); ctx.rect(b.x - 40, b.y - 60, 80, ground - (b.y - 60)); ctx.clip();
+  ctx.translate(b.x, b.y); ctx.rotate(Math.atan2(v.y, v.x));
   const L = 3.6 * S, Wd = 2.6 * S;
   ctx.beginPath(); ctx.moveTo(-0.3, -Wd * 0.45); ctx.lineTo(L * 0.75, -Wd * 0.5); ctx.quadraticCurveTo(L * 1.05, -Wd * 0.2, L * 1.12, 0);
   ctx.quadraticCurveTo(L * 1.05, Wd * 0.2, L * 0.75, Wd * 0.5); ctx.lineTo(-0.3, Wd * 0.45); ctx.closePath();
   ctx.fillStyle = lin(ctx, 0, -Wd * 0.5, 0, Wd * 0.5, [[0, nc('#d7dde2')], [0.45, nc('#9aa4ad')], [1, nc('#5e6870')]]); ctx.fill();
   ctx.strokeStyle = '#1a0e08'; ctx.lineWidth = 0.32; ctx.stroke();
-  ctx.fillStyle = 'rgba(110,80,40,0.45)'; ctx.beginPath(); ctx.ellipse(L * 0.85, Wd * 0.1, L * 0.22, Wd * 0.3, 0, 0, TAU); ctx.fill();   // sand on the blade
+  ctx.fillStyle = 'rgba(110,80,40,0.45)'; ctx.beginPath(); ctx.ellipse(L * 0.85, Wd * 0.1, L * 0.22, Wd * 0.3, 0, 0, TAU); ctx.fill();   // damp sand on the steel
+  // the load: a heap of sand on the blade's face, up on the side away from the ground
+  if (T.load > 0.05) {
+    // local +y or -y, whichever is up on screen just now: the sand heaps up over the blade's top edge
+    const side = Math.cos(Math.atan2(v.y, v.x)) < 0 ? 1 : -1, h = 1.4 * S * T.load;
+    const sand = nc(T.wet ? '#6fa6cf' : W.time === 'night' ? '#b79e72' : '#e3c48c'), dark = nc(T.wet ? '#3f78a6' : '#b8955c');
+    const e0 = side * Wd * 0.38;
+    ctx.beginPath(); ctx.moveTo(L * 0.05, e0);
+    ctx.bezierCurveTo(L * 0.15, e0 + side * h, L * 0.75, e0 + side * h * 1.15, L * 0.98, e0 * 0.6);
+    ctx.closePath(); ctx.fillStyle = sand; ctx.fill(); ctx.strokeStyle = dark; ctx.lineWidth = 0.22; ctx.stroke();
+    ctx.fillStyle = dark; for (let i = 0; i < 5; i++) { ctx.beginPath(); ctx.arc(L * (0.2 + i * 0.14), e0 + side * h * (0.25 + (i % 2) * 0.3), 0.18, 0, TAU); ctx.fill(); }
+  }
   ctx.restore();
 }
+// Where the blade's tip is (for sand thrown off it).
+function shovelTip(r) { const T = r.tool, L = 3.6 * WILSON_SCALE; return T ? { x: T.socket.x - T.ux * L * 0.8, y: T.socket.y - T.uy * L * 0.8 } : r.armR.e; }
 // A bucket held by its rim in both hands, water slopping in it until it is flung out.
 function drawBucket(ctx, far, near, d) {
   const a = far.hand.P, b = near.hand.P, S = WILSON_SCALE;

@@ -239,13 +239,12 @@ function build(s) {
     case 'show': return once(() => { const p = W.props[s.what]; p.state = 'rest'; p.water = null; if (s.at) { const a = resolvePt(s.at); p.x = a.x; p.y = a.y; } });
     case 'hide': return once(() => { if (W.props[s.what]) W.props[s.what].state = 'hidden'; if (W.animals[s.what]) W.animals[s.what].visible = false; });
     case 'dig': {
-      const h = W.props.hole; let spawn = 0;
+      // "with": "hands" on hands and knees, or "shovel" standing (the shovel turns up from nowhere)
+      const h = W.props.hole, shovel = s.with === 'shovel'; let spawn = 0;
       return timed(() => {
-        // "with": "hands" on hands and knees, or "shovel" standing (the shovel turns up from nowhere)
-        const shovel = s.with === 'shovel';
         setAnim(g, shovel ? 'shovel' : 'dig');
         if (h.state === 'hidden') {
-          const k = (shovel ? 6.5 : 12) * WILSON_SCALE;
+          const k = (shovel ? 7.2 : 12) * WILSON_SCALE;
           // no digging in the sea: on a smaller island he turns round and digs on the sand
           if (onSand(g.x + g.dir * k, 2) !== g.x + g.dir * k) { g.dir = -g.dir; updateWilson(0); }
           h.state = 'rest'; h.size = 0; h.x = g.x + g.dir * k; h.y = GROUND + 0.5;
@@ -253,7 +252,10 @@ function build(s) {
       }, dt => {
         h.size = Math.min(1, h.size + dt / s.for);
         spawn -= dt;
-        if (spawn <= 0) { spawn = 0.12; fx('sand', { x: h.x, y: h.y - 1, vx: -g.dir * (25 + rnd() * 25) }); }
+        // by hand, sand flies all the time; with the shovel, a puff where the blade bites (the
+        // shovelful itself leaves the blade at the toss, see updateWilson)
+        const c = (g.at % SHOVEL_T) / SHOVEL_T, bite = c > 0.26 && c < 0.5;
+        if (spawn <= 0 && (!shovel || bite)) { spawn = shovel ? 0.1 : 0.12; fx('sand', { x: h.x, y: h.y - 1, vx: (shovel ? g.dir * 0.4 : -g.dir) * (25 + rnd() * 25) }); }
       });
     }
     // Moving the sea by hand: "with": "shovel" or "bucket", "what": "water" (flung far out to sea)
@@ -264,13 +266,14 @@ function build(s) {
       const bucket = s.with === 'bucket', period = bucket ? BAIL_T : SHOVEL_T, sand = s.what === 'sand';
       return timed(() => {
         from = W.island.damage; setAnim(g, bucket ? 'bail' : 'shovel');
-        if (sand) { const h = W.props.hole; h.state = 'rest'; h.size = 0.2; h.x = g.x + g.dir * 6.5 * WILSON_SCALE; h.y = GROUND + 0.5; }
+        if (sand) { const h = W.props.hole; h.state = 'rest'; h.size = 0.2; h.x = g.x + g.dir * 7.2 * WILSON_SCALE; h.y = GROUND + 0.5; }
+        g.scooping = !bucket; g.scoopWet = !sand;
       }, (dt, tt) => {
         W.island.damage = lerp(from, s.to ?? 0, s.for ? ease(clamp(tt / s.for, 0, 1)) : 1);
-        const n = Math.floor((g.at - period * (bucket ? 0.55 : 0.72)) / period);
+        const n = Math.floor((g.at - period * (bucket ? 0.55 : SHOVEL_TOSS)) / period);
         if (n > last && n >= 0) {
           last = n;
-          const H = g.rig.armR.e, d = g.dir;
+          const H = bucket ? g.rig.armR.e : shovelTip(g.rig), d = g.dir;
           if (sand) {
             // over his shoulder, landing on the new beach at the edge
             const e = shoreX(W.island.damage) + 2 + rnd() * 6;
@@ -284,7 +287,7 @@ function build(s) {
           if (g.x > want) g.x += (want - g.x) * Math.min(1, dt * 1.5);
           if (rnd() < dt * 3) fx('splash', { x: g.x + g.dir * 9 * WILSON_SCALE, y: SEA_Y });
         }
-      });
+      }, () => { g.scooping = false; g.scoopWet = false; });
     }
     case 'move': {
       // A prop can be moved along a path too: it rolls as it goes, and "float": true leaves it
