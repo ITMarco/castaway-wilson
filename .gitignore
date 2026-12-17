@@ -7,3 +7,7 @@ dist/
 
 # Marco's working image folder; the art the build uses is copied into art/source/
 images/
+
+# Visual QA output and its Node packages (tools/qa)
+tools/qa/out/
+tools/qa/node_modules/

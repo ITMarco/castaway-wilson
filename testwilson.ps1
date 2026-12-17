@@ -13,6 +13,8 @@
     .\testwilson.ps1 -Episode the-great-feast -State "hunger:starving"
     .\testwilson.ps1 -Episode stroll -Local          # this working copy, no fetch
     .\testwilson.ps1 -Reset                          # wipe the saved island state, then play normally
+    .\testwilson.ps1 -QA                             # pose sheet with props in hand and the hands marked
+    .\testwilson.ps1 -Lint                           # episode lint report (add -Episode for one story)
 #>
 [CmdletBinding()]
 param(
@@ -76,7 +78,13 @@ param(
 
     # Show the pose sheet instead of an episode: every animation side by side (F flips, Space pauses).
     # Give names to see only those, such as -Poses walk,wave,eat
-    [string[]]$Poses
+    [string[]]$Poses,
+
+    # The QA pose sheet: every pose holding what it holds in the stories, hands marked (G hides the marks).
+    [switch]$QA,
+
+    # The episode lint: plays every episode (or -Episode) flat out and lists what breaks the illusion.
+    [switch]$Lint
 )
 
 $ErrorActionPreference = 'Stop'
@@ -113,6 +121,8 @@ else {
     if ($Episode) { $query.ep = $Episode }
     if ($State) { $query.state = $State }
 }
+if ($QA) { $query.qa = '1' }
+if ($Lint) { $query.qa = 'lint'; $query.state = 'fresh' }
 if ($PSBoundParameters.ContainsKey('Poses')) { $query.poses = if ($Poses -and $Poses[0]) { $Poses -join ',' } else { '1' } }
 if ($Hat) { $query.hat = $Hat }
 if ($Tide) { $query.tide = $Tide }

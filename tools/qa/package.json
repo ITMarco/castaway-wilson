@@ -1,0 +1,12 @@
+{
+  "name": "castaway-wilson-qa",
+  "private": true,
+  "description": "Headless checks for Castaway Wilson: the episode lint and the contact sheets.",
+  "scripts": {
+    "lint": "node lint.js",
+    "snap": "node snap.js"
+  },
+  "dependencies": {
+    "playwright": "1.63.0"
+  }
+}

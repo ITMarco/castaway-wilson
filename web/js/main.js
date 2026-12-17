@@ -280,6 +280,8 @@ updateWilson(0);
 for (let r = clamp(Number(params.get('skip')) || 0, 0, 600); r > 0; r -= 0.05) updateWorld(Math.min(r, 0.05));
 // Dev aid: ?poses=1 shows every pose side by side instead of an episode (js/poses.js).
 if (params.get('poses')) startPoseSheet(params.get('poses'));
+// Dev aid: ?qa=1 the pose sheet with props in hand and the hands marked, ?qa=lint the episode lint (js/qa.js).
+else if (params.get('qa')) startQA(params.get('qa'));
 else { showUI(); requestAnimationFrame(frame); }
 
 // Exposed for tinkering from the dev console.

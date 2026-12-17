@@ -58,7 +58,7 @@ function loadState() {
 //   ?menu=1                             the story picker (M key) is open at start
 // The Control Panel preview window never saves either.
 const STATE_PARAM = params.get('state');
-const TEST = !!(STATE_PARAM && STATE_PARAM !== 'reset') || params.has('ep') || MENU;
+const TEST = !!(STATE_PARAM && STATE_PARAM !== 'reset') || params.has('ep') || params.has('qa') || MENU;
 const SAVES = !TEST && !PREVIEW;
 if (STATE_PARAM === 'reset') store.set(STATE_KEY, '');
 

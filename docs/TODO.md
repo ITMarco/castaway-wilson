@@ -20,6 +20,17 @@ A running list of what is done and what is next, so work can pick up after a bre
 - New episode: O Christmas Palm (`xmas-palm`, December nights): the palm decorated as a Christmas tree, Santa steps out of Wilson's dream cloud with a present, which turns out to be a goldfish in a bowl. Sets `goldfish` (nothing reads it yet).
 - New everyday episode: Best of Three (crab round three; plays after The Rematch): coconut nose guard (`noseGuard`), `taunt` anim, crab can `attach` to `wilson.seat`.
 
+## Finesse pass (Marco, 17 December 2026)
+
+Plan: https://claude.ai/artifact/LfMCWAS1YW4QikBTYfX5rD
+
+1. QA harness and lint: `?qa=1`, `?qa=lint`, `tools/qa/` (done on `test`).
+2. Sea mask and swimmers (shark through the island).
+3. Grip hands and one-handed props (fish outside the fist, rod).
+4. Two-handed gear placed by the action, keyframed shovel, paddle and cast.
+5. Fetch and stow: gear comes from somewhere.
+6. Motion pass.
+
 ## Next
 
 1. Polish pass, painted standard for everything the engine still draws flat:

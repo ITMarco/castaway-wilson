@@ -95,6 +95,7 @@ Then run it, and tell the assistant what you saw ("the gull arrives too early", 
 - [ ] The episode plays from start to end with `-State fresh`, by day and, unless it is day-only, by night.
 - [ ] It looks right in both skins (`-Skin fresh` and `-Skin pixel`, or the **T** key).
 - [ ] Wilson stays on the sand, nothing is left lying around after an everyday activity, and nothing floats in mid-air.
+- [ ] The episode lint has nothing new to say about it: `.\testwilson.ps1 -Lint -Episode <id> -Local` (see [Visual QA](#visual-qa)).
 - [ ] If it changes the island's state, something can undo it or make use of it later.
 - [ ] Nothing in it is copied from an existing screensaver or game.
 - [ ] The file starts with a comment that tells the story, and the id is in `web/index.html` and `testwilson.ps1`.
@@ -321,6 +322,31 @@ The scheduler in `web/js/story.js` picks the next episode at random, by `weight`
 **Forest has to wash up first.** On a brand-new island `forest_met` is false: Forest is not on the island, and any episode whose `script` mentions `"forest"` waits ("Forest has not washed up yet", see `usesForest` in `story.js`). Washed Up plays once, early (`urgent`), and sets `forest_met`. Placing Forest in `scene` alone does not hold an episode back; he is simply left out. An island saved before the debut existed is given `forest_met: true`, since Forest was already there. A Forest story forced with `?ep=` before the debut puts him on the beach anyway.
 
 Press I in the browser to see the state and why each episode may or may not play.
+
+## Visual QA
+
+Three checks for the finesse: hands that hold things, props that come from somewhere, swimmers that stay in the sea. They are the first phase of the finesse pass ([plan](https://claude.ai/artifact/LfMCWAS1YW4QikBTYfX5rD)); later phases make them stricter.
+
+| Check | In the browser | Headless (Node 20+, `tools/qa/`) |
+| --- | --- | --- |
+| QA pose sheet: every pose holding what it holds in the stories, hands marked (near hand cyan, far hand magenta, elbows as rings) | `?qa=1`, `?qa=props` (only tiles with something in hand), `&at=1.2` freezes, `&dir=1` faces right; keys F, D, H, Space as on the pose sheet, G hides the marks. `testwilson.ps1 -QA` | `node snap.js --poses` writes `out/poses/*.png` |
+| Episode lint: plays every episode flat out, unseen, and lists findings | `?qa=lint`, `&ep=id` for one, `&runs=3` to play each three times (variants are random). `testwilson.ps1 -Lint` | `node lint.js [--ep id] [--runs 3] [--strict]` writes `out/lint.md` and `out/lint.json`; exits 1 on errors (with `--strict`, on warnings too) |
+| Contact sheets: per episode, a close-up of Wilson each time he changes what he does | | `node snap.js [--ep id,id] [--skin pixel] [--time night] [--wide]` writes `out/episodes/<id>.jpg` |
+
+On Windows, `tools\qa\qa.ps1 lint` and `tools\qa\qa.ps1 snap` install Playwright the first time and run the headless checks. CI runs the lint and the contact sheets on every push to `test` (`.github/workflows/qa.yml`); the sheets and the report are attached to the run as an artifact.
+
+What the lint reports (`web/js/qa.js`):
+
+| Finding | Means |
+| --- | --- |
+| error | the story threw, or was still running after 420 s |
+| gear | a tool turned up in his hands with nothing to fetch it (the `gear` of a pose: shovel, bucket, paddles, binoculars, flare gun, axe, blanket) |
+| snap | `pickup` pulled a prop into his hand from more than 6 units away, or from nowhere |
+| swimmer | a swimmer (anything moved with `water`) inside the island's surf ellipse, where sand may show through it. Approximate until the sand mask from the painting replaces the ellipse |
+| pop | `show` or `hide` made something appear or vanish in plain sight (information: sometimes that is the joke) |
+| leftover | something still in his hand when the story ended |
+
+The lint wraps the director's `build` to know which step is running, so a finding names the step and the nearest `comment` in the script.
 
 ## Planned
 

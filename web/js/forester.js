@@ -48,7 +48,7 @@ function drawAxe(ctx, far, near, dark) {
   const L = 7.6 * S, v = { x: d * q.x, y: -q.y - q.z * 0.35 };
   const w = { x: d * -Math.sin(q.ang), y: -Math.cos(q.ang) * 0.45 - 0.1 };
   // on the way in, the swing homes in on the notch so the blade lands in it every time
-  if (q.s > 0.5 && W.wilson.anim === 'chop') {
+  if (q.s > 0.5 && W.wilson.anim === 'chop' && !POSE_SHEET) {
     const e = trunkEdges(), st = stumpTop(), k = Math.pow((q.s - 0.5) / 0.5, 2);
     const T = { x: st.x + (d > 0 ? e.l + 0.5 : e.r - 0.5) - w.x * 2.2 * S, y: st.y - NOTCH_Y - w.y * 2.2 * S };
     v.x = lerp(v.x, (T.x - grip.x) / L, k); v.y = lerp(v.y, (T.y - grip.y) / L, k);
