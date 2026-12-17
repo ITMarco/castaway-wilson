@@ -174,10 +174,19 @@ function build(s) {
       });
     }
     // A prop growing in place ("to" 0..1), such as the sprout.
-    // The fishing rod: "cast" to a point in the sea (or null to reel in), "bite" (0..1) pulls the float under.
+    // The fishing rod: "hold": true puts it in his hand with the line in; "cast" to a point in the sea
+    // (the float flies out in an arc and lands with a splash) or null to reel in; "bite" (0..1) pulls the float under.
     case 'rod': {
       const p = W.props.rod;
-      if ('cast' in s) return once(() => { p.state = 'held'; p.cast = s.cast ? resolvePt(s.cast) : null; p.bite = 0; if (p.cast) fx('splash', p.cast); });
+      if (s.hold) return once(() => { p.state = 'held'; p.cast = null; p.bite = 0; });   // in his hand, line in
+      if ('cast' in s && !s.cast) return once(() => { p.state = 'held'; p.cast = null; p.bite = 0; });
+      // the float flies out from the rod's tip in an arc (ROD_FLY seconds) and lands with a splash
+      if ('cast' in s) { let t = 0, go = false; return { update(dt) {
+        if (!go) { go = true; p.state = 'held'; p.flyFrom = rodTip(); p.cast = resolvePt(s.cast); p.fly = 0; p.bite = 0; }
+        t += dt; p.fly = Math.min(1, t / ROD_FLY);
+        if (p.fly < 1) return false;
+        fx('splash', p.cast); return true;
+      } }; }
       return tween(p, s, ['bite']);
     }
     // The ship on the horizon: put it somewhere ("x": "L-10" to start it at the left edge).
@@ -445,8 +454,9 @@ function fishBlocks(s) {
     { do: 'rise' },
     { do: 'walk', to: s.at ?? { random: [89, 96] } },
     { do: 'face', dir: 'left' },
-    { do: 'anim', anim: 'cast', for: 0.8 },
-    { do: 'rod', cast: FISH_CAST },
+    { do: 'rod', hold: true },
+    // the line goes out as the rod whips forward (the cast anim's forward swing starts at 0.3 s)
+    { together: [{ do: 'anim', anim: 'cast', for: 0.8 }, { then: [{ do: 'wait', for: 0.36 }, { do: 'rod', cast: FISH_CAST }] }] },
     { do: 'anim', anim: 'fish', for: s.for ?? [4, 8] }
   ];
   if (c === 'none') return start;

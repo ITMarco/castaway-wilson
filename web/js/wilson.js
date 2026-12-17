@@ -39,6 +39,24 @@ const SHOVEL_KEYS = [
   { c: 0.87, x: 8.8, y: -2.0, ang: 1.75, load: 0, lean: 0.06, hip: 10, knee: 0.15, step: 0,    head: 0.1 },     // tossed
   { c: 1,    x: 7.5, y: 9.0,  ang: 0.35, load: 0, lean: 0.28, hip: 9.6, knee: 0.25, step: 0,    head: -0.25 }
 ];
+// One paddle stroke (see the paddle anim), sitting in a boat: x, y where the blade meets the shaft (the
+// throat), from his hip, forwards and down, in body units (the sea is at about y 4); ang: the shaft's
+// tilt from upright, its grip back towards him. Solo canoe style, always on his near side: reach
+// forward, plant the blade (catch), pull it back past his hip, a twist at the end to keep the boat
+// straight (the J), lift it out and swing it forward low over the water. His far hand on the T-grip
+// crosses in front of his chest; his near hand holds the shaft just above the blade.
+const PADDLE_T = 1.5, PADDLE_CATCH = 0.1;   // seconds per stroke; the moment the blade goes in
+const PADDLE_LEN = 11.5, PADDLE_BLADE = 4.2;  // body units: throat to grip, throat to blade tip
+// (his top hand stays about level with his shoulders, in front of him, as the pivot of the stroke)
+const PADDLE_KEYS = [
+  { c: 0,    x: 7.2, y: 1.6,  ang: 0.19,  lean: 0.34, head: 0.0 },    // reaching forward
+  { c: PADDLE_CATCH, x: 7.0, y: 3.2, ang: 0.17, lean: 0.33, head: 0.0 },   // catch: blade in
+  { c: 0.45, x: 2.8, y: 3.6,  ang: -0.19, lean: 0.14, head: 0.06 },   // the pull
+  { c: 0.6,  x: -0.4, y: 3.2, ang: -0.47, lean: 0.02, head: 0.1 },    // past his hip: the J
+  { c: 0.7,  x: -0.6, y: 0.4, ang: -0.47, lean: 0.04, head: 0.1 },    // out of the water
+  { c: 0.88, x: 5.2, y: -0.2, ang: 0.02,  lean: 0.26, head: 0.03 },   // swung forward, skimming the sea
+  { c: 1,    x: 7.2, y: 1.6,  ang: 0.19,  lean: 0.34, head: 0.0 }
+];
 const ANIMS = {
   idle: t => ({ armL: 0.14 + 0.04 * Math.sin(t * 2.1), armR: -0.1 + 0.04 * Math.sin(t * 2.1 + 1) }),
   walk: (t, g) => Object.assign(stride(g.walkPhase, 0.5, 0.95, 0.4), { lean: 0.06 + 0.02 * Math.cos(2 * g.walkPhase), head: 0.03 * Math.sin(2 * g.walkPhase) }),
@@ -146,8 +164,10 @@ const ANIMS = {
   tow: (t, g) => Object.assign(stride(g.walkPhase, 0.5, 1.0, 0.3, 0.5), { armR: -1.05 + Math.sin(g.walkPhase) * 0.08, bendR: 0.05, lean: 0.38, head: 0.1, mouth: 'flat' }),
   pant: t => ({ lean: 0.75, hip: 8.5, legL: 0.45, legR: 0, kneeL: 0.6, kneeR: 0.4, armL: 0.95, armR: 1.05, head: 0.35 + 0.08 * Math.sin(t * 9), lift: 0.3 * Math.abs(Math.sin(t * 9)), mouth: 'o', eyes: (t % 1.4) < 0.7 ? 'closed' : 'open' }),
   flop: t => Object.assign({}, SIT, { lean: -0.6, armL: 0.05, armR: 0.15, head: -0.25 + 0.08 * Math.sin(t * 7), eyes: 'dazed', mouth: 'o' }),
-  // paddling with a paddle in each hand (where did those come from?), strokes alternating
-  paddle: t => { const s = Math.sin(t * 4.2); return Object.assign({}, SIT, { gear: 'paddles', lean: 0.22 + 0.06 * s, armL: 1.25 + 0.6 * s, armR: 1.25 - 0.6 * s, bendL: 0.35 + 0.2 * Math.max(0, s), bendR: 0.35 + 0.2 * Math.max(0, -s), wristL: -0.4 * s, wristR: 0.4 * s, head: 0.1, mouth: 'smile' }); },
+  // paddling a canoe paddle on his near side (PADDLE_KEYS): the paddle leads and his hands hold it
+  paddle: t => { const c = (t % PADDLE_T) / PADDLE_T, k = keyframes(PADDLE_KEYS, c);
+    return Object.assign({}, SIT, { gear: 'paddle', reachL: 'tool', reachR: 'tool', farFront: true, tool: { kind: 'paddle', x: k.x, y: k.y, ang: k.ang },
+      lean: k.lean, head: k.head, armL: 1.6, armR: 1.2, bendL: 0.6, bendR: 0.3, mouth: c > 0.15 && c < 0.55 ? 'flat' : 'smile' }); },
   // hopping along in a sack: feet together, both fists holding the top at his waist
   sackHop: t => ({ lift: Math.abs(Math.sin(t * 7)) * 3, legL: 0.04, legR: -0.04, kneeL: 0.1, kneeR: 0.1, armL: 0.55, armR: 0.65, bendL: 1.4, bendR: 1.4, lean: 0.05, head: 0.1, mouth: 'smile' }),
   eek: t => Object.assign({}, SIT, { bendL: 0.3, bendR: 0.3, armL: 3.0 + 0.2 * Math.sin(t * 25), armR: 3.1 - 0.2 * Math.sin(t * 25), lean: -0.2, head: 0.3, dx: 0.4 * Math.sin(t * 30), eyes: 'wide', mouth: 'o' }),
@@ -184,6 +204,11 @@ function updateWilson(dt) {
     const n = Math.floor(g.at / SHOVEL_T - SHOVEL_TOSS);
     if (n >= 0 && n !== g.tossN) { g.tossN = n; if (!g.scooping) { const tip = shovelTip(g.rig), d = g.rig.d || 1; fx('fling', { what: 'sand', x: tip.x, y: tip.y, vx: d * (22 + rnd() * 12), vy: -40 - rnd() * 12, floor: GROUND + 1 }); } }
   } else g.tossN = -1;
+  // the paddle's blade going into the sea at the catch, and a drip of water as it comes out
+  if (g.anim === 'paddle' && g.rig && g.rig.tool) {
+    const n = Math.floor(g.at / PADDLE_T - PADDLE_CATCH), T = g.rig.tool;
+    if (n >= 0 && n !== g.catchN) { g.catchN = n; fx('splash', { x: T.tip.x, y: SEA_Y }); }
+  } else g.catchN = -1;
   // reeling in: the float (and whatever bit) comes in towards him through the water
   const rod = W.props.rod;
   if (g.anim === 'reel' && rod && rod.cast) {
@@ -499,7 +524,10 @@ function sheetRig(r, p, fat = 0, ground, popped) {
     const T = p.tool, Sc = WILSON_SCALE, sock = { x: r.hip.x + d * T.x * Sc, y: r.hip.y + T.y * Sc };
     const up = { x: -d * Math.sin(T.ang), y: -Math.cos(T.ang) }, along = k => ({ x: sock.x + up.x * k * Sc, y: sock.y + up.y * k * Sc });
     // (up is kept as numbers, not an {x, y}: planting him moves every point in the rig, not directions)
-    r.tool = { kind: T.kind, load: T.load, ux: up.x, uy: up.y, socket: sock, top: along(SHOVEL_LEN), gripL: along(SHOVEL_LEN - 0.4), gripR: along(SHOVEL_LEN * 0.5) };
+    // the paddle: far hand on the T-grip, near hand on the shaft just above the blade
+    r.tool = T.kind === 'paddle'
+      ? { kind: T.kind, ux: up.x, uy: up.y, socket: sock, top: along(PADDLE_LEN), gripL: along(PADDLE_LEN - 0.35), gripR: along(3.6), tip: along(-PADDLE_BLADE) }
+      : { kind: T.kind, load: T.load, ux: up.x, uy: up.y, socket: sock, top: along(SHOVEL_LEN), gripL: along(SHOVEL_LEN - 0.4), gripR: along(SHOVEL_LEN * 0.5) };
   }
   // Arms: two-bone IK from the shoulder to the hand's target.
   const ua = C.upperArm, fa = C.forearm, cap = sleeveCap(), FH = handParts();
@@ -534,7 +562,15 @@ function sheetRig(r, p, fat = 0, ground, popped) {
       turn = clamp(Math.atan2(Math.sin(want - have), Math.cos(want - have)), -1.4, 1.4);
       q = solve(T, turn);
       const hp = xfPoint(q.hand, 'hand');
-      q = solve({ x: 2 * T.x - hp.x, y: 2 * T.y - hp.y }, turn);   // aim off by however far the fist missed
+      // aim off by however far the fist missed (twice: the wrist moves when the arm does); keep
+      // whichever lands the fist nearest the target, so an arm folded right up never flails
+      let best = q, miss = Math.hypot(hp.x - T.x, hp.y - T.y), aim = { x: T.x, y: T.y };
+      for (let i = 0; i < 2; i++) {
+        const h = xfPoint(best.hand, 'hand'); aim = { x: aim.x + (T.x - h.x), y: aim.y + (T.y - h.y) };
+        const q2 = solve(aim, turn), h2 = xfPoint(q2.hand, 'hand'), m2 = Math.hypot(h2.x - T.x, h2.y - T.y);
+        if (m2 < miss) { best = q2; miss = m2; } else break;
+      }
+      q = best;
     }
     const { elbow, fore, hand } = q;
     a.o = S0; a.elbow = elbow;
@@ -777,7 +813,6 @@ function drawWilson(ctx, C) {
   const arm = (A, dark, other) => shade(dark, () => {
     drawXf(ctx, A.upper, null, outfitImg(A.upper.part.img, fit)); drawXf(ctx, A.cap, null, outfitImg(A.cap.part.img, fit)); drawXf(ctx, A.fore, null, outfitImg(A.fore.part.img, fit));
     elbowJoint(ctx, A);
-    if (gear === 'paddles') drawPaddle(ctx, A);
     if (gear === 'shovel' && !dark) drawShovel(ctx, r);
     if (gear === 'bucket' && !dark) drawBucket(ctx, other, A, r.d);
     if (!dark) { const keep = TINT; TINT = null; drawHeldProps(ctx, C); TINT = keep; }
@@ -788,7 +823,7 @@ function drawWilson(ctx, C) {
   });
   const leg = (l, dark) => shade(dark, () => { drawXf(ctx, l.shin); drawXf(ctx, l.thigh); drawXf(ctx, l.foot); });
   // back to front: far arm and leg, near leg, torso, tie, head, near arm
-  arm(P.armFar, true, P.armNear);
+  if (!p.farFront) arm(P.armFar, true, P.armNear);
   leg(P.legFar, true);
   leg(P.legNear);
   drawXf(ctx, P.body, null, outfitImg(P.body.part.img, fit));
@@ -803,6 +838,7 @@ function drawWilson(ctx, C) {
   }
   if (gear === 'binoculars') drawBinoculars(ctx, r);
   if (g.noseGuard > 0.01) drawNoseGuard(ctx, r, g.noseGuard, night);
+  if (p.farFront) arm(P.armFar, true, P.armNear);   // reaching across in front of his chest (the paddle's T-grip)
   arm(P.armNear, false, P.armFar);
   TINT = null;
   ctx.restore();
@@ -841,15 +877,47 @@ function bladeAt(ctx, at, ang, len, wid, fill) {
   ctx.fillStyle = fill; ctx.fill(); ctx.strokeStyle = '#1a0e08'; ctx.lineWidth = 0.32; ctx.stroke();
   ctx.restore();
 }
-function drawPaddle(ctx, A) {
-  const H = A.hand.P, S = WILSON_SCALE;
-  // the shaft runs on from the forearm through his fist, down into the water
-  const fx = H.x - A.elbow.x, fy = H.y - A.elbow.y, fl = Math.hypot(fx, fy) || 1;
-  const dir = { x: fx / fl * 0.55, y: Math.max(0.6, fy / fl * 0.45 + 0.75) }, dl = Math.hypot(dir.x, dir.y);
-  const v = { x: dir.x / dl, y: dir.y / dl };
-  const top = { x: H.x - v.x * 1.6 * S, y: H.y - v.y * 1.6 * S }, end = { x: H.x + v.x * 5.5 * S, y: H.y + v.y * 5.5 * S };
-  woodStroke(ctx, top, end, 0.55);
-  bladeAt(ctx, end, Math.atan2(v.y, v.x), 3.4 * S, 1.7 * S, lin(ctx, end.x - 1, end.y, end.x + 1, end.y, [[0, nc('#c28a4e')], [1, nc('#8f5f30')]]));
+// The canoe paddle, where the pose put it (r.tool). Drawn after the boat (main.js), since it is
+// outside the hull on his near side, and then his hands again over it so they close round it.
+// Under the water the blade shows faintly through the sea.
+function drawPaddle(ctx, r) {
+  const T = r.tool, S = WILSON_SCALE, v = { x: -T.ux, y: -T.uy }, n = { x: -v.y, y: v.x };
+  const wood = (a, b, w) => woodStroke(ctx, a, b, w);
+  const blade = () => {
+    const a = T.socket, L = PADDLE_BLADE * S, Wd = 1.05 * S;
+    ctx.save(); ctx.translate(a.x, a.y); ctx.rotate(Math.atan2(v.y, v.x));
+    ctx.beginPath(); ctx.moveTo(-0.4, -0.35); ctx.quadraticCurveTo(L * 0.25, -Wd, L * 0.7, -Wd); ctx.quadraticCurveTo(L * 1.02, -Wd * 0.9, L, 0);
+    ctx.quadraticCurveTo(L * 1.02, Wd * 0.9, L * 0.7, Wd); ctx.quadraticCurveTo(L * 0.25, Wd, -0.4, 0.35); ctx.closePath();
+    ctx.fillStyle = lin(ctx, 0, -Wd, 0, Wd, [[0, nc('#c99456')], [0.5, nc('#a8743f')], [1, nc('#7c5129')]]); ctx.fill();
+    ctx.strokeStyle = '#1a0e08'; ctx.lineWidth = 0.32; ctx.stroke();
+    ctx.strokeStyle = 'rgba(60,35,15,0.5)'; ctx.lineWidth = 0.2; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(L * 0.85, 0); ctx.stroke();   // the spine
+    ctx.restore();
+  };
+  const paint = () => {
+    wood(T.socket, T.top, 0.62);
+    wood({ x: T.top.x - n.x * 0.9, y: T.top.y - n.y * 0.9 }, { x: T.top.x + n.x * 0.9, y: T.top.y + n.y * 0.9 }, 0.62);   // the T-grip
+    blade();
+  };
+  const top = view.top - 10;
+  ctx.save(); ctx.beginPath(); ctx.rect(-1e3, top, 3e3, SEA_Y - top); ctx.clip(); paint(); ctx.restore();
+  if (Math.max(T.socket.y, T.tip.y) > SEA_Y) {
+    ctx.save(); ctx.beginPath(); ctx.rect(-1e3, SEA_Y, 3e3, 200); ctx.clip(); ctx.globalAlpha = 0.3; paint(); ctx.restore();
+    // a ring of ripples where the paddle goes into the sea
+    const k = (SEA_Y - T.top.y) / ((T.tip.y - T.top.y) || 1), x = lerp(T.top.x, T.tip.x, clamp(k, 0, 1));
+    ctx.globalAlpha = 0.8; ell(ctx, x, SEA_Y + 0.2, 2.6, 0.55, W.time === 'night' ? '#9fb3c8' : '#ffffff'); ctx.globalAlpha = 1;
+  }
+}
+// Gear held on his near side, outside a boat: the paddle, then his hands again on top of it.
+function drawWilsonGearFront(ctx) {
+  const g = W.wilson, r = g.rig, p = g.pose;
+  if (!r || !r.parts || !r.tool || p.gear !== 'paddle' || g.away) return;
+  drawPaddle(ctx, r);
+  const night = W.time === 'night';
+  TINT = night ? `brightness(${(CHAR_NIGHT * 0.95).toFixed(2)}) saturate(0.8)` : 'brightness(0.95)';
+  drawXf(ctx, r.parts.armFar.hand);
+  TINT = night ? `brightness(${CHAR_NIGHT}) saturate(0.8)` : null;
+  drawXf(ctx, r.parts.armNear.hand);
+  TINT = null;
 }
 // The shovel, where the pose put it (rig: r.tool): a wooden shaft with a T-handle, a steel blade at
 // the bottom carrying its load of sand, and the part of the blade that is in the sand hidden.

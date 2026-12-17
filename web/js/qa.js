@@ -5,7 +5,7 @@
 
    What it looks for:
      error     the story threw, or never finished
-     gear      a tool turned up in his hands with nothing to fetch it (shovel, bucket, paddles...)
+     gear      a tool turned up in his hands with nothing to fetch it (shovel, bucket, paddle...)
      snap      "pickup" pulled a prop into his hand from further away than he can reach
      pop       "show" or "hide" made something appear or vanish in plain sight
      swimmer   a swimmer (shark, dolphin...) on the sand: the island's sand mask says its waterline is ashore
@@ -63,7 +63,7 @@ function qaWatchStep(s) {
   }
 }
 
-const QA_GEAR_WORDS = { shovel: 'a shovel', bucket: 'a bucket', paddles: 'paddles', binoculars: 'binoculars', flaregun: 'a flare gun', axe: 'an axe', blanket: 'a blanket' };
+const QA_GEAR_WORDS = { shovel: 'a shovel', bucket: 'a bucket', paddle: 'a paddle', binoculars: 'binoculars', flaregun: 'a flare gun', axe: 'an axe', blanket: 'a blanket' };
 
 // Plays one episode to its end, unseen. Returns { id, findings, t }.
 function qaLintEpisode(ep) {

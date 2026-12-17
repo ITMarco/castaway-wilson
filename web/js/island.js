@@ -227,6 +227,9 @@ function drawSprout(ctx, C) {
 // The fishing rod in Wilson's hand: through his fist at the angle the pose holds it (p.rod, see
 // rodAxis), bending when a fish bites, with a line to a float in the sea. A cork grip at the butt.
 // Which way the rod points: the pose's rod angle (radians above level, ahead of him), level-ish if none.
+const ROD_FLY = 0.6;   // seconds for a cast float to fly out
+// The rod's tip, from his fist along the pose's rod angle.
+function rodTip() { const h = W.wilson.rig.armR.e, v = rodAxis(), p = W.props.rod; return { x: h.x + v.x * 15, y: h.y + v.y * 15 + (p.bite || 0) * 2.2 }; }
 function rodAxis() {
   const g = W.wilson, d = g.rig.d || 1, a = g.pose && g.pose.rod != null ? g.pose.rod : 0.95;
   return { x: d * Math.cos(a), y: -Math.sin(a) };
@@ -246,7 +249,13 @@ function drawRod(ctx, C) {
   inked(ctx, () => { curve(ctx, 0.55, '#6b4a2a', c => { c.moveTo(butt.x, butt.y); c.quadraticCurveTo(mid.x, mid.y, tip.x, tip.y); }); line(ctx, butt.x, butt.y, h.x - v.x * 0.4, h.y - v.y * 0.4, 0.8, '#3a2a1c'); });
   if (INK) return;
   const night = W.time === 'night', lineCol = night ? 'rgba(220,230,255,0.55)' : 'rgba(255,255,255,0.75)';
-  if (p.cast) {
+  if (p.cast && (p.fly ?? 1) < 1) {
+    // flying out: the float on a high arc, the line paying out behind it
+    const k = p.fly, f = p.flyFrom || tip, bob = { x: lerp(f.x, p.cast.x, k), y: lerp(f.y, p.cast.y, k) - Math.sin(k * Math.PI) * 14 };
+    ctx.strokeStyle = lineCol; ctx.lineWidth = 0.18; ctx.beginPath(); ctx.moveTo(tip.x, tip.y);
+    ctx.quadraticCurveTo((tip.x + bob.x) / 2, Math.min(tip.y, bob.y) - 2 + k * 6, bob.x, bob.y); ctx.stroke();
+    ell(ctx, bob.x, bob.y - 0.5, 0.9, 0.9, '#e2401f'); ell(ctx, bob.x, bob.y + 0.2, 0.9, 0.45, '#ffffff');
+  } else if (p.cast) {
     const bob = { x: p.cast.x, y: p.cast.y + Math.sin(W.t * 2.6) * 0.35 + p.bite * 2.2 };
     ctx.strokeStyle = lineCol; ctx.lineWidth = 0.18; ctx.beginPath(); ctx.moveTo(tip.x, tip.y);
     ctx.quadraticCurveTo((tip.x + bob.x) / 2, Math.max(tip.y, bob.y) + 4 - p.bite * 4, bob.x, bob.y); ctx.stroke();

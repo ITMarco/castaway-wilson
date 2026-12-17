@@ -26,8 +26,8 @@ Plan: https://claude.ai/artifact/LfMCWAS1YW4QikBTYfX5rD
 
 1. QA harness and lint: `?qa=1`, `?qa=lint`, `tools/qa/` (done on `test`). Shovel pulled forward from 4 (done).
 2. Sea mask and swimmers (shark through the island): `landMask`/`onLand`/`keepAtSea`, `?qa=mask` (done on `test`).
-3. Grip hands and one-handed props (fish outside the fist, rod).
-4. Two-handed gear placed by the action, keyframed shovel, paddle and cast.
+3. Grip hands and one-handed props (fish outside the fist, rod): held props drawn in his fist, behind the fingers; rod and stick across the fist (done on `test`).
+4. Two-handed gear placed by the action, keyframed shovel, paddle and cast: one canoe paddle (`PADDLE_KEYS`, near side, J-stroke, splash at the catch), cast float flies out in an arc (done on `test`). Axe, bucket and blanket still fit between his hands (they already touch both); move them to `tool` only if they look off.
 5. Fetch and stow: gear comes from somewhere.
 6. Motion pass. First up (Marco, 12-17): the swim stroke. The arms windmill stiffly (reads as a swastika); make it a real front crawl: one arm recovering over the water with a bent elbow while the other pulls underneath, hand entering ahead of the head, head turning to breathe.
 

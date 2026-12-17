@@ -140,6 +140,7 @@ function render() {
   if (W.animals.ranger.visible && !W.animals.ranger.boat) drawRanger(ctx, C, W.animals.ranger);
   drawLifeboat(ctx, C);
   drawDinghy(ctx, C);
+  drawWilsonGearFront(ctx);   // his paddle, outside the boat's hull
   const rg = W.animals.ranger; if (rg.visible && rg.boat) drawRanger(ctx, C, rg);
   drawRangerBoat(ctx, C);
   drawSleigh(ctx, C);   // after Wilson, so he sits in it

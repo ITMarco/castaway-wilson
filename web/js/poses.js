@@ -103,7 +103,7 @@ function startPoseSheet(filter, qa = false) {
       g.rig = rig(g);
       ctx.setTransform(sc, 0, 0, sc, cx, by);
       W.t = clock;
-      drawWilson(ctx, C);
+      drawWilson(ctx, C); drawWilsonGearFront(ctx);
       if (qa) drawHeldAfter(ctx, C);
       if (marks) drawHandMarks(ctx, g.rig, sc);
     });
