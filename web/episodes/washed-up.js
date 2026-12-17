@@ -66,7 +66,7 @@ castawayEpisode({
 
     { "comment": "an idea, and a ketchup sachet from the office canteen in his shirt pocket" },
     { "do": "anim", "anim": "patPockets", "for": 1.8 },
-    { "do": "pickup", "what": "ketchup" },
+    { "do": "fetch", "what": "ketchup", "from": "pocket" },
     { "together": [
       { "do": "anim", "anim": "idle", "for": 1.2 },
       { "do": "think", "icon": "!", "for": 1.2 }

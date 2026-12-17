@@ -65,7 +65,7 @@ castawayEpisode({
 
     { "comment": "a roll of tape from the doctor's coat" },
     { "do": "anim", "anim": "patPockets", "for": 1.4 },
-    { "do": "pickup", "what": "tape" },
+    { "do": "fetch", "what": "tape", "from": "pocket" },
     { "do": "anim", "anim": "idle", "for": 0.5 },
 
     { "comment": "strap up the wing" },

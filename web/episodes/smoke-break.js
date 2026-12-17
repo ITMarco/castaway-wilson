@@ -13,7 +13,7 @@ castawayEpisode({
     { "do": "face", "dir": "left" },
     { "do": "anim", "anim": "idle", "for": 0.6 },
     { "comment": "a cigarette from nowhere, lit with a little spark" },
-    { "do": "pickup", "what": "cig" },
+    { "do": "fetch", "what": "cig", "from": "pocket" },
     { "do": "anim", "anim": "smoke", "for": 0.5 },
     { "do": "fx", "kind": "sparkle", "at": "wilson.hand" },
     { "do": "tweak", "what": "cig", "lit": 1, "for": 0 },

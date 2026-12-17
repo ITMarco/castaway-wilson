@@ -659,6 +659,7 @@ castawayEpisode({
     {
       "do": "rise"
     },
+    { "do": "fetch", "what": "book", "back": false },
     {
       "do": "walk",
       "to": {
@@ -676,10 +677,6 @@ castawayEpisode({
       "do": "anim",
       "anim": "sitDown",
       "for": 0.6
-    },
-    {
-      "do": "pickup",
-      "what": "book"
     },
     {
       "do": "anim",
