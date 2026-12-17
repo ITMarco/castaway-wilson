@@ -20,7 +20,7 @@ function screenLit(s) { return s && s !== 'dead'; }
 // The phone itself: a small dark slab with a lit screen (it glows at night).
 function drawPhone(ctx, C) {
   const p = W.props.phone;
-  if (p.state === 'hidden') return;
+  if (p.state === 'hidden' || !drawNow(p)) return;
   const at = phonePos(), w = 1.5 * WILSON_SCALE, h = 2.7 * WILSON_SCALE, lit = screenLit(p.screen);
   ctx.save();
   if (p.water) { ctx.beginPath(); ctx.rect(view.left, view.top, view.vw, SEA_Y + 0.3 - view.top); ctx.clip(); }

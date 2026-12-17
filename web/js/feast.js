@@ -108,7 +108,7 @@ function drawHog(ctx, C, h) {
 // golden as it cooks (cooked 0..1).
 function drawBird(ctx, C) {
   const p = W.props.bird;
-  if (p.state === 'hidden') return;
+  if (p.state === 'hidden' || !drawNow(p)) return;
   const held = p.state === 'held', a = held ? heldFood(p) : p, n = p.bites || 0;
   const skin = mixHex('#f3d7c4', '#c8792e', p.cooked || 0);
   inked(ctx, () => scaled(ctx, a.x, a.y, () => {

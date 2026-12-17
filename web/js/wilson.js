@@ -94,9 +94,11 @@ const ANIMS = {
   happy: t => Object.assign({}, SIT, { lean: -0.1 + 0.08 * Math.sin(t * 2.4), armL: 0.5, armR: 0.6, head: 0.15 + 0.05 * Math.sin(t * 2.4), mouth: 'smile' }),
   // everyday life
   wave: t => ({ armR: 3.2 + 0.25 * Math.sin(t * 12), bendR: 0.22 + 0.08 * Math.sin(t * 12 + 1), wristR: 0.75 * Math.sin(t * 12 - 0.9), armL: 0.15, lift: Math.abs(Math.sin(t * 6)) * 1.2, head: 0.2, mouth: 'smile' }),
-  cast: t => t < 0.35 ? { armL: 3.3, armR: 3.4, lean: -0.15, mouth: 'flat' } : { armL: 1.0, armR: 1.15, lean: 0.18, mouth: 'smile' },
-  fish: t => ({ armL: 0.95, armR: 1.05 + 0.03 * Math.sin(t * 2), lean: -0.04, head: 0.05 }),
-  reel: t => { const j = Math.sin(t * 22); return { armL: 1.3 + 0.25 * j, armR: 1.5 - 0.25 * j, lean: -0.3, dx: -0.8 * j, eyes: 'wide', mouth: 'o' }; },
+  // casting: rod back over his shoulder, then whipped forward (rod: its angle above level, ahead)
+  cast: t => { const k = t < 0.3 ? ease(t / 0.3) : 1 - ease(clamp((t - 0.3) / 0.22, 0, 1));
+    return { armL: 1.0 + 1.2 * k, armR: 1.15 + 1.9 * k, bendR: 0.25 + 0.4 * k, lean: 0.18 - 0.33 * k, rod: lerp(0.55, 2.3, k), mouth: k > 0.5 ? 'flat' : 'smile' }; },
+  fish: t => ({ armL: 0.95, armR: 1.05 + 0.03 * Math.sin(t * 2), lean: -0.04, head: 0.05, rod: 0.8 + 0.03 * Math.sin(t * 2) }),
+  reel: t => { const j = Math.sin(t * 22); return { armL: 1.3 + 0.25 * j, armR: 1.5 - 0.25 * j, lean: -0.3, dx: -0.8 * j, rod: 1.15 + 0.08 * j, eyes: 'wide', mouth: 'o' }; },
   read: t => Object.assign({}, SIT, { lean: 0.12, armL: 1.05, armR: 1.15, head: -0.35 + 0.03 * Math.sin(t * 0.9), eyes: (t % 6 > 5.85) ? 'closed' : 'open' }),
   // a bite every EAT_BITE seconds: the food up to his open mouth, a chomp, then chewing with it lowered
   eat: t => { const c = (t % EAT_BITE) / EAT_BITE, up = c < 0.3 ? ease(c / 0.3) : c < 0.5 ? 1 : 1 - ease((c - 0.5) / 0.5) * 0.75;
@@ -250,6 +252,8 @@ function rig(g) {
   // standing poses are planted on the ground; sitting ones (low hip) and swimming are not
   const planted = p.plant !== false && p.hip >= 6;
   r.ground = g.y + (g.depth || 0);   // the sand under him (the shovel's blade hides below it)
+  // a rod or stick in his hand runs across his fist: the wrist turns to it (see sheetRig's arm)
+  if (!p.gripR && W.props.rod.state === 'held') { const a = p.rod != null ? p.rod : 0.95; p.gripR = { x: d * Math.cos(a), y: -Math.sin(a) }; }
   if (sheetWilson()) sheetRig(r, p, fat, planted ? fy : null, g.popped);
   if (r.tool) r.tool.wet = !!g.scoopWet;   // a shovelful of sea, when he tries to shovel the sea away
   return r;
@@ -501,25 +505,43 @@ function sheetRig(r, p, fat = 0, ground, popped) {
   const ua = C.upperArm, fa = C.forearm, cap = sleeveCap(), FH = handParts();
   const L1 = (dist(ua.shoulder, ua.elbow) * ARM_STRETCH + CAP_IN) * u, L2 = dist(fa.elbow, fa.hand) * ARM_STRETCH * u;
   // "reachR": "mouth" puts his hand to his mouth; "awayR" (0..1) lowers it back towards the arm's angle.
-  const arm = (a, S0, to, away, bend, wrist) => {
-    const tx = a.e.x - a.o.x, ty = a.e.y - a.o.y, tl = Math.hypot(tx, ty) || 1;
+  // gaxis: the axis of a shaft the hand holds (a unit vector): the wrist turns so the shaft runs
+  // across the fist, and the arm is solved again so the fist, not the knuckles, is on the target.
+  const handAxis = hand => { const q = xfPoint(hand, 'hand'), w = xfPoint(hand, WRIST), l = Math.hypot(q.x - w.x, q.y - w.y) || 1; return { x: (q.x - w.x) / l, y: (q.y - w.y) / l }; };
+  const arm = (a, S0, to, away, bend, wrist, gaxis) => {
+    const e0 = a.e, tx = e0.x - a.o.x, ty = e0.y - a.o.y, tl = Math.hypot(tx, ty) || 1;
     const reach = (L1 + L2) * (0.97 - 0.5 * clamp(bend, 0, 1));
     let T = { x: S0.x + tx / tl * reach, y: S0.y + ty / tl * reach };
     if (to === 'eye') { const m = { x: r.eye.x + d * 2.2 * WILSON_SCALE, y: r.eye.y + 1.2 }; T = { x: lerp(m.x, T.x, away || 0), y: lerp(m.y, T.y, away || 0) }; }
     if (to === 'tool' && r.tool) T = a === r.armL ? r.tool.gripL : r.tool.gripR;
     if (to === 'mouth') { const m = { x: r.mouth.x + d * 1.4 * WILSON_SCALE, y: r.mouth.y + 0.5 }; T = { x: lerp(m.x, T.x, away || 0), y: lerp(m.y, T.y, away || 0) }; }
-    let vx = T.x - S0.x, vy = T.y - S0.y; const len = Math.hypot(vx, vy) || 1; vx /= len; vy /= len;
-    const D = Math.max(Math.abs(L1 - L2) + 0.5, Math.min(len, (L1 + L2) * 0.985));
-    const k = (L1 * L1 - L2 * L2 + D * D) / (2 * D), h = Math.sqrt(Math.max(0, L1 * L1 - k * k));
-    // the elbow on the side that makes the arm bend forwards at the elbow, never backwards
-    const elbow = { x: S0.x + vx * k - vy * h * d, y: S0.y + vy * k + vx * h * d };
-    a.o = S0; a.e = { x: S0.x + vx * D, y: S0.y + vy * D }; a.elbow = elbow;
+    const solve = (T, extra) => {
+      let vx = T.x - S0.x, vy = T.y - S0.y; const len = Math.hypot(vx, vy) || 1; vx /= len; vy /= len;
+      const D = Math.max(Math.abs(L1 - L2) + 0.5, Math.min(len, (L1 + L2) * 0.985));
+      const k = (L1 * L1 - L2 * L2 + D * D) / (2 * D), h = Math.sqrt(Math.max(0, L1 * L1 - k * k));
+      // the elbow on the side that makes the arm bend forwards at the elbow, never backwards
+      const elbow = { x: S0.x + vx * k - vy * h * d, y: S0.y + vy * k + vx * h * d };
+      const end = { x: S0.x + vx * D, y: S0.y + vy * D };
+      const fore = partXf(FH.fore, 'elbow', elbow, mirror, 'hand', end, null, 1, ARM_STRETCH);
+      const hand = { part: FH.hand, A: WRIST, P: xfPoint(fore, WRIST), ang: fore.ang - d * (wrist || 0) + (extra || 0), mx: fore.mx, my: fore.my };
+      return { elbow, fore, hand };
+    };
+    let q = solve(T), turn = 0;
+    if (gaxis) {
+      // of the two ways across the shaft, the one nearer to where the hand points already
+      const v = handAxis(q.hand), px = -gaxis.y, py = gaxis.x, s = px * v.x + py * v.y >= 0 ? 1 : -1;
+      const want = Math.atan2(py * s, px * s), have = Math.atan2(v.y, v.x);
+      turn = clamp(Math.atan2(Math.sin(want - have), Math.cos(want - have)), -1.4, 1.4);
+      q = solve(T, turn);
+      const hp = xfPoint(q.hand, 'hand');
+      q = solve({ x: 2 * T.x - hp.x, y: 2 * T.y - hp.y }, turn);   // aim off by however far the fist missed
+    }
+    const { elbow, fore, hand } = q;
+    a.o = S0; a.elbow = elbow;
+    a.e = xfPoint(hand, 'hand');   // the hand (and whatever it holds) goes where the wrist turns it
+    const ha = handAxis(hand); a.ax = ha.x; a.ay = ha.y;   // which way the fist points, wrist to knuckles (numbers: planting moves points, not directions)
     const el = Math.hypot(elbow.x - S0.x, elbow.y - S0.y) || 1, ux = (elbow.x - S0.x) / el, uy = (elbow.y - S0.y) / el;
     const top = { x: S0.x + ux * CAP_IN * u, y: S0.y + uy * CAP_IN * u };
-    const fore = partXf(FH.fore, 'elbow', elbow, mirror, 'hand', a.e, null, 1, ARM_STRETCH);
-    const wp = xfPoint(fore, WRIST);
-    const hand = { part: FH.hand, A: WRIST, P: wp, ang: fore.ang - d * (wrist || 0), mx: fore.mx, my: fore.my };
-    a.e = xfPoint(hand, 'hand');   // the hand (and whatever it holds) goes where the wrist turns it
     return {
       cap: partXf(cap, 'pivot', S0, mirror, 'tip', elbow),
       upper: partXf(ua, 'shoulder', top, mirror, 'elbow', elbow, null, 1, ARM_STRETCH),
@@ -528,8 +550,8 @@ function sheetRig(r, p, fat = 0, ground, popped) {
   };
   r.parts = {
     body, head, legFar, legNear, tie: xfPoint(body, TP(C.body.tie)),
-    armFar: arm(r.armL, shFar, p.reachL, p.awayL, p.bendL == null ? 0.12 : p.bendL, p.wristL),
-    armNear: arm(r.armR, sh, p.reachR, p.awayR, p.bendR == null ? 0.12 : p.bendR, p.wristR)
+    armFar: arm(r.armL, shFar, p.reachL, p.awayL, p.bendL == null ? 0.12 : p.bendL, p.wristL, r.tool && p.reachL === 'tool' ? { x: r.tool.ux, y: r.tool.uy } : p.gripL),
+    armNear: arm(r.armR, sh, p.reachR, p.awayR, p.bendR == null ? 0.12 : p.bendR, p.wristR, r.tool && p.reachR === 'tool' ? { x: r.tool.ux, y: r.tool.uy } : p.gripR)
   };
   // planted: drop (or raise) him so the lower foot stands on the ground
   if (ground != null) {
@@ -728,6 +750,18 @@ function drawHead(ctx, xf, extra, img, night) {
   TINT = null;
   drawXf(ctx, { part: { img: c }, A: [xf.A[0] + HEAD_PAD[0], xf.A[1] + HEAD_PAD[1]], P: xf.P, ang: xf.ang, mx: xf.mx, my: xf.my });
 }
+// Things in his hand are drawn with him, between his forearm and his fist (drawHeldProps), so the
+// fingers close over them; everywhere else they are skipped while held. drawNow(p) says which pass.
+let HELD_PASS = false;
+const drawNow = p => (p.state === 'held') === HELD_PASS;
+function drawHeldProps(ctx, C) {
+  HELD_PASS = true;
+  try {
+    drawRod(ctx, C); drawStick(ctx, C); drawSmallProps(ctx, C); drawPhone(ctx, C); drawSandwich(ctx, C); drawBird(ctx, C);
+    for (const key of ['coconut', 'shell']) { const p = W.props[key]; if (p.state === 'held') drawCoconut(ctx, C, p.x, p.y, p.rot, p.kind); }
+    if (W.props.forest.state === 'held') drawForest(ctx, C);
+  } finally { HELD_PASS = false; }
+}
 function drawWilson(ctx, C) {
   if (!sheetWilson() || !W.wilson.rig.parts) return;  // the art is still loading
   if (W.wilson.away) return;                         // behind the palm, changing
@@ -746,6 +780,7 @@ function drawWilson(ctx, C) {
     if (gear === 'paddles') drawPaddle(ctx, A);
     if (gear === 'shovel' && !dark) drawShovel(ctx, r);
     if (gear === 'bucket' && !dark) drawBucket(ctx, other, A, r.d);
+    if (!dark) { const keep = TINT; TINT = null; drawHeldProps(ctx, C); TINT = keep; }
     drawXf(ctx, A.hand);
     if (gear === 'flaregun' && !dark) drawFlareGun(ctx, A);
     if (gear === 'axe') drawAxe(ctx, dark ? A : other, dark ? other : A, dark);

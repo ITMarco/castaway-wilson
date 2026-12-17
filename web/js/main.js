@@ -108,7 +108,7 @@ function render() {
   drawXmasBox(ctx, C);
   drawAnvil(ctx, C);
   const fo = W.props.forest;
-  if (fo.state !== 'hidden') {
+  if (fo.state !== 'hidden' && drawNow(fo)) {
     if (fo.water) {
       // bobbing in the sea: only the top half shows, in a ring of foam
       ctx.save(); ctx.beginPath(); ctx.rect(v.left, v.top, v.vw, fo.y + 0.8 - v.top); ctx.clip(); drawForest(ctx, C); ctx.restore();
@@ -155,7 +155,7 @@ function render() {
   drawSmallProps(ctx, C);
   for (const key of ['coconut', 'shell']) {
     const p = W.props[key];
-    if (p.state !== 'hidden' && p.state !== 'palm') drawCoconut(ctx, C, p.x, p.y, p.rot, p.kind);
+    if (p.state !== 'hidden' && p.state !== 'palm' && drawNow(p)) drawCoconut(ctx, C, p.x, p.y, p.rot, p.kind);
   }
   const cb = W.animals.crab; if (cb.visible) drawCrab(ctx, C, cb, t);
   const dp = W.animals.dolphin; if (dp.visible) drawDolphin(ctx, C, dp);

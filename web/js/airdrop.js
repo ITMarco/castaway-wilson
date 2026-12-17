@@ -142,7 +142,7 @@ function drawCrate(ctx, C) {
 // loses a bite each time it reaches his mouth (bites 0..5), down to a last crust.
 function drawSandwich(ctx, C) {
   const p = W.props.sandwich;
-  if (p.state === 'hidden') return;
+  if (p.state === 'hidden' || !drawNow(p)) return;
   const held = p.state === 'held', a = held ? heldFood(p) : p, n = p.bites || 0;
   const bread = '#e9c48a', crust = '#b07a3a';
   inked(ctx, () => scaled(ctx, a.x, a.y, () => {

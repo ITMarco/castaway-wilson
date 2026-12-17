@@ -197,13 +197,11 @@ function drawWeatherTint(ctx) {
 // if he has one, for popping it).
 function drawStick(ctx, C) {
   const p = W.props.stick;
-  if (p.state === 'hidden') return;
+  if (p.state === 'hidden' || !drawNow(p)) return;
   const L = 20, wood = W.time === 'night' ? '#7d6e5a' : '#c8a878';
   let x1, y1, x2, y2;
   if (p.state === 'held') {
-    const h = W.wilson.rig.armR.e, b = W.bubbles.wilson && W.bubbles.wilson.box;
-    let ang = -Math.PI / 2 + (W.wilson.dir || 1) * 0.5;
-    if (b) ang = Math.atan2(b.y - h.y, b.x - h.x);
+    const h = W.wilson.rig.armR.e, ang = stickAngle(h);
     x1 = h.x - Math.cos(ang) * 2.5; y1 = h.y - Math.sin(ang) * 2.5; x2 = h.x + Math.cos(ang) * (L - 2.5); y2 = h.y + Math.sin(ang) * (L - 2.5);
   } else { x1 = p.x - L / 2; y1 = p.y; x2 = p.x + L / 2; y2 = p.y - 0.6; }
   inked(ctx, () => { line(ctx, x1, y1, x2, y2, 1.2, wood); });
@@ -226,13 +224,26 @@ function drawSprout(ctx, C) {
 }
 
 /* ------------------------------------------------------------- everyday props */
-// The fishing rod in Wilson's hand: up and forward from the hand, with a line to a float in the sea.
+// The fishing rod in Wilson's hand: through his fist at the angle the pose holds it (p.rod, see
+// rodAxis), bending when a fish bites, with a line to a float in the sea. A cork grip at the butt.
+// Which way the rod points: the pose's rod angle (radians above level, ahead of him), level-ish if none.
+function rodAxis() {
+  const g = W.wilson, d = g.rig.d || 1, a = g.pose && g.pose.rod != null ? g.pose.rod : 0.95;
+  return { x: d * Math.cos(a), y: -Math.sin(a) };
+}
+// The stick: pointing at whatever his thought cloud shows, else up and ahead of him.
+function stickAngle(h) {
+  const b = W.bubbles.wilson && W.bubbles.wilson.box;
+  return b ? Math.atan2(b.y - h.y, b.x - h.x) : -Math.PI / 2 + (W.wilson.dir || 1) * 0.5;
+}
 function drawRod(ctx, C) {
   const p = W.props.rod;
-  if (p.state !== 'held') return;
-  const h = W.wilson.rig.armR.e, d = W.wilson.rig.front ? 1 : W.wilson.rig.d || 1;
-  const tip = { x: h.x + d * 15 * Math.cos(0.95), y: h.y - 15 * Math.sin(0.95) };
-  inked(ctx, () => line(ctx, h.x - d * 1.5, h.y + 1.2, tip.x, tip.y, 0.55, '#6b4a2a'));
+  if (p.state !== 'held' || !drawNow(p)) return;
+  // through his fist (drawn before his hand, so the fingers close over it), along the pose's rod angle
+  const h = W.wilson.rig.armR.e, v = rodAxis(), bend = (p.bite || 0) * 2.2;
+  const butt = { x: h.x - v.x * 2.2, y: h.y - v.y * 2.2 }, tip = { x: h.x + v.x * 15, y: h.y + v.y * 15 + bend };
+  const mid = { x: h.x + v.x * 8, y: h.y + v.y * 8 + bend * 0.3 };
+  inked(ctx, () => { curve(ctx, 0.55, '#6b4a2a', c => { c.moveTo(butt.x, butt.y); c.quadraticCurveTo(mid.x, mid.y, tip.x, tip.y); }); line(ctx, butt.x, butt.y, h.x - v.x * 0.4, h.y - v.y * 0.4, 0.8, '#3a2a1c'); });
   if (INK) return;
   const night = W.time === 'night', lineCol = night ? 'rgba(220,230,255,0.55)' : 'rgba(255,255,255,0.75)';
   if (p.cast) {
@@ -298,13 +309,14 @@ function drawSmallProps(ctx, C) {
     return { x: p.x, y: p.y };
   };
   const f = W.props.fish;
-  if (f.state !== 'hidden') {
+  if (f.state !== 'hidden' && drawNow(f)) {
     // held, it is a hand's length (smaller than his head); eaten, it loses a bite at a time from the
     // head end until only the bones are left
     const held = f.state === 'held', hf = held ? heldFood(f) : null, a = held ? hf : at(f), n = f.bites || 0;
     const wig = Math.sin(W.t * 18) * (held && !hf.eating && !f.cooked ? 0.35 : 0.04);
     inked(ctx, () => scaled(ctx, a.x, a.y, () => {
-      if (held && hf.eating) ctx.scale(hf.d, 1); else ctx.rotate((held ? Math.PI / 2 : 0) + wig);
+      // in his fist by the tail, head down; it swings a little (and wriggles while alive)
+      if (held && hf.eating) ctx.scale(hf.d, 1); else ctx.rotate((held ? -Math.PI / 2 + Math.sin(W.t * 2.3) * 0.12 : 0) + wig);
       const ck = f.cooked || 0, bone = '#efe6d4';
       if (n >= 5) {   // the skeleton
         shape(ctx, mixHex('#8fb4d6', '#8a4a1c', ck), c => { c.moveTo(2.6, 0); c.lineTo(4.2, -1.4); c.lineTo(4.2, 1.4); c.closePath(); });
@@ -323,7 +335,7 @@ function drawSmallProps(ctx, C) {
     }, held ? PROP_SCALE * 0.6 : PROP_SCALE));
   }
   const b = W.props.boot;
-  if (b.state !== 'hidden') {
+  if (b.state !== 'hidden' && drawNow(b)) {
     const a = at(b);
     inked(ctx, () => scaled(ctx, a.x, a.y, () => {
       ctx.rotate(b.state === 'held' ? 0.9 : 0);
@@ -333,7 +345,7 @@ function drawSmallProps(ctx, C) {
     }));
   }
   const k = W.props.book;
-  if (k.state !== 'hidden') {
+  if (k.state !== 'hidden' && drawNow(k)) {
     const a = at(k);
     inked(ctx, () => scaled(ctx, a.x, a.y, () => {
       shape(ctx, '#2f6fae', c => { c.moveTo(-2.6, -0.6); c.lineTo(0, 0.2); c.lineTo(2.6, -0.6); c.lineTo(2.6, 0.5); c.lineTo(0, 1.3); c.lineTo(-2.6, 0.5); c.closePath(); });
@@ -345,7 +357,7 @@ function drawSmallProps(ctx, C) {
   // A roll of sticking tape: a white ring round a cardboard core, a strip running off it to whoever
   // is being taped up (p.line), sagging until it is pulled taut.
   const tp = W.props.tape;
-  if (tp.state !== 'hidden') {
+  if (tp.state !== 'hidden' && drawNow(tp)) {
     const a = at(tp), to = tp.line && W.animals[tp.line] && W.animals[tp.line].visible ? W.animals[tp.line] : null;
     if (to) {
       const ex = to.x, ey = to.y - (to.float ? 2 : 4) * (to.k || PROP_SCALE), sag = (1 - clamp(tp.taut || 0, 0, 1)) * Math.min(14, Math.abs(ex - a.x) * 0.35 + 3);
@@ -364,7 +376,7 @@ function drawSmallProps(ctx, C) {
   }
   // A ketchup sachet from the office canteen, found in his shirt pocket: squeezed flat as it empties.
   const kp = W.props.ketchup;
-  if (kp.state !== 'hidden') {
+  if (kp.state !== 'hidden' && drawNow(kp)) {
     const a = at(kp), sq = 1 - 0.55 * (kp.squeeze || 0);
     inked(ctx, () => scaled(ctx, a.x, a.y, () => {
       ctx.rotate(kp.state === 'held' ? -0.5 : kp.rot || 0);

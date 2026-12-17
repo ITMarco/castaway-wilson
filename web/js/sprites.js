@@ -30,8 +30,10 @@ function bitten(ctx, bites, r, fn) {
 const biteRow = (n, x0, step, y, wob) => Array.from({ length: Math.min(n, 5) }, (_, i) => [x0 + i * step, y + (i % 2 ? wob : -wob)]);
 // Where food in Wilson's hand sits: at his hand, and while he eats, turned so its bitten end faces his mouth.
 function heldFood(p) {
-  const g = W.wilson, h = g.rig.armR.e;
-  return { x: h.x + (g.rig.d || 1) * 1.2, y: h.y + 0.6, eating: g.anim === 'eat', d: g.rig.d || 1 };
+  const g = W.wilson, h = g.rig.armR.e, eating = g.anim === 'eat';
+  // eating, it is held out at his mouth; otherwise in his fist (a fish by the tail, hanging down)
+  if (!eating && p.kind === 'fish') return { x: h.x, y: h.y + 2.9, eating, d: g.rig.d || 1, hang: true };
+  return { x: h.x + (g.rig.d || 1) * 0.6, y: h.y + 0.3, eating, d: g.rig.d || 1 };
 }
 
 // A closed blob through the points, rounded at every corner.

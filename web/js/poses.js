@@ -25,17 +25,18 @@ const QA_EXTRA = [
   { name: 'walk', hold: 'fish', label: 'walk · fish', walk: true }
 ];
 let POSE_SHEET = false;   // gear that aims at something in the world (the axe at the trunk) doesn't, on the sheet
-// Draws whatever the tile holds, from the same code the stories use, in the tile's transform.
+// Puts whatever the tile holds in his hand (before his rig is worked out: a rod turns his wrist);
+// drawWilson draws it in his fist, from the same code the stories use. The cigarette sits between
+// his fingers in front, so it is drawn after him.
 const HELD_KINDS = ['rod', 'fish', 'boot', 'book', 'cig', 'phone', 'stick'];
-function drawHeld(ctx, C, tile, dir) {
+function holdFor(tile, dir) {
   for (const k of HELD_KINDS) W.props[k].state = 'hidden';
   const k = tile.hold; if (!k) return;
   const p = W.props[k]; p.state = 'held'; p.bites = 0;
   if (k === 'rod') { p.cast = tile.name === 'cast' ? null : { x: dir * 34, y: 6 }; p.bite = tile.name === 'reel' ? 1 : 0; }
   if (k === 'cig') p.lit = 1;
-  drawRod(ctx, C); drawSmallProps(ctx, C); drawCig(ctx, C); drawPhone(ctx, C); drawStick(ctx, C);
-  p.state = 'hidden';
 }
+function drawHeldAfter(ctx, C) { drawCig(ctx, C); for (const k of HELD_KINDS) W.props[k].state = 'hidden'; }
 // The hands, marked: near hand cyan, far hand magenta, elbows as small rings. Later phases add the
 // grip points of whatever is held, and paint them red when a hand misses its grip.
 function drawHandMarks(ctx, r, sc) {
@@ -96,13 +97,14 @@ function startPoseSheet(filter, qa = false) {
       // one Wilson, posed for this tile
       Object.assign(g, { x: 0, y: 0, dir, face: dir, anim: tile.name, at: clock % (tile.name === 'eat' ? EAT_BITE * 3 : 3.2), from: null, blend: 1, fat: tile.fat || 0, popped: !!tile.popped, depth: 0, under: 0, flush: 0 });
       g.walkPhase = tile.walk ? clock * 5.2 : 0;
+      if (qa) holdFor(tile, dir);
       g.pose = Object.assign({}, BASE, ANIMS[tile.name](g.at, g));
       finishPose(tile, g.pose, dt, clock);
       g.rig = rig(g);
       ctx.setTransform(sc, 0, 0, sc, cx, by);
       W.t = clock;
       drawWilson(ctx, C);
-      if (qa) drawHeld(ctx, C, tile, dir);
+      if (qa) drawHeldAfter(ctx, C);
       if (marks) drawHandMarks(ctx, g.rig, sc);
     });
     document.body.dataset.ready = '1';   // tools/qa/snap.js waits for the first frame
