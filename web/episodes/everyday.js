@@ -919,8 +919,7 @@ castawayEpisode({
           "time": 0.9
         },
         {
-          "do": "anim",
-          "anim": "pickUp",
+          "do": "wait",
           "for": 0.5
         },
         {

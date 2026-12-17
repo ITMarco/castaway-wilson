@@ -151,11 +151,6 @@ castawayEpisode({
       "offset": 12
     },
     {
-      "do": "anim",
-      "anim": "pickUp",
-      "for": 0.5
-    },
-    {
       "do": "pickup",
       "what": "coconut"
     },

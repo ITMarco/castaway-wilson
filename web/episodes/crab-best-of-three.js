@@ -33,7 +33,7 @@ castawayEpisode({
     { "do": "face", "dir": "right" },
     { "together": [ { "do": "anim", "anim": "shake", "for": 1.4 }, { "do": "shake", "who": "palm", "strength": 0.8, "for": 1.4 } ] },
     { "do": "drop", "what": "coconut", "from": "palm.top", "onto": { "at": "wilson", "dx": -6, "dy": -2 }, "time": 0.9 },
-    { "do": "anim", "anim": "pickUp", "for": 0.5 },
+    { "do": "wait", "for": 0.5 },
     { "do": "pickup", "what": "coconut" },
     { "do": "anim", "anim": "slam", "for": 0.5 },
     { "do": "fx", "kind": "pop", "at": "wilson.hand" },

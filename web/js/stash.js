@@ -18,7 +18,7 @@ const STASH_DX = 9;                  // the briefcase, from the palm's base (wor
 const STASH_W = 9.5, STASH_H = 2.7;    // its length and its thickness, lying flat
 const RUMMAGE_T = 1.5, POCKET_T = 0.8;
 const STASH_GEAR = ['shovel', 'bucket', 'paddle', 'axe', 'binoculars', 'flaregun', 'blanket'];
-const POCKET_THINGS = ['cig', 'phone', 'ketchup', 'tape', 'button'];
+const POCKET_THINGS = ['cig', 'phone', 'ketchup', 'tape', 'button', 'cutlery'];
 // A shaft he carries runs through his fist: which way, from the fist to the heavy end
 const CARRY_AXIS = { shovel: [0.93, 0.37], paddle: [0.9, 0.44], axe: [0.55, 0.84] };
 
@@ -47,7 +47,7 @@ function stashStep(s) {
   let t = 0, done = false;
   return {
     update(dt) {
-      if (t === 0) { g.stashAct = s.act; setAnim(g, pocket ? 'pocket' : 'rummage'); if (!pocket) st.busy = true; if (!fetch) st.emerge = 1; }
+      if (t === 0) { g.stashAct = s.act; g.pocketSeated = isSitting(g); setAnim(g, pocket ? 'pocket' : 'rummage'); if (!pocket) st.busy = true; if (!fetch) st.emerge = 1; }
       t += dt; const c = clamp(t / T, 0, 1);
       if (!pocket) {
         st.open = c < 0.15 ? 0 : c < 0.32 ? ease((c - 0.15) / 0.17) : c < 0.8 ? 1 : 1 - ease(clamp((c - 0.8) / 0.15, 0, 1));
@@ -73,8 +73,9 @@ Object.assign(ANIMS, {
       reachR: 'stash', stashUp: out, awayR: c < 0.25 ? 1 - ease(c / 0.25) : c > 0.82 ? ease((c - 0.82) / 0.18) : 0,
       armR: 0.4, armL: 0.35 + 0.3 * k, bendL: 0.3, head: -0.25 * k, mouth: 'flat', eyes: c > 0.4 && c < 0.6 ? 'wide' : 'open' };
   },
-  pocket: t => {
+  pocket: (t, g) => {
     const c = clamp(t / POCKET_T, 0, 1);
+    if (g.pocketSeated) return Object.assign({}, SIT, { reachR: 'pocket', awayR: c < 0.4 ? 1 - ease(c / 0.4) : c < 0.55 ? 0 : ease((c - 0.55) / 0.45), armR: 0.6, bendR: 0.6, armL: 0.35, lean: 0.1, head: -0.2, mouth: 'flat' });
     return { reachR: 'pocket', awayR: c < 0.4 ? 1 - ease(c / 0.4) : c < 0.55 ? 0 : ease((c - 0.55) / 0.45), armR: 0.6, bendR: 0.6,
       armL: 0.12, lean: 0.08, head: -0.2 + 0.15 * clamp((c - 0.55) / 0.45, 0, 1), mouth: 'flat' };
   }
@@ -83,6 +84,7 @@ Object.assign(ANIMS, {
 // Where his hand goes for those (sheetRig's arm).
 function stashReach(r, p, to) {
   const S = WILSON_SCALE;
+  if (to === 'grab') return W.wilson.grabAt || r.armR.e;
   if (to === 'stash') { const c = stashPos(); return { x: c.x, y: stashTop() - (p.stashUp || 0) * S }; }
   // the front pocket of his shorts
   return { x: r.hip.x + r.fwd.x * 1.6 * S - r.up.x * 1.4 * S, y: r.hip.y + r.fwd.y * 1.6 * S - r.up.y * 1.4 * S };
@@ -191,3 +193,62 @@ function drawCarriedBlanket(ctx, h, d) {
   ctx.beginPath(); ctx.roundRect(x, y, w, hh, 0.5 * S); ctx.strokeStyle = '#1a0e08'; ctx.lineWidth = 0.32; ctx.stroke();
   ctx.strokeStyle = 'rgba(0,0,0,0.35)'; ctx.lineWidth = 0.2; ctx.beginPath(); ctx.moveTo(x + 0.3, y + hh * 0.5); ctx.lineTo(x + w - 0.3, y + hh * 0.5); ctx.stroke();   // the fold
 }
+
+/* ------------------------------------------------------ reach and grab
+ * A "pickup" of something lying where he can see it: he walks over if it is out of reach, bends (or,
+ * sitting, leans) and his hand goes to it; it is his at the bottom of the reach. Something just out of
+ * reach of a sitting Wilson is snatched: it slides the last bit to his hand. "snap": true keeps the
+ * old instant pickup (for gags that want it).
+ */
+const GRAB_T = 0.6, GRAB_STAND = 6;   // seconds for the reach; how far from it he stands (world units)
+function grabBlocks(s) {
+  const g = W.wilson, p = W.props[s.what];
+  const seated = isSitting(g);
+  const out = [];
+  if (!seated) {
+    const dx = p.x - g.x, side = Math.sign(dx) || g.dir || 1;
+    if (Math.abs(dx) > GRAB_STAND + 3 && onLand(p.x, GROUND)) out.push({ do: 'walk', to: onSand(p.x - side * GRAB_STAND) });
+    if (Math.abs(dx) > 1.5) out.push({ do: 'face', at: p.x });
+  }
+  out.push({ do: 'grab', what: s.what, seated });
+  return out;
+}
+// Should this pickup be a reach? Only for a prop lying in view, while he is up and about or sitting.
+function wantsGrab(s) {
+  const g = W.wilson, p = W.props[s.what];
+  if (s.snap || !p || p.state !== 'rest' || g.ride || wilsonWet() || !g.rig) return false;
+  if (['pounce', 'swim', 'sleep'].includes(g.anim)) return false;
+  if (p.x < view.left - 2 || p.x > view.right + 2) return false;
+  const h = g.rig.armR.e; if (Math.hypot(p.x - h.x, p.y - h.y) <= 3) return false;   // already in his hand's way
+  return Math.abs(p.x - g.x) < 60;
+}
+function grabStep(s) {
+  const g = W.wilson, p = W.props[s.what];
+  let t = 0, done = false, from = null;
+  return {
+    update(dt) {
+      if (t === 0) { g.grabSeated = s.seated; g.grabAt = { x: p.x, y: p.y }; setAnim(g, 'grab'); }
+      t += dt; const c = clamp(t / GRAB_T, 0, 1);
+      if (!done) {
+        g.grabAt = { x: p.x, y: p.y };
+        // the last stretch: if his hand can't get there, it slides over to his fingers
+        if (c > 0.3 && g.rig) {
+          const h = g.rig.armR.e; if (!from) from = { x: p.x, y: p.y };
+          if (Math.hypot(from.x - h.x, from.y - h.y) > 3) { const k = ease(clamp((c - 0.3) / 0.2, 0, 1)); p.x = lerp(from.x, h.x, k); p.y = lerp(from.y, h.y, k); }
+        }
+        if (c >= 0.5) { done = true; p.state = 'held'; p.water = null; }
+      }
+      return c >= 1;
+    }
+  };
+}
+Object.assign(ANIMS, {
+  grab: (t, g) => {
+    const c = clamp(t / GRAB_T, 0, 1), w = c < 0.5 ? ease(c / 0.5) : 1 - ease((c - 0.5) / 0.5);
+    const at = g.grabAt || { x: g.x, y: g.y }, low = clamp((at.y - (g.y - 16)) / 14, 0, 1);
+    if (g.grabSeated) return Object.assign({}, SIT, { lean: 0.15 + 0.45 * w * low, armL: 0.5, armR: 0.8, reachR: 'grab', awayR: 1 - w, head: -0.2 * w, mouth: 'flat' });
+    const k = w * low;
+    return { lean: 0.95 * k, hip: 10 - 2.8 * k, legL: 0.55 * k, legR: 0.08 * k, kneeL: 0.85 * k, kneeR: 0.55 * k,
+      reachR: 'grab', awayR: 1 - w, armR: 0.3, armL: 0.3 + 0.3 * k, bendL: 0.3, head: -0.3 * k, mouth: 'flat' };
+  }
+});

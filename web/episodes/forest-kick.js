@@ -293,11 +293,6 @@ castawayEpisode({
       "at": "forest"
     },
     {
-      "do": "anim",
-      "anim": "pickUp",
-      "for": 0.5
-    },
-    {
       "do": "pickup",
       "what": "forest"
     },

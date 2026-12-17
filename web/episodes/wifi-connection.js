@@ -36,7 +36,6 @@ castawayEpisode({
     { "do": "think", "icon": "?", "for": 1.2 },
     { "do": "walk", "to": "phone", "offset": 9 },
     { "do": "face", "dir": "left" },
-    { "do": "anim", "anim": "pickUp", "for": 0.5 },
     { "do": "pickup", "what": "phone" },
     { "comment": "it still works! no service, 1% battery" },
     { "do": "anim", "anim": "phone", "for": 0.4 },

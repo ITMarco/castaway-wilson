@@ -572,7 +572,7 @@ function sheetRig(r, p, fat = 0, ground, popped) {
     let T = { x: S0.x + tx / tl * reach, y: S0.y + ty / tl * reach };
     if (to === 'eye') { const m = { x: r.eye.x + d * 2.2 * WILSON_SCALE, y: r.eye.y + 1.2 }; T = { x: lerp(m.x, T.x, away || 0), y: lerp(m.y, T.y, away || 0) }; }
     if (to === 'tool' && r.tool) T = a === r.armL ? r.tool.gripL : r.tool.gripR;
-    if (to === 'stash' || to === 'pocket') { const m = stashReach(r, p, to); T = { x: lerp(m.x, T.x, away || 0), y: lerp(m.y, T.y, away || 0) }; }
+    if (to === 'stash' || to === 'pocket' || to === 'grab') { const m = stashReach(r, p, to); T = { x: lerp(m.x, T.x, away || 0), y: lerp(m.y, T.y, away || 0) }; }
     if (to === 'mouth') { const m = { x: r.mouth.x + d * 1.4 * WILSON_SCALE, y: r.mouth.y + 0.5 }; T = { x: lerp(m.x, T.x, away || 0), y: lerp(m.y, T.y, away || 0) }; }
     const solve = (T, extra) => {
       let vx = T.x - S0.x, vy = T.y - S0.y; const len = Math.hypot(vx, vy) || 1; vx /= len; vy /= len;

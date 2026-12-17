@@ -46,6 +46,8 @@ const DIRS = { left: -1, right: 1, camera: 0 };
 function cr(p0, p1, p2, p3, t) { const t2 = t * t, t3 = t2 * t; return 0.5 * (2 * p1 + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 + (-p0 + 3 * p1 - 3 * p2 + p3) * t3); }
 
 /* ---------------------------------------------- director: action blocks */
+// sitting down: one of these anims, or a reach or a hand to his pocket made sitting (stash.js)
+function isSitting(g) { return SITTING.includes(g.anim) || (g.anim === 'grab' && g.grabSeated) || (g.anim === 'pocket' && g.pocketSeated); }
 const SITTING = ['sleep', 'wake', 'sitDown', 'read', 'eat', 'sitIdle', 'cry', 'happy', 'lounge', 'growlSit', 'wiggle', 'triumph', 'cutlerySit', 'flop', 'paddle', 'eek', 'sadSit'];
 function build(s) {
   // "for": [3, 6] lasts a random time in that range, picked when the block starts.
@@ -53,12 +55,13 @@ function build(s) {
   // Get Wilson on his feet, whatever the activity before left him doing.
   if (s.do === 'rise') {
     const a = W.wilson.anim;
-    if (!SITTING.includes(a)) return sequence([]);
+    if (!isSitting(W.wilson)) return sequence([]);
     return sequence([...(a === 'sleep' ? [{ do: 'anim', anim: 'wake', for: 0.7 }] : []), { do: 'anim', anim: 'standUp', for: 0.6 }, { do: 'anim', anim: 'idle', for: 0.2 }]);
   }
   if (s.do === 'nap') return sequence(napBlocks(s));
   if (s.do === 'fish') return sequence(fishBlocks(s));
   if (s.do === 'fetch' || s.do === 'stow') return sequence(stashBlocks(s));   // stash.js
+  if (s.do === 'pickup' && wantsGrab(s)) return sequence(grabBlocks(s));       // walk over, bend, take it (stash.js)
   if (s.comment && !s.do) return sequence([]);   // { "comment": "..." } just labels a part of the script
   if (s.together) return together(s.together);
   if (s.if) return branch(s);
@@ -84,6 +87,7 @@ function build(s) {
       g.from = null; updateWilson(0);
     });
     case 'anim': return timed(() => setAnim(g, s.anim));
+    case 'grab': return grabStep(s);
     case 'stash': return stashStep(s);   // one rummage in the briefcase or a hand to his pocket (fetch, stow)
     case 'say': case 'think': {
       const who = s.who || 'wilson';

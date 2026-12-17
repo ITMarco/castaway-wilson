@@ -43,7 +43,7 @@ function qaWatchStep(s) {
   if (s.comment) r.note = s.comment;
   if (!s.do || s.do === 'wait') return;
   r.step = s;
-  if (s.do === 'pickup' && W.props[s.what]) {
+  if (s.do === 'pickup' && W.props[s.what] && !wantsGrab(s)) {   // a reach (stash.js) walks him over and bends
     const p = W.props[s.what], h = W.wilson.rig.armR.e;
     if (p.state !== 'hidden') {
       const d = Math.hypot(p.x - h.x, p.y - h.y);
