@@ -57,6 +57,15 @@ const PADDLE_KEYS = [
   { c: 0.88, x: 5.2, y: -0.2, ang: 0.02,  lean: 0.26, head: 0.03 },   // swung forward, skimming the sea
   { c: 1,    x: 7.2, y: 1.6,  ang: 0.19,  lean: 0.34, head: 0.0 }
 ];
+// One arm of the front crawl at stroke position k (any number; one stroke per 1): its angle (0
+// straight down, pi/2 ahead of him; it keeps going round, so the angle only ever decreases), elbow bend.
+const CRAWL_T = 1.4;
+function crawlArm(k) {
+  const n = Math.floor(k), ph = k - n, off = -TAU * n;
+  if (ph < 0.6) { const u = ph / 0.6; return { ang: off + lerp(1.45, -1.25, ease(u)), bend: 0.15 + 0.45 * Math.sin(Math.PI * u), wrist: -0.3 * Math.sin(Math.PI * u) }; }
+  const u = (ph - 0.6) / 0.4;   // recovery: elbow up and bent, hand trailing close to his side
+  return { ang: off + lerp(-1.25, 1.45 - TAU, ease(u)), bend: 0.2 + 1.35 * Math.sin(Math.PI * Math.min(1, u * 1.3)), wrist: 0.5 * Math.sin(Math.PI * u) };   // straightens as it reaches forward
+}
 const ANIMS = {
   idle: t => ({ armL: 0.14 + 0.04 * Math.sin(t * 2.1), armR: -0.1 + 0.04 * Math.sin(t * 2.1 + 1) }),
   walk: (t, g) => Object.assign(stride(g.walkPhase, 0.5, 0.95, 0.4), { lean: 0.06 + 0.02 * Math.cos(2 * g.walkPhase), head: 0.03 * Math.sin(2 * g.walkPhase) }),
@@ -171,8 +180,16 @@ const ANIMS = {
   // hopping along in a sack: feet together, both fists holding the top at his waist
   sackHop: t => ({ lift: Math.abs(Math.sin(t * 7)) * 3, legL: 0.04, legR: -0.04, kneeL: 0.1, kneeR: 0.1, armL: 0.55, armR: 0.65, bendL: 1.4, bendR: 1.4, lean: 0.05, head: 0.1, mouth: 'smile' }),
   eek: t => Object.assign({}, SIT, { bendL: 0.3, bendR: 0.3, armL: 3.0 + 0.2 * Math.sin(t * 25), armR: 3.1 - 0.2 * Math.sin(t * 25), lean: -0.2, head: 0.3, dx: 0.4 * Math.sin(t * 30), eyes: 'wide', mouth: 'o' }),
-  // front crawl, lying flat in the water: arms going over and round, legs kicking behind him
-  swim: t => { const a = t * 4.2, s = Math.sin(t * 9); return { plant: false, afloat: true, hip: 5.2, lean: 1.3 + 0.05 * Math.sin(a), head: 1.05 + 0.15 * Math.max(0, Math.sin(a)), armL: 1.8 - a, armR: 1.8 - a + Math.PI, bendL: 0.3, bendR: 0.3, point: 1.1, legL: -1.4 + 0.22 * s, legR: -1.4 - 0.22 * s, kneeL: 0.2 + 0.15 * s, kneeR: 0.2 - 0.15 * s, mouth: Math.sin(a) > 0 ? 'o' : 'flat', eyes: Math.sin(a) > 0.2 ? 'open' : 'closed' }; }
+  // front crawl, lying flat in the water (CRAWL_T a stroke): each arm pulls under the water (hidden
+  // below the surface), comes out by his hip, and recovers over the water with its elbow high and the
+  // hand close in, to go in again ahead of his head; the arms half a stroke apart. Every other stroke
+  // he turns his head to breathe as his near arm recovers. Legs flutter kick behind.
+  swim: t => { const L = crawlArm(t / CRAWL_T + 0.5), R = crawlArm(t / CRAWL_T), s = Math.sin(t * 9);
+    const c = (t / CRAWL_T) % 2, breathe = c > 1.55 && c < 1.95 ? Math.sin((c - 1.55) / 0.4 * Math.PI) : 0;
+    return { plant: false, afloat: true, hip: 5.2, lean: 1.3 + 0.04 * Math.sin(t / CRAWL_T * TAU), head: 1.0 + 0.3 * breathe,
+      armL: L.ang, armR: R.ang, bendL: L.bend, bendR: R.bend, wristL: L.wrist, wristR: R.wrist, point: 1.1,
+      legL: -1.4 + 0.22 * s, legR: -1.4 - 0.22 * s, kneeL: 0.2 + 0.15 * s, kneeR: 0.2 - 0.15 * s,
+      mouth: breathe > 0.3 ? 'o' : 'flat', eyes: breathe > 0.3 ? 'open' : 'closed' }; }
 };
 
 function setAnim(g, name, hard) {
@@ -214,6 +231,11 @@ function updateWilson(dt) {
     const n = Math.floor(g.at / PADDLE_T - PADDLE_CATCH), T = g.rig.tool;
     if (n >= 0 && n !== g.catchN) { g.catchN = n; fx('splash', { x: T.tip.x, y: SEA_Y }); }
   } else g.catchN = -1;
+  // front crawl: a splash where each hand goes in, ahead of his head
+  if (g.anim === 'swim' && g.rig && g.rig.armR && wilsonWet()) {
+    const n = Math.floor(g.at / CRAWL_T * 2);
+    if (n !== g.strokeN) { g.strokeN = n; const r = g.rig; fx('splash', { x: r.head.x + (r.d || 1) * 5 * WILSON_SCALE, y: SEA_Y }); }
+  } else g.strokeN = -1;
   // reeling in: the float (and whatever bit) comes in towards him through the water
   const rod = W.props.rod;
   if (g.anim === 'reel' && rod && rod.cast) {
