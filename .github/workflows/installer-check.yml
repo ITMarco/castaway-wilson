@@ -1,0 +1,36 @@
+# Builds the installer on every push to test that touches the host, installer or build script,
+# so a broken installer shows up before a release tag. Download it from the run's Artifacts.
+name: Installer check
+
+on:
+  push:
+    branches: [test]
+    paths:
+      - 'installer/**'
+      - 'host/**'
+      - 'build.ps1'
+      - '.github/workflows/installer-check.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  installer:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Build installer
+        shell: pwsh
+        run: ./build.ps1 -Version '0.0.${{ github.run_number }}' -Zip -Installer
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CastawayWilson-setup
+          path: dist/CastawayWilson-*-setup.exe
+          retention-days: 14

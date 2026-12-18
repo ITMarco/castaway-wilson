@@ -184,7 +184,18 @@ git tag v1.1.0
 git push origin v1.1.0
 ```
 
-`./build.ps1 -Version 1.1.0 -Zip` builds the same package locally.
+The release carries two assets: `CastawayWilson-<version>-win-x64.zip` (what the auto-updater downloads; keep that name) and `CastawayWilson-<version>-setup.exe` (the installer for first-time users). `./build.ps1 -Version 1.1.0 -Zip -Installer` builds both locally.
+
+### The installer
+
+`installer/CastawayWilson.iss` is an [Inno Setup 6](https://jrsoftware.org/isinfo.php) script. `./build.ps1 -Installer` compiles it after publishing; if `ISCC.exe` is not found it installs Inno Setup with `winget install JRSoftware.InnoSetup` first. The `windows-latest` runner has Inno Setup preinstalled, and `.github/workflows/installer-check.yml` builds the installer on every push to `test` that touches `host/`, `installer/` or `build.ps1` (download it from the run's Artifacts).
+
+- Installs **per user** (`PrivilegesRequired=lowest`) into `%LOCALAPPDATA%\Programs\CastawayWilson`, so no UAC prompt and the auto-updater can write to the folder. Do not switch it to Program Files.
+- Keep `AppId` unchanged forever; it is how upgrades find the existing install.
+- Checks for the .NET 8 Desktop Runtime (registry, then `C:\Program Files\dotnet\shared`) and the WebView2 Runtime, and offers the download page if either is missing.
+- The finish page runs `rundll32 desk.cpl,InstallScreenSaver`, the same as right-click > Install.
+- Uninstall removes `web\` and the updater's `*.old` files, clears `SCRNSAVE.EXE` if it still points at us, and asks before deleting `HKCU\Software\CastawayWilson` and `%LOCALAPPDATA%\CastawayWilson` (settings, WebView2 data with the island's memory, logs, staged updates).
+- Not code-signed, so SmartScreen warns on first run.
 
 ## Write an episode
 
