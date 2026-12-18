@@ -7,6 +7,7 @@
     ./build.ps1 -SelfContained   # no .NET Desktop Runtime needed on the target PC
     ./build.ps1 -Version 1.2.0   # stamp a version (the auto-updater compares it with GitHub's latest release)
     ./build.ps1 -Zip             # also write dist\CastawayWilson-<version>-win-x64.zip, the release package
+    ./build.ps1 -Installer       # also write dist\CastawayWilson-<version>-setup.exe (Inno Setup; installed via winget if missing)
 #>
 [CmdletBinding()]
 param(
@@ -21,7 +22,11 @@ param(
     [string]$Version,
 
     # Also package the output as CastawayWilson-<version>-win-x64.zip, the asset the auto-updater downloads.
-    [switch]$Zip
+    [switch]$Zip,
+
+    # Also build CastawayWilson-<version>-setup.exe with Inno Setup (installer\CastawayWilson.iss).
+    # If Inno Setup 6 is not found, it is installed for the current user with winget.
+    [switch]$Installer
 )
 
 $ErrorActionPreference = 'Stop'
@@ -56,6 +61,39 @@ if ($Zip) {
     $items = @('CastawayWilson.scr', 'CastawayWilson.exe', 'web') | ForEach-Object { Join-Path $OutputPath $_ }
     Compress-Archive -Path $items -DestinationPath $zipPath
     Write-Host "Packaged $zipPath"
+}
+if ($Installer) {
+    function Find-Iscc {
+        $command = Get-Command 'ISCC.exe' -ErrorAction SilentlyContinue
+        if ($command) { return $command.Source }
+        $candidates = @(
+            (Join-Path $env:LOCALAPPDATA 'Programs\Inno Setup 6\ISCC.exe'),
+            (Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'),
+            (Join-Path $env:ProgramFiles 'Inno Setup 6\ISCC.exe')
+        )
+        $candidates | Where-Object { $_ -and (Test-Path -LiteralPath $_) } | Select-Object -First 1
+    }
+
+    $iscc = Find-Iscc
+    if (-not $iscc) {
+        if (-not (Get-Command 'winget' -ErrorAction SilentlyContinue)) {
+            throw 'Inno Setup 6 is not installed and winget is not available. Install it from https://jrsoftware.org/isdl.php and run this again.'
+        }
+        Write-Host 'Inno Setup 6 not found; installing it with winget (JRSoftware.InnoSetup)...'
+        & winget install --id JRSoftware.InnoSetup --exact --silent --accept-package-agreements --accept-source-agreements
+        $iscc = Find-Iscc
+        if (-not $iscc) {
+            throw 'Inno Setup was installed but ISCC.exe was not found. Open a new PowerShell window and run this again.'
+        }
+    }
+
+    $script = Join-Path $PSScriptRoot 'installer\CastawayWilson.iss'
+    $outDir = (Resolve-Path -LiteralPath $OutputPath).Path
+    & $iscc '/Q' "/DAppVersion=$Version" "/DSourceDir=$outDir" "/DOutputDir=$outDir" $script
+    if ($LASTEXITCODE -ne 0) {
+        throw "ISCC failed with exit code $LASTEXITCODE."
+    }
+    Write-Host "Packaged $(Join-Path $outDir "CastawayWilson-$Version-setup.exe")"
 }
 Write-Host "Test it with:   & '$scr' /s"
 Write-Host 'Install it:     right-click CastawayWilson.scr and choose Install (keep the web folder next to it).'

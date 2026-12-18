@@ -82,7 +82,20 @@ On top of all that, the island lives its own life: day and night follow the cloc
 
 ## Install it, step by step
 
-You need Windows 10 or 11 (64-bit). It takes about five minutes, and you only do it once: after that the screensaver keeps itself up to date.
+You need Windows 10 or 11 (64-bit). You only do this once: after that the screensaver keeps itself up to date.
+
+### The easy way: the installer
+
+1. Open the [latest release](https://github.com/ITMarco/castaway-wilson/releases/latest) and click `CastawayWilson-<version>-setup.exe` under **Assets**.
+2. Run it. If SmartScreen says *Windows protected your PC*, click **More info** and then **Run anyway** (nobody signed it, see below). No admin rights needed: it installs just for you.
+3. If it says the **.NET 8 Desktop Runtime** is missing, let it open the download page, install **.NET Desktop Runtime 8.0.x (x64)**, and carry on.
+4. Leave **Make Castaway Wilson my screensaver** ticked on the last page. *Screen Saver Settings* opens with Wilson chosen: set **Wait**, click **OK**.
+
+You also get **Castaway Wilson story picker** and **Castaway Wilson settings** in the Start menu. To uninstall: *Settings > Apps > Installed apps > Castaway Wilson > Uninstall*. It asks whether the island should forget everything too.
+
+### The hands-on way: the zip
+
+It takes about five minutes.
 
 1. **Install the .NET 8 Desktop Runtime** (skip this if you have it already).
    Go to [Download .NET 8.0](https://dotnet.microsoft.com/download/dotnet/8.0), find **.NET Desktop Runtime 8.0.x** on the right, and click **x64** under Windows. Run the installer and click through it.
@@ -133,7 +146,7 @@ The screensaver never pops up an error box. Whatever goes wrong is written to `%
 
 ### Uninstall
 
-Pick a different screensaver (or **None**) in *Screen Saver Settings*, then delete the `CastawayWilson` folder you unpacked it to. Wilson will understand. Probably.
+Used the installer? Uninstall it from *Settings > Apps > Installed apps*. Used the zip? Pick a different screensaver (or **None**) in *Screen Saver Settings*, then delete the `CastawayWilson` folder you unpacked it to. Wilson will understand. Probably.
 
 ## Just want a peek?
 
