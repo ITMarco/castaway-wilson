@@ -130,6 +130,7 @@ function render() {
   // in the sea only the part of him above the water shows, in a ring of foam
   // (standing on the grand raft he is clear of the water, and as far off, and as small, as it is)
   if (wet) { ctx.save(); ctx.beginPath(); ctx.rect(v.left, v.top, v.vw, (g.ride === 'ark' ? v.bottom : SEA_Y) - v.top); ctx.clip(); }
+  drawNearMermaid(ctx);   // a mermaid close in to the shore (goldfish.js)
   drawPoseidonWorld(ctx, 'body');
   const sz = g.size || 1;
   if (sz !== 1) { ctx.save(); ctx.translate(g.x, g.y); ctx.scale(sz, sz); ctx.translate(-g.x, -g.y); }
@@ -138,6 +139,8 @@ function render() {
   drawArkFront(ctx, C);
   drawRaftCloud(ctx, C);
   drawFishbowl(ctx, C);
+  drawGoldfishFree(ctx, C);
+  drawFishTalesProps(ctx, C);
   drawPoseidonWorld(ctx, 'arm');
   drawCutlery(ctx, C);
   drawSack(ctx, C, true);
@@ -176,6 +179,7 @@ function render() {
   drawSky(ctx, C);
   drawBubbles(ctx, C, t, sk);
   drawClaus(ctx, C);   // after the bubbles: he steps out of a dream cloud
+  drawBowlCam(ctx);    // the view from inside the goldfish bowl (goldfish.js)
   sk.light(ctx, v, t);
   drawPhoneZoom(ctx, C);
   if (W.fade > 0) { ctx.fillStyle = `rgba(0,0,0,${ease(W.fade)})`; ctx.fillRect(v.left, v.top, v.vw, v.vh); }

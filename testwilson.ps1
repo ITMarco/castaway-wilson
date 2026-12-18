@@ -24,6 +24,7 @@ param(
         'special-delivery', 'the-great-feast', 'the-drought', 'the-sun-returns', 'shovel-the-sea', 'bail-out', 'sand-by-moonlight', 'x-marks-the-spot',
         'coconut-economy', 'washed-up', 'forest-kick', 'forest-dolphin', 'missed-the-boat',
         'stroll', 'ship-ahoy', 'nap', 'forest-chat', 'fishing', 'cookout', 'reading', 'beach-dig', 'smoke-break', 'happy-new-year', 'wifi-connection', 'timber', 'dressed-for-the-job', 'doctor-on-call', 'raft-fire', 'mermaid-sighting', 'green-thumb', 'crab-rematch', 'crab-best-of-three', 'santa-claus', 'xmas-palm', 'wrong-way-wilson',
+        'the-great-escape', 'fish-out-of-water', 'the-rival', 'mermaid-connection', 'bowl-cam',
         'coconut-snack', 'exercise', 'stargazing')]
     [string]$Episode,
 
@@ -43,7 +44,7 @@ param(
     [string]$Tide,
 
     # Dress him in this outfit wherever an episode has him change behind the palm.
-    [ValidateSet('firefighter', 'doctor', 'chef', 'lifeguard', 'police', 'sailor')]
+    [ValidateSet('firefighter', 'doctor', 'chef', 'lifeguard', 'police', 'sailor', 'hunter')]
     [string]$Outfit,
 
     # Take the story branches labelled with this variant (such as santa-claus: present, ride, none).

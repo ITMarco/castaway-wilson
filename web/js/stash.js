@@ -157,6 +157,7 @@ function drawCarry(ctx, r) {
   else if (k === 'bucket') { const F = { hand: { P: { x: h.x - d * 0.6 * S, y: h.y + 2.4 * S } } }; drawBucket(ctx, F, F, d); }
   else if (k === 'binoculars') drawCarriedBinoculars(ctx, h, d);
   else if (k === 'blanket') drawCarriedBlanket(ctx, h, d);
+  else if (k === 'net') drawNetAt(ctx, h, a, 0);
   ctx.restore();
 }
 function drawCarryAfter(ctx, A) {

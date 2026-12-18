@@ -66,6 +66,7 @@ function bubbleAnchor(who) {
     const sh = who === 'ship2' ? W.ship2 : W.ship, k = sh.near ? 2.6 : 1, d = sh.dir || 1;
     return { x: sh.x - 2.6 * k * d, y: HORIZON + 9 * (sh.near || 0) - 6.5 * k, d };
   }
+  if (who === 'goldfish' || who === 'mermaid' || who === 'gull') return fishBubbleAnchor(who);
   if (who === 'ranger') { const r = W.animals.ranger; return { x: r.x + (r.dir || 1) * 1, y: r.y - 40 * RANGER_K, d: r.dir || 1 }; }
   const r = W.wilson.rig; return { x: r.head.x, y: r.head.y - 4 * WILSON_SCALE, d: r.front ? 1 : r.d };
 }
@@ -209,10 +210,18 @@ function drawBubbles(ctx, C, t, skin) {
         ctx.fillStyle = '#d42a22'; ctx.fillRect(-0.9, -2.7, 1.8, 5.4); ctx.fillRect(-2.7, -0.9, 5.4, 1.8);
       }
       else if (drawXmasIcon(ctx, b, t)) { /* xmas.js */ }
+      else if (drawGoldfishIcon(ctx, b, t)) { /* goldfish.js */ }
       else if (b.icon === 'x') { line(ctx, -2.5, -2.5, 2.5, 2.5, 1.4, C.grawlix); line(ctx, -2.5, 2.5, 2.5, -2.5, 1.4, C.grawlix); }
       else { const w = (b.icon || '?').length; text(ctx, b.icon || '?', 0, 0.5, w > 3 ? Math.max(3.5, 26 / w) : 8, C.ink, skin.font); }   // a word shrinks to fit the cloud
     } else {
-      // speech bubble: grawlix or text
+      // speech bubble: a picture (goldfish.js: air bubbles, for talking under water), grawlix or text
+      if (b.icon && b.kind === 'speech') {
+        shape(ctx, C.ink, c => { c.moveTo(-d * 4, 3.5); c.lineTo(-d * 8, 9); c.lineTo(-d * 1, 3.5); });
+        ell(ctx, 0, 0, 11.5, 5.8, C.ink); ell(ctx, 0, 0, 10.8, 5.1, C.bubble);
+        shape(ctx, C.bubble, c => { c.moveTo(-d * 3.6, 3.2); c.lineTo(-d * 7, 7.6); c.lineTo(-d * 1.6, 3.2); });
+        drawSpeechIcon(ctx, b, t, C);
+        ctx.restore(); continue;
+      }
       let txt = b.text || '...';
       if (b.kind === 'grawlix') { const n = Math.floor(b.t * 5); txt = ''; for (let i = 0; i < 4; i++) txt += GRAWLIX[(n * 3 + i * 5) % GRAWLIX.length]; }
       // a longer line gets a wider bubble, in smaller letters; "\n" breaks it into lines and the bubble grows taller

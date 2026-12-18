@@ -141,7 +141,9 @@ function drawSpit(ctx, C) {
     for (const sx of [-10, 10]) { line(ctx, x + sx * k, y, x + sx * k, top, 0.9, wood); line(ctx, x + sx * k, top + 1.2, x + (sx - 1.4) * k, top - 1.4, 0.7, wood); line(ctx, x + sx * k, top + 1.2, x + (sx + 1.4) * k, top - 1.4, 0.7, wood); }
   });
   const eaten = p.eaten || 0, meat = mixHex('#e7a48e', '#8a4418', p.cooked || 0), turn = Math.sin(W.t * 1.6) * 0.15;
-  if (eaten < 1) inked(ctx, () => scaled(ctx, x, top + 1.6 * k, () => {
+  // "bare": true is the spit without the hog, for something else to roast on it
+  if (p.bare) { /* nothing on it but the pole */ }
+  else if (eaten < 1) inked(ctx, () => scaled(ctx, x, top + 1.6 * k, () => {
     const sc = 1 - eaten * 0.75; ctx.scale(sc, sc);
     shape(ctx, lin(ctx, 0, -3.5 + turn, 0, 3.5, [[0, lit(meat, 0.3)], [0.5, meat], [1, dim(meat, 0.3)]]), c => blob(c, [[-7, 0.4], [-6, -2.6], [-1, -3.6], [4.4, -3], [7.2, -1], [7.4, 1.2], [4, 2.8], [-4.6, 2.6]]));
     line(ctx, -3.4, 2.2, -4.2, 4, 0.9, dim(meat, 0.15)); line(ctx, 3.2, 2.4, 4, 4.2, 0.9, dim(meat, 0.15));

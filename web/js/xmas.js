@@ -305,37 +305,11 @@ function drawFishbowl(ctx, C) {
     const top = pr.y - 4.2 * PROP_SCALE;
     ctx.save();
     if (pr.bowl < 1) { ctx.beginPath(); ctx.rect(view.left, view.top, view.vw, top + 0.2 - view.top); ctx.clip(); }
-    fishbowl(ctx, pr.x, top + 9 - pr.bowl * 10, false);
+    fishbowl(ctx, pr.x, top + 9.6 - pr.bowl * 10.6, false);
     ctx.restore();
   }
 }
-function fishbowl(ctx, x, y, held) {
-  const night = W.time === 'night', N = c => night ? mixHex(c, '#0c1840', 0.35) : c, t = W.t, R = 4.4;
-  const cy = y - R * 0.92;
-  inked(ctx, () => {
-    // the glass: a sphere with its top cut off for a rim, and a flat bottom
-    shape(ctx, night ? 'rgba(120,150,190,0.35)' : 'rgba(190,225,245,0.35)', c => { c.arc(x, cy, R, -Math.PI * 0.32, Math.PI * 1.32); c.closePath(); });
-  });
-  if (INK) return;
-  // the water
-  within(ctx, c => c.arc(x, cy, R - 0.25, 0, TAU), () => {
-    const wl = cy - R * 0.35 + Math.sin(t * 2.4) * 0.15;
-    ctx.fillStyle = night ? 'rgba(40,90,160,0.55)' : 'rgba(70,150,220,0.55)'; ctx.fillRect(x - R, wl, 2 * R, 2 * R);
-    ctx.fillStyle = 'rgba(220,245,255,0.6)'; ctx.fillRect(x - R, wl - 0.1, 2 * R, 0.3);
-    ell(ctx, x, y - 0.6, R * 0.7, 0.7, N('#d8c49a'));   // a little sand in the bottom
-    // the goldfish, swimming to and fro
-    const sw = Math.sin(t * 0.9), fx = x + sw * 1.6, fy = cy + 0.6 + Math.sin(t * 1.7) * 0.4, d = Math.cos(t * 0.9) >= 0 ? 1 : -1, wag = Math.sin(t * 9) * 0.5;
-    shape(ctx, N('#f07a1a'), c => { c.moveTo(fx - d * 1.2, fy); c.lineTo(fx - d * 2.6, fy - 1 + wag); c.lineTo(fx - d * 2.6, fy + 1 + wag); c.closePath(); });
-    ell(ctx, fx, fy, 1.5, 0.95, N('#f59a2a'));
-    ell(ctx, fx + d * 0.6, fy - 0.2, 0.28, 0.28, '#101010');
-    ell(ctx, fx - d * 0.2, fy - 0.55, 0.6, 0.25, 'rgba(255,230,150,0.7)');
-    for (let i = 0; i < 3; i++) { const u = (t * 0.7 + i / 3) % 1; ell(ctx, fx + d * 1.6 + Math.sin(u * 9 + i) * 0.3, fy - 0.6 - u * 2.8, 0.25 + u * 0.15, 0.25 + u * 0.15, 'rgba(230,250,255,0.7)'); }
-  });
-  // the rim and the shine on the glass
-  ell(ctx, x, cy - R * 0.86, R * 0.5, 0.45, 'rgba(220,240,255,0.7)');
-  curve(ctx, 0.5, 'rgba(255,255,255,0.75)', c => c.arc(x, cy, R - 0.9, Math.PI * 1.05, Math.PI * 1.35));
-  ell(ctx, x + 1.8, cy + 1.6, 0.4, 0.4, 'rgba(255,255,255,0.5)');
-}
+// The bowl itself, and the goldfish in it, are drawn by fishbowl() in goldfish.js.
 
 /* ------------------------------------------------------------ thought pictures */
 // A dream of Christmas (Santa with snow falling round him), the snow left behind once he has

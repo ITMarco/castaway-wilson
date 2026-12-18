@@ -10,7 +10,7 @@ function resetWorld() {
   Object.assign(P.hole, { state: 'hidden', size: 0 });
   Object.assign(W.animals.gull, { visible: false, sit: 0, hurt: 0, daze: 0, bandage: 0, hop: false, tilt: 0, float: false }); W.animals.crab.visible = false; W.animals.crab.snap = 0; W.animals.crab.cig = false; Object.assign(P.cig, { state: 'hidden', lit: 0 }); Object.assign(P.phone, { state: 'hidden', screen: null, zoom: 0, progress: 0, rot: 0 }); W.animals.dolphin.visible = false;
   Object.assign(W.animals.hog, { visible: false, pose: 'stand', cutlery: false, eyes: 'open' });
-  for (const k of ['cutlery', 'bird', 'spit', 'button', 'lifeboat', 'hat']) Object.assign(P[k], { state: 'hidden', cooked: 0, eaten: 0, sink: 0, far: 0 });
+  for (const k of ['cutlery', 'bird', 'spit', 'button', 'lifeboat', 'hat']) Object.assign(P[k], { state: 'hidden', cooked: 0, eaten: 0, sink: 0, far: 0, bare: false });
   Object.assign(W.stash, { open: 0, emerge: 1, busy: false }); Object.assign(W.wilson, { carry: null, stashAct: null, fat: 0, under: 0, ride: null, y: GROUND, popped: false, flush: 0, noseGuard: 0 }); P.fish.cooked = 0;
   Object.assign(P.crate, { state: 'hidden', chute: 0, open: false }); Object.assign(P.sandwich, { state: 'hidden', bites: 0 }); P.bird.bites = 0; P.fish.bites = 0;
   Object.assign(P.dinghy, { state: 'hidden', chute: 0, packed: true, inflate: 0, hose: false, tow: false, drape: false, bitten: false, rot: 0, sink: 0, water: null });
@@ -27,7 +27,7 @@ function resetWorld() {
   W.bubbles = {}; W.palm.shake = 0; W.palm.dry = 0; Object.assign(W.palm, { fall: 0, grow: 1, gone: false, notch: 0 });
   Object.assign(W.animals.poseidon, { visible: false, rise: 0, reach: 0, wag: 0, hold: false }); Object.assign(W.animals.mermaids, { visible: false, view: 0, peek: 0, dive: 0 });
   Object.assign(W.animals.ranger, { visible: false, pose: 'stand', carry: null, boat: false }); P.rangerboat.state = 'hidden'; P.sapling.state = 'hidden'; P.fire.big = 1;
-  Object.assign(P.stick, { state: 'hidden' }); resetRaft(); resetXmas(); resetWreck();
+  Object.assign(P.stick, { state: 'hidden' }); resetRaft(); resetXmas(); resetGoldfish(); resetWreck();
   if (W.wilson.hatBefore != null) W.hat = W.wilson.hatBefore;
   W.outfit = null; W.change = null; W.changeFrom = null; Object.assign(W.wilson, { away: false, hatBefore: null, expr: null, exprUntil: null });
   Object.assign(W.weather, { rain: 0, dark: 0, flash: 0, glare: 0 });
@@ -171,7 +171,7 @@ function updateWorld(dt) {
   updateShore(dt);
   updateFeast(dt); updateWreck(dt);
   updateAirdrop(dt);
-  updateSanta(dt); updateXmas(dt);
+  updateSanta(dt); updateXmas(dt); updateGoldfish(dt);
   updateCig(dt);
   updateSky(dt);
   updateForester(dt); updateChange(dt); updateMermaids(dt); updateExpression(dt);
