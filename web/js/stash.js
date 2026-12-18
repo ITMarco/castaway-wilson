@@ -85,6 +85,7 @@ Object.assign(ANIMS, {
 function stashReach(r, p, to) {
   const S = WILSON_SCALE;
   if (to === 'grab') return W.wilson.grabAt || r.armR.e;
+  if (to === 'bookLow' || to === 'bookHigh') { const B = bookFrame(r); return to === 'bookLow' ? B.low : B.high; }
   if (to === 'stash') { const c = stashPos(); return { x: c.x, y: stashTop() - (p.stashUp || 0) * S }; }
   // the front pocket of his shorts
   return { x: r.hip.x + r.fwd.x * 1.6 * S - r.up.x * 1.4 * S, y: r.hip.y + r.fwd.y * 1.6 * S - r.up.y * 1.4 * S };
@@ -252,3 +253,45 @@ Object.assign(ANIMS, {
       reachR: 'grab', awayR: 1 - w, armR: 0.3, armL: 0.3 + 0.3 * k, bendL: 0.3, head: -0.3 * k, mouth: 'flat' };
   }
 });
+
+/* ------------------------------------------------------ the open book
+ * Reading, he holds the book open in both hands in front of his chest, its pages turned up towards
+ * his face: the near hand on the bottom edge, the far hand behind the top edge. Every few seconds a
+ * page turns over.
+ */
+const BOOK_HALF = 3.1, PAGE_TURN_EVERY = 4.2, PAGE_TURN_T = 0.7;
+function bookFrame(r) {
+  const S = WILSON_SCALE, d = r.d || 1;
+  const c = { x: r.sh.x + d * 4.9 * S, y: r.sh.y + 1.3 * S };
+  const e = r.eye || r.head, ux0 = e.x - c.x, uy0 = e.y - c.y, ul = Math.hypot(ux0, uy0) || 1;
+  const u = { x: ux0 / ul, y: uy0 / ul };                 // the way the pages face: at his eyes
+  const v = { x: -u.y, y: u.x };                         // across the open book
+  const w = BOOK_HALF * PROP_SCALE, a = { x: c.x + v.x * w, y: c.y + v.y * w }, b = { x: c.x - v.x * w, y: c.y - v.y * w };
+  return { c, u, v, low: a.y > b.y ? a : b, high: a.y > b.y ? b : a };   // near hand on the lower edge, far hand on the upper
+}
+function drawOpenBook(ctx, r) {
+  const B = bookFrame(r), k = PROP_SCALE, night = W.time === 'night', g = W.wilson;
+  const cover = night ? '#244a72' : '#2f6fae', page = night ? '#bdb8a8' : '#fbf6e6', edge = night ? '#8f897a' : '#d9cfb4';
+  ctx.save(); ctx.translate(B.c.x, B.c.y); ctx.rotate(Math.atan2(B.v.y, B.v.x)); ctx.scale(k, k);
+  // local x across the book (+x down towards his near hand), local -y towards his face
+  const H = BOOK_HALF, dip = 0.55;
+  const ink = (fill, path, lw = 0.22) => { ctx.beginPath(); path(); ctx.fillStyle = fill; ctx.fill(); ctx.strokeStyle = '#1a0e08'; ctx.lineWidth = lw; ctx.stroke(); };
+  // the covers, a little bigger than the pages, opened in a shallow V at the spine
+  ink(cover, () => { ctx.moveTo(-H - 0.25, -0.35); ctx.lineTo(0, dip + 0.35); ctx.lineTo(H + 0.25, -0.35); ctx.lineTo(H + 0.25, 0.25); ctx.lineTo(0, dip + 0.95); ctx.lineTo(-H - 0.25, 0.25); ctx.closePath(); });
+  // the block of pages: their edges show as thin lines along the bottom
+  ink(edge, () => { ctx.moveTo(-H, -0.5); ctx.lineTo(0, dip); ctx.lineTo(H, -0.5); ctx.lineTo(H, -0.05); ctx.lineTo(0, dip + 0.45); ctx.lineTo(-H, -0.05); ctx.closePath(); }, 0.15);
+  ctx.strokeStyle = 'rgba(120,105,80,0.6)'; ctx.lineWidth = 0.06;
+  for (const y of [0.1, 0.22, 0.34]) { ctx.beginPath(); ctx.moveTo(-H + 0.1, -0.5 + y); ctx.lineTo(0, dip + y); ctx.lineTo(H - 0.1, -0.5 + y); ctx.stroke(); }
+  // the two open pages, curving up from the spine, with lines of print
+  const half = s => ink(page, () => { ctx.moveTo(0, dip); ctx.quadraticCurveTo(s * H * 0.35, -1.9, s * H, -1.55); ctx.lineTo(s * H, -0.5); ctx.quadraticCurveTo(s * H * 0.4, -0.75, 0, dip); ctx.closePath(); }, 0.18);
+  half(-1); half(1);
+  ctx.strokeStyle = night ? 'rgba(60,60,60,0.45)' : 'rgba(70,70,80,0.5)'; ctx.lineWidth = 0.09;
+  for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { const t0 = 0.3 + i * 0.16; ctx.beginPath(); ctx.moveTo(s * H * t0, -0.9 - 0.55 * t0 + i * 0.02); ctx.lineTo(s * H * (t0 + 0.12), -0.95 - 0.55 * (t0 + 0.12) + i * 0.02); ctx.stroke(); }
+  // a page turning over, from the bottom half to the top, every PAGE_TURN_EVERY seconds
+  const pt = (g.anim === 'read' ? g.at : 0) % PAGE_TURN_EVERY;
+  if (g.anim === 'read' && pt < PAGE_TURN_T) {
+    const a = ease(pt / PAGE_TURN_T) * Math.PI, x = Math.cos(a) * H, lift = Math.sin(a) * 1.8;
+    ink(page, () => { ctx.moveTo(0, dip); ctx.quadraticCurveTo(x * 0.4, -1.2 - lift, x, -1.55 - lift * 0.8); ctx.lineTo(x, -0.6 - lift * 0.5); ctx.quadraticCurveTo(x * 0.4, -0.6 - lift * 0.5, 0, dip); ctx.closePath(); }, 0.16);
+  }
+  ctx.restore();
+}

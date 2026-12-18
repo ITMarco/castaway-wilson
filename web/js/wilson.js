@@ -141,7 +141,8 @@ const ANIMS = {
     return { armL: 1.0 + 1.2 * k, armR: 1.15 + 1.9 * k, bendR: 0.25 + 0.4 * k, lean: 0.18 - 0.33 * k, rod: lerp(0.55, 2.3, k), mouth: k > 0.5 ? 'flat' : 'smile' }; },
   fish: t => ({ armL: 0.95, armR: 1.05 + 0.03 * Math.sin(t * 2), lean: -0.04, head: 0.05, rod: 0.8 + 0.03 * Math.sin(t * 2) }),
   reel: t => { const j = Math.sin(t * 22); return { armL: 1.3 + 0.25 * j, armR: 1.5 - 0.25 * j, lean: -0.3, dx: -0.8 * j, rod: 1.15 + 0.08 * j, eyes: 'wide', mouth: 'o' }; },
-  read: t => Object.assign({}, SIT, { lean: 0.12, armL: 1.05, armR: 1.15, head: -0.35 + 0.03 * Math.sin(t * 0.9), eyes: (t % 6 > 5.85) ? 'closed' : 'open' }),
+  // reading: the book open in both hands, pages up at his face (stash.js drawOpenBook)
+  read: t => Object.assign({}, SIT, { lean: 0.12, armL: 1.05, armR: 1.15, reachR: 'bookLow', reachL: 'bookHigh', book: true, head: -0.35 + 0.03 * Math.sin(t * 0.9), eyes: (t % 6 > 5.85) ? 'closed' : 'open' }),
   // a bite every EAT_BITE seconds: the food up to his open mouth, a chomp, then chewing with it lowered
   eat: t => { const c = (t % EAT_BITE) / EAT_BITE, up = c < 0.3 ? ease(c / 0.3) : c < 0.5 ? 1 : 1 - ease((c - 0.5) / 0.5) * 0.75;
     return Object.assign({}, SIT, { lean: 0.08, armL: 0.5, armR: 1.1, reachR: 'mouth', awayR: 1 - up, head: 0.1 - 0.08 * up, mouth: c > 0.18 && c < 0.42 ? 'o' : c >= 0.5 ? (Math.sin(t * 16) > 0 ? 'flat' : 'smile') : 'flat', eyes: c > 0.3 && c < 0.5 ? 'closed' : 'open' }); },
@@ -595,7 +596,7 @@ function sheetRig(r, p, fat = 0, ground, popped) {
     let T = { x: S0.x + tx / tl * reach, y: S0.y + ty / tl * reach };
     if (to === 'eye') { const m = { x: r.eye.x + d * 2.2 * WILSON_SCALE, y: r.eye.y + 1.2 }; T = { x: lerp(m.x, T.x, away || 0), y: lerp(m.y, T.y, away || 0) }; }
     if (to === 'tool' && r.tool) T = a === r.armL ? r.tool.gripL : r.tool.gripR;
-    if (to === 'stash' || to === 'pocket' || to === 'grab') { const m = stashReach(r, p, to); T = { x: lerp(m.x, T.x, away || 0), y: lerp(m.y, T.y, away || 0) }; }
+    if (to === 'stash' || to === 'pocket' || to === 'grab' || to === 'bookLow' || to === 'bookHigh') { const m = stashReach(r, p, to); T = { x: lerp(m.x, T.x, away || 0), y: lerp(m.y, T.y, away || 0) }; }
     if (to === 'mouth') { const m = { x: r.mouth.x + d * 1.4 * WILSON_SCALE, y: r.mouth.y + 0.5 }; T = { x: lerp(m.x, T.x, away || 0), y: lerp(m.y, T.y, away || 0) }; }
     const solve = (T, extra) => {
       let vx = T.x - S0.x, vy = T.y - S0.y; const len = Math.hypot(vx, vy) || 1; vx /= len; vy /= len;

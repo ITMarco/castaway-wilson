@@ -354,7 +354,9 @@ function drawSmallProps(ctx, C) {
     }));
   }
   const k = W.props.book;
-  if (k.state !== 'hidden' && drawNow(k)) {
+  // open in his hands while he reads it (stash.js)
+  if (k.state === 'held' && drawNow(k) && W.wilson.pose && W.wilson.pose.book) drawOpenBook(ctx, W.wilson.rig);
+  else if (k.state !== 'hidden' && drawNow(k)) {
     const a = at(k);
     inked(ctx, () => scaled(ctx, a.x, a.y, () => {
       shape(ctx, '#2f6fae', c => { c.moveTo(-2.6, -0.6); c.lineTo(0, 0.2); c.lineTo(2.6, -0.6); c.lineTo(2.6, 0.5); c.lineTo(0, 1.3); c.lineTo(-2.6, 0.5); c.closePath(); });
