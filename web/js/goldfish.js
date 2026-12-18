@@ -303,10 +303,10 @@ W.props.hatful = { kind: 'hatful', state: 'hidden', x: 0, y: 0, rot: 0, fill: 0,
 // a hollow reed from the grass at the foot of the palm, to blow bubbles through
 W.props.reed = { kind: 'reed', state: 'hidden', x: 0, y: 0, rot: 0 };
 // a piece of roast gull, for the goldfish
-W.props.morsel = { kind: 'morsel', state: 'hidden', x: 0, y: 0, vx: 0, vy: 0, rot: 0 };
+W.props.morsel = { kind: 'morsel', state: 'hidden', x: 0, y: 0, vx: 0, vy: 0, rot: 0, eaten: 0 };
 // the bowl cam: the island seen from inside the bowl (see drawBowlCam)
 W.props.bowlcam = { kind: 'bowlcam', state: 'hidden', x: 0, y: 0, on: 0, face: 0, fx: 0, fy: 0, expr: 'stare', tap: 0, fishX: -0.3, fishY: 0.1, fishDir: 1, mood: null, blow: 0, recoil: 0, smudge: 0, kiss: 0 };
-Object.assign(REST_HEIGHT, { hatful: 1.2, reed: 0.3, morsel: 0.5, bowlcam: 0 });
+Object.assign(REST_HEIGHT, { hatful: 1.2, reed: 0.3, morsel: 1.5, bowlcam: 0 });
 STASH_GEAR.push('net');
 CARRY_AXIS.net = [0.3, -0.95];   // over his shoulder, the hoop up behind him
 QA_GEAR_WORDS.net = 'a landing net';
@@ -316,7 +316,7 @@ const FISH_PARTS = [];   // air bubbles under the water
 function resetFishTales() {
   Object.assign(W.animals.mermaid, { visible: false, rise: 0, wave: 0, laugh: 0, slap: 0, swim: 0, which: 'copper' });
   Object.assign(W.props.hatful, { state: 'hidden', fill: 0, pour: 0 });
-  Object.assign(W.props.reed, { state: 'hidden' }); Object.assign(W.props.morsel, { state: 'hidden' });
+  Object.assign(W.props.reed, { state: 'hidden' }); Object.assign(W.props.morsel, { state: 'hidden', eaten: 0, rot: 0 });
   Object.assign(W.props.bowlcam, { state: 'hidden', on: 0, face: 0, fx: 0, fy: 0, expr: 'stare', tap: 0, fishX: -0.3, fishY: 0.1, fishDir: 1, mood: null, blow: 0, recoil: 0, smudge: 0, kiss: 0 });
   Object.assign(W.wilson, { netCatch: null, cup: 0, wetHead: 0 });
   FISH_PARTS.length = 0;
@@ -528,18 +528,26 @@ function drawFishTalesHeld(ctx, C) {
     if (g.anim !== 'blowReed') for (const s2 of [-1, 1]) curve(ctx, 0.25, nc('#8ab04a'), c => { c.moveTo(b.x, b.y); c.quadraticCurveTo(b.x + s2 * 1.2, b.y - 1.5, b.x + s2 * 2, b.y - 0.6); });
   }
   const mo = W.props.morsel;
-  if (mo.state === 'held' && HELD_PASS) drawMorsel(ctx, h.x + d * 0.4, h.y - 0.6, 1);
+  if (mo.state === 'held' && HELD_PASS) drawMorsel(ctx, h.x + d * 0.3, h.y - 0.2, 0.9, d > 0 ? -0.5 : Math.PI + 0.5);
 }
-function drawMorsel(ctx, x, y, k) {
+// A drumstick torn off the roast gull: browned meat on a bone with a knuckle at the end (rot turns
+// it; eaten 0..1 nibbles it down to the bone).
+function drawMorsel(ctx, x, y, k, rot = 0) {
+  const mo = W.props.morsel, e = clamp(mo.eaten || 0, 0, 1), cooked = W.props.bird.cooked ?? 1;
+  const meat = mixHex('#f3d7c4', '#c8792e', cooked), K = PROP_SCALE * k;
   inked(ctx, () => scaled(ctx, x, y, () => {
-    shape(ctx, nc('#b8662a'), c => blob(c, [[-1, -0.3], [-0.4, -0.9], [0.8, -0.7], [1.1, 0.2], [0.2, 0.8], [-0.9, 0.5]]));
-  }, k));
-  if (!INK) ell(ctx, x - 0.3, y - 0.35, 0.4, 0.18, 'rgba(255,225,170,0.7)');
+    ctx.rotate(rot);
+    // the bone, out of the thin end, with its knuckle
+    line(ctx, 0.6, 0, 2.5, 0, 0.5, '#f6eee0'); ell(ctx, 2.6, -0.32, 0.38, 0.38, '#f6eee0'); ell(ctx, 2.6, 0.32, 0.38, 0.38, '#f6eee0');
+    if (e < 0.98) { const m = 1 - e * 0.8; shape(ctx, lin(ctx, 0, -1.3, 0, 1.3, [[0, lit(meat, 0.3)], [0.55, meat], [1, dim(meat, 0.3)]]), c => blob(c, [[-2.1 * m, 0], [-1.6 * m, -1.15 * m], [-0.2, -1.0 * m], [1.0, -0.4], [1.0, 0.4], [-0.2, 1.0 * m], [-1.6 * m, 1.1 * m]])); }
+  }, K));
+  if (INK || e > 0.9) return;
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ell(ctx, -0.9 * K, -0.5 * K, 0.7 * K, 0.22 * K, 'rgba(255,235,190,0.6)'); ctx.restore();
 }
 // The morsel and anything else of these stories lying about or flying (not held).
 function drawFishTalesProps(ctx, C) {
   const mo = W.props.morsel;
-  if (mo.state !== 'hidden' && mo.state !== 'held') drawMorsel(ctx, mo.x, mo.y, 1);
+  if (mo.state !== 'hidden' && mo.state !== 'held') drawMorsel(ctx, mo.x, mo.y, 1, mo.rot || 0);
   const rd = W.props.reed;
   if (rd.state !== 'hidden' && rd.state !== 'held') inked(ctx, () => line(ctx, rd.x - 4, rd.y, rd.x + 4, rd.y - 0.6, 0.42, nc('#7a9a3a')));
   // bubbles rising under the water

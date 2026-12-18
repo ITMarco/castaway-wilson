@@ -125,7 +125,8 @@ function drawBird(ctx, C, fromSpit) {
     }
     bitten(ctx, biteRow(n, -3.6, 1.4, -0.3, 0.6), 1.2, () => {
     const leg = (x0, y0, x1, y1) => { line(ctx, x0, y0, x1, y1, 1.3, dim(skin, 0.1)); line(ctx, x1, y1, x1 + (x1 - x0) * 0.35, y1 + (y1 - y0) * 0.35, 0.45, '#f6eee0'); };
-    leg(1.4, 0.6, 3.2, 1.8); leg(-1.2, 0.9, -2.6, 2.2);
+    if (!p.torn) leg(1.4, 0.6, 3.2, 1.8);   // torn: that drumstick has been pulled off (the goldfish's share)
+    leg(-1.2, 0.9, -2.6, 2.2);
     shape(ctx, lin(ctx, 0, -2.4, 0, 1.6, [[0, lit(skin, 0.3)], [0.55, skin], [1, dim(skin, 0.25)]]), c => blob(c, [[-3.4, 0.4], [-3, -1.4], [-0.6, -2.4], [2.4, -2.1], [3.6, -0.4], [2.2, 1.4], [-1.6, 1.6]]));
     if (INK) return;
     curve(ctx, 0.2, dim(skin, 0.3), c => { c.moveTo(-1.6, -0.6); c.quadraticCurveTo(0.2, 0.4, 1.8, -0.4); });
