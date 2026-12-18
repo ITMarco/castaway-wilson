@@ -248,7 +248,8 @@ function fx(kind, at) {
   } else if (kind === 'dust') {
     for (let i = 0; i < 7; i++) P.push({ k: 'dust', x: at.x + (rnd() - 0.5) * 12, y: at.y, vx: (rnd() - 0.5) * 40, vy: -14 - rnd() * 24, g: 50, life: 0.6, max: 0.6 });
   } else if (kind === 'feathers') {
-    for (let i = 0; i < 4; i++) P.push({ k: 'feather', x: at.x, y: at.y, vx: (rnd() - 0.5) * 18, vy: -8 - rnd() * 8, g: 10, life: 2.2, max: 2.2, ph: rnd() * 6 });
+    // a proper puff of them: plenty, spread wide, drifting down slowly before they fade
+    for (let i = 0; i < 11; i++) { const life = 2.4 + rnd() * 1.4; P.push({ k: 'feather', x: at.x + (rnd() - 0.5) * 3, y: at.y + (rnd() - 0.5) * 2, vx: (rnd() - 0.5) * 26, vy: -6 - rnd() * 12, g: 8, drag: 0.9, life, max: life, ph: rnd() * 6 }); }
   } else if (kind === 'sand') {
     P.push({ k: 'sand', x: at.x, y: at.y, vx: at.vx * 1.3, vy: -48 - rnd() * 26, g: G, life: 0.8, max: 0.8 });
   } else if (kind === 'z') {
