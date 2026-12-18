@@ -205,7 +205,7 @@ Unsigned, Windows SmartScreen warns on the first download ("Windows protected yo
 
 - Installs **per user** (`PrivilegesRequired=lowest`) into `%LOCALAPPDATA%\Programs\CastawayWilson`, so no UAC prompt and the auto-updater can write to the folder. Do not switch it to Program Files.
 - Keep `AppId` unchanged forever; it is how upgrades find the existing install.
-- Checks for the .NET 10 Desktop Runtime (or a newer major) (registry, then `C:\Program Files\dotnet\shared`) and the WebView2 Runtime, and offers the download page if either is missing.
+- Checks for the .NET 10 Desktop Runtime (or a newer major) (registry, then `C:\Program Files\dotnet\shared`) and the WebView2 Runtime. A missing one is downloaded at the Ready page (Inno's download page; in a silent install, in `PrepareToInstall`) from Microsoft's evergreen links (`aka.ms/dotnet/10.0/windowsdesktop-runtime-win-x64.exe`, the WebView2 bootstrapper) and run in `PrepareToInstall`: the runtime with `/install /quiet /norestart` through `ShellExec` verb `runas` (one UAC prompt; setup itself stays per user, `PrivilegesRequired=lowest`; exit 3010 asks for a restart), WebView2 with `/silent /install` (per user, no prompt). If it is still missing afterwards (offline, UAC declined), setup offers the download page and carries on. The Ready page lists what will be fetched.
 - The finish page runs `rundll32 desk.cpl,InstallScreenSaver`, the same as right-click > Install.
 - Uninstall removes `web\` and the updater's `*.old` files, clears `SCRNSAVE.EXE` if it still points at us, and asks before deleting `HKCU\Software\CastawayWilson` and `%LOCALAPPDATA%\CastawayWilson` (settings, WebView2 data with the island's memory, logs, staged updates).
 - Not code-signed, so SmartScreen warns on first run.
