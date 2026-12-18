@@ -14,12 +14,15 @@
                 parasol  0..1 a cocktail umbrella on top of the ring, popping open
                 bubbler  0..1 a reed bubbler: a stream of bubbles inside
                 disco    0..1 a tiny mirror ball inside, throwing spots of light about
+                guest    true: a new tenant, a blue sea fish, swimming happy laps inside
+              Moved out over the sea (move it along a path, e.g. dragged off by the crab), it goes
+              under: the deeper the water, the lower it sinks, cut off at the surface.
      say/think "who": "goldfish" find the fish in the palace when it is there.
    Fishing Ethics (fishing-ethics):
      fish     the fish prop takes "size" (1 the usual; 0.6 a tiddler, 1.4 a whopper).
      cocodinner  half a coconut with its white flesh: food (in his hand, the eat anim takes bites). */
 
-W.props.palace = { kind: 'palace', state: 'hidden', x: 0, y: 0, rot: 0, fish: false, pose: 'look', side: -1, mood: null, parasol: 0, bubbler: 0, disco: 0, cloud: 0 };
+W.props.palace = { kind: 'palace', state: 'hidden', x: 0, y: 0, rot: 0, fish: false, guest: false, pose: 'look', side: -1, mood: null, parasol: 0, bubbler: 0, disco: 0, cloud: 0 };
 W.props.cocodinner = { kind: 'cocodinner', state: 'hidden', x: 0, y: 0, vx: 0, vy: 0, rot: 0, bites: 0 };
 Object.assign(REST_HEIGHT, { palace: 0, cocodinner: 1.2 });
 EDIBLE.push('cocodinner');
@@ -28,7 +31,7 @@ const PAL_R = 6.4;   // the porthole's glass radius (world units)
 const PAL_UP = 12.6; // the porthole's centre above the sand
 
 function resetGoldfish2() {
-  Object.assign(W.props.palace, { state: 'hidden', fish: false, pose: 'look', side: -1, mood: null, parasol: 0, bubbler: 0, disco: 0, cloud: 0, fx: null, fy: null, ftilt: 0, fdir: 1 });
+  Object.assign(W.props.palace, { state: 'hidden', fish: false, guest: false, pose: 'look', side: -1, mood: null, parasol: 0, bubbler: 0, disco: 0, cloud: 0, fx: null, fy: null, ftilt: 0, fdir: 1 });
   Object.assign(W.props.cocodinner, { state: 'hidden', bites: 0, rot: 0 });
   W.props.fish.size = 1;
 }
@@ -119,6 +122,16 @@ function drawPalaceArt(ctx, x, y, s, o) {
     }
     // the goldfish
     if (o.fish && o.fx != null) drawGoldfish(ctx, o.fx - x, o.fy - y, FISH_K, o.fdir || 1, { mood: o.mood, tilt: o.ftilt || 0, look: 0.3, wag: o.pose === 'sulk' ? t * 2 : undefined });
+    // the guest: a blue sea fish, very much at home
+    if (o.guest) {
+      const u = t * 0.9, gx = Math.sin(u) * R * 0.45, gy = cy + 0.8 + Math.sin(u * 2.1) * 0.8, gd = Math.cos(u) >= 0 ? 1 : -1;
+      ctx.save(); ctx.translate(gx, gy); ctx.scale(-gd * 0.75, 0.75); ctx.rotate(Math.sin(t * 9) * 0.05);
+      shape(ctx, N('#8fb4d6'), c => { const w = Math.sin(t * 10) * 0.5; c.moveTo(2.4, 0); c.lineTo(4, -1.4 + w); c.lineTo(4, 1.4 + w); c.closePath(); });
+      ell(ctx, 0, 0, 2.7, 1.3, N('#b8d2ea')); ell(ctx, 0.2, 0.5, 2.1, 0.55, N('#e4eef6'));
+      ell(ctx, -1.6, -0.3, 0.45, 0.45, '#ffffff'); ell(ctx, -1.75, -0.3, 0.22, 0.22, '#1b1420');
+      curve(ctx, 0.15, '#1b1420', c => { c.moveTo(-2.45, 0.35); c.quadraticCurveTo(-2, 0.85, -1.4, 0.5); });
+      ctx.restore();
+    }
     // the glass: a shine across it
     curve(ctx, 0.7, 'rgba(255,255,255,0.55)', c => c.arc(0, cy, R - 1.1, Math.PI * 1.05, Math.PI * 1.4));
     curve(ctx, 0.3, 'rgba(255,255,255,0.35)', c => c.arc(0, cy, R - 0.9, Math.PI * 0.12, Math.PI * 0.3));
@@ -162,10 +175,20 @@ function drawPalaceArt(ctx, x, y, s, o) {
   }
   ctx.restore();
 }
+// How far under the palace is (0..1) once it has been dragged out over the sea.
+function palaceSink(p) { return p.state === 'hidden' ? 0 : clamp((shoreEdge() + 6 - p.x) / 18, 0, 1); }
 function drawPalace(ctx, C) {
   const p = W.props.palace;
   if (p.state === 'hidden' || p.building) return;
-  drawPalaceArt(ctx, p.x, p.y, 1, p);
+  const k = palaceSink(p);
+  if (k <= 0) { drawPalaceArt(ctx, p.x, p.y, 1, p); return; }
+  // in the sea: it settles lower the further out it goes, and only what is above the water shows
+  if (k >= 1) return;
+  const dy = k * (PAL_UP + PAL_R + 4), wl = SEA_Y;
+  ctx.save(); ctx.beginPath(); ctx.rect(view.left - 10, view.top - 10, view.vw + 20, wl - view.top + 10); ctx.clip();
+  drawPalaceArt(ctx, p.x, p.y + dy, 1, Object.assign({}, p, { fy: p.fy == null ? null : p.fy + dy, icon: true }));
+  ctx.restore();
+  ctx.globalAlpha = 0.75; ell(ctx, p.x, wl + 0.2, 11, 1.4, W.time === 'night' ? '#9fb3c8' : '#ffffff'); ctx.globalAlpha = 1;
 }
 // The build cloud over it (raft.js draws it), drawn after Wilson so it hides him.
 function drawPalaceCloud(ctx, C) { const p = W.props.palace; if (p.cloud > 0.01) drawBuildCloud(ctx, C, p.x, p.cloud, 0.9); }
