@@ -27,7 +27,7 @@ function resetWorld() {
   W.bubbles = {}; W.palm.shake = 0; W.palm.dry = 0; Object.assign(W.palm, { fall: 0, grow: 1, gone: false, notch: 0 });
   Object.assign(W.animals.poseidon, { visible: false, rise: 0, reach: 0, wag: 0, hold: false }); Object.assign(W.animals.mermaids, { visible: false, view: 0, peek: 0, dive: 0 });
   Object.assign(W.animals.ranger, { visible: false, pose: 'stand', carry: null, boat: false }); P.rangerboat.state = 'hidden'; P.sapling.state = 'hidden'; P.fire.big = 1;
-  Object.assign(P.stick, { state: 'hidden' }); resetRaft(); resetXmas(); resetGoldfish(); resetWreck(); resetAdventures(); resetGoldfish2(); resetHolidays(); resetHalloween(); resetKingsday();
+  Object.assign(P.stick, { state: 'hidden' }); resetRaft(); resetXmas(); resetGoldfish(); resetWreck(); resetAdventures(); resetGoldfish2(); resetHolidays(); resetHalloween(); resetKingsday(); resetWildlife();
   if (W.wilson.hatBefore != null) W.hat = W.wilson.hatBefore;
   W.outfit = null; W.change = null; W.changeFrom = null; Object.assign(W.wilson, { away: false, hatBefore: null, expr: null, exprUntil: null });
   Object.assign(W.weather, { rain: 0, dark: 0, flash: 0, glare: 0 });
@@ -135,6 +135,7 @@ function updateWorld(dt) {
   pm.sway = Math.sin(W.t * 0.9) * 0.35 + pm.amt * Math.sin(W.t * 32);
   // a gale bends it over and makes it thrash (weather wind, adventures.js)
   const wind = W.weather.wind || 0; if (wind > 0) pm.sway += wind * (-1.1 + 0.35 * Math.sin(W.t * 2.3) + 0.15 * Math.sin(W.t * 7.1));
+  if (W.gust) pm.sway -= W.gust * (0.7 + 0.25 * Math.sin(W.t * 6.3));   // a passing gust (wildlife.js)
   // props
   for (const key in W.props) {
     const p = W.props[key];
@@ -173,7 +174,7 @@ function updateWorld(dt) {
   updateShore(dt);
   updateFeast(dt); updateWreck(dt);
   updateAirdrop(dt);
-  updateSanta(dt); updateXmas(dt); updateGoldfish(dt); updateAdventures(dt); updateGoldfish2(dt); updateHalloween(dt);
+  updateSanta(dt); updateXmas(dt); updateGoldfish(dt); updateAdventures(dt); updateGoldfish2(dt); updateHalloween(dt); updateWildlife(dt);
   updateCig(dt);
   updateSky(dt);
   updateHolidays(dt);   // Christmas Day, New Year's Eve (holidays.js)

@@ -103,6 +103,7 @@ function render() {
   drawXmasTree(ctx, C);   // the palm's Christmas decorations, if it has any
   drawHalloweenPalm(ctx, C);   // cobwebs and spiders in the palm (halloween.js)
   drawKingsdayPalm(ctx, C);   // the Dutch flag on its pole (kingsday.js)
+  drawWildlifeMid(ctx, C);   // a beehive in the palm, a turtle's nest (wildlife.js)
   // Cast and props: cartoon sprites with outlines.
   drawHole(ctx, C);
   drawStash(ctx, C);   // his briefcase by the palm
@@ -144,6 +145,7 @@ function render() {
   const sz = g.size || 1;
   if (sz !== 1) { ctx.save(); ctx.translate(g.x, g.y); ctx.scale(sz, sz); ctx.translate(-g.x, -g.y); }
   drawWilson(ctx, C);
+  drawSwell(ctx);   // a bee sting on his behind (wildlife.js)
   if (sz !== 1) ctx.restore();
   drawArkFront(ctx, C);
   drawRaftCloud(ctx, C);
@@ -185,6 +187,7 @@ function render() {
   const gl = W.animals.gull; if (gl.visible) drawGull(ctx, C, gl);
   drawAdventureAnimals(ctx, C);
   const pl = W.animals.plane; if (pl.visible) drawPlane(ctx, C, pl);
+  drawWildlifeFront(ctx, C); drawVisitorsFront(ctx, C);   // bees, butterflies, fireflies (wildlife.js)
   drawParts(ctx, C, sk);
   drawSnowfall(ctx);
   if (QA_MASK) drawLandOverlay(ctx);   // ?qa=mask

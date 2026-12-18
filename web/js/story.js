@@ -28,7 +28,12 @@ const STATE_DEFAULTS = {
   pinches: 0,                  // times a crab has hung from him (nose or seat)
   forest_met: false,           // Forest has washed up and has a face (washed-up.js)
   mummy_gull: false,           // the gull Wilson taped up is out there, drifting (doctor-on-call.js)
-  help_sent: false             // his HELP! letter is out at sea in a bottle (bottle-help.js, bottle-deja-vu.js)
+  help_sent: false,            // his HELP! letter is out at sea in a bottle (bottle-help.js, bottle-deja-vu.js)
+  hive: false,                 // a beehive hangs in the palm (honey-trap, wildlife.js)
+  stings: 0,                   // bee stings, all on the behind
+  sore_seat: 0,                // stories left before he can sit down again after a sting
+  turtle_nest: false,          // a turtle's eggs are buried on the beach (turtle-night)
+  turtles: 0                   // baby turtles he has seen safely to the sea
 };
 const STATE_KEY = 'state';
 
@@ -174,6 +179,7 @@ function finishEpisode(ep) {
   s.last[ep.id] = s.kinds[kind];
   if (kind === 'special') { s.lastSpecial = ep.id; lastSpecialAt = W.t; gapNeed = null; }
   s.recent = [ep.id, ...s.recent.filter(id => id !== ep.id)].slice(0, 6);
+  if (typeof soreSeatTick === 'function') soreSeatTick(ep, s.values);   // a bee-stung behind heals one story at a time (wildlife.js)
   if (SAVES) {
     store.set(STATE_KEY, JSON.stringify(s));
     Object.assign(story, s); W.state = story.values;
