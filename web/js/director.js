@@ -85,7 +85,7 @@ function build(s) {
     case 'reset': return once(resetWorld);
     case 'place': return once(() => {
       g.x = islandX(s.x); g.dir = DIRS[s.face] ?? -1; setAnim(g, s.anim || 'idle', true);
-      if (isSitting(g)) { const l = palmLeanTarget(g); if (l != null) g.x = l; }   // sat by the palm: against it
+      if (isSitting(g)) { const l = palmBackSpot(g, g.dir); if (l) g.x = l.x; }   // sat by the palm: against it
       updateWilson(0);
     });
     case 'face': return once(() => {
@@ -93,9 +93,15 @@ function build(s) {
       g.from = null; updateWilson(0);
     });
     case 'anim': {
-      // sitting down by the palm, his back to it: he shuffles back until he leans on the trunk
+      // sitting down by the palm: his back goes against the trunk. A step or two off, he shuffles
+      // back onto it; facing the trunk, he walks round to its other side first and sits there.
+      if (s.anim === 'sitDown' && !s.here) {
+        const spot = palmBackSpot(g, g.dir);
+        if (spot && spot.walk) return sequence([{ do: 'walk', to: 'palm', offset: spot.x - PALM_BASE.x },
+          { do: 'face', dir: g.dir < 0 ? 'left' : 'right' }, Object.assign({}, s, { here: true })]);
+      }
       let x0, lean = null;
-      return timed(() => { setAnim(g, s.anim); x0 = g.x; if (s.anim === 'sitDown') lean = palmLeanTarget(g); },
+      return timed(() => { setAnim(g, s.anim); x0 = g.x; if (s.anim === 'sitDown') { const sp = palmBackSpot(g, g.dir); lean = sp && !sp.walk ? sp.x : null; } },
         (dt, tt) => { if (lean != null) g.x = lerp(x0, lean, ease(clamp(tt / (s.for || 0.6), 0, 1))); },
         () => { if (lean != null) g.x = lean; });
     }
@@ -252,9 +258,9 @@ function build(s) {
     // story goes back to the clock.
     case 'clock': return once(() => {
       // the day and night paintings have the palm in slightly different places: one leaning on it stays leaning
-      const leaning = isSitting(g) && g.dir === -1 && Math.abs(g.x - (PALM_BASE.x - PALM_LEAN)) < 0.5;
+      const off = g.x - PALM_BASE.x, leaning = isSitting(g) && (Math.abs(off + PALM_LEAN) < 0.5 || Math.abs(off - PALM_LEAN_R) < 0.5);
       W.time = s.time === 'night' && ART.night ? 'night' : 'day'; const a = art(); HORIZON = a.horizonY; PALM_BASE.x = a.base.x;
-      if (leaning) g.x = PALM_BASE.x - PALM_LEAN;
+      if (leaning) g.x = PALM_BASE.x + off;
     });
     // Fireworks from "from" (the ship, or a point): "count" rockets over "for" seconds; with
     // "text", the last one bursts into those words.
@@ -562,15 +568,20 @@ function castawayEpisode(ep) { leanOnPalm(ep.script); EPISODES.push(ep); }
 // facing left (out to sea). The trunk is in a slightly different place by day and by night, and it
 // does not move when the sea takes part of the island, so a spot by the palm is always measured
 // from the palm itself, never written down as a number.
-const PALM_LEAN = 11, PALM_NEAR = [3, 27];
+const PALM_LEAN = 11, PALM_LEAN_R = 12, PALM_NEAR = 26;
 function palmStanding() { const p = W.palm; return !(p.gone || (p.fall || 0) > 0.05 || (p.grow ?? 1) < 0.9); }
-// A sit down that should end against the trunk: facing left, his back towards it and only a few
-// steps short of it. Returns the x to shuffle back to, or null to stay put.
-function palmLeanTarget(g) {
-  if (g.dir !== -1 || g.ride || !palmStanding()) return null;
-  const want = PALM_BASE.x - PALM_LEAN, d = PALM_BASE.x - g.x;
-  if (d < PALM_NEAR[0] || d > PALM_NEAR[1] || Math.abs(g.x - want) < 0.3) return null;
-  return want;
+// Where he should sit, by the palm, facing dir (-1 left, 1 right), so his back is on the trunk:
+// PALM_LEAN left of it facing left (out to sea), or PALM_LEAN_R right of it facing right. Null when
+// he is not by the palm (further than PALM_NEAR from it) or already there; walk: true when it is more
+// than a shuffle (on the other side of the trunk, or a good few steps off).
+function palmBackSpot(g, dir) {
+  if (!dir || g.ride || g.away || !palmStanding()) return null;
+  const d = g.x - PALM_BASE.x;
+  if (Math.abs(d) > PALM_NEAR) return null;
+  const x = dir < 0 ? PALM_BASE.x - PALM_LEAN : PALM_BASE.x + PALM_LEAN_R;
+  if (Math.abs(g.x - x) < 0.3) return null;
+  const across = Math.sign(d || -dir) !== Math.sign(x - PALM_BASE.x);
+  return { x, walk: across || Math.abs(g.x - x) > 9 };
 }
 // Old scripts walk to a number near the palm (150, 156, 157...) and sit down facing left: that left
 // him sitting a step or two in front of the trunk, not against it. Such a walk is pointed at the
