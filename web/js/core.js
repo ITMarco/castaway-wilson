@@ -46,6 +46,10 @@ const MENU = params.has('menu') && !params.has('scr');   // ?menu=1: open the st
 // (night from 19:00 to 7:00), or force day or night.
 const TIME_OPTIONS = ['auto', 'clock', 'day', 'night'];
 let timeMode = pick('time', TIME_OPTIONS, 'auto');
+// The real clock, for things that follow it (holidays.js): ?now=2026-12-31T23:56:30 pretends it is
+// that moment when the page opens, and the clock runs on from there.
+const CLOCK_SHIFT = (() => { const n = params.get('now'); const t = n ? Date.parse(n) : NaN; return isNaN(t) ? 0 : t - Date.now(); })();
+function realNow() { return Date.now() + CLOCK_SHIFT; }
 
 /* ------------------------------------------------------------ primitives */
 // Cartoon outlines: drawing code runs twice through inked(). The first pass has INK set and every
@@ -241,7 +245,7 @@ function islandPhase(night) { const r = night ? ISLAND_NIGHT : ISLAND_DAY; retur
 islandClock.until = Date.now() + islandPhase(islandClock.night);
 function isNight() {
   if (timeMode === 'day' || timeMode === 'night') return timeMode === 'night';
-  if (timeMode === 'clock') { const h = new Date().getHours(); return h >= 19 || h < 7; }
+  if (timeMode === 'clock') { const h = new Date(realNow()).getHours(); return h >= 19 || h < 7; }
   // a slow frame or a sleeping PC can skip a phase; the clock catches up a phase at a time
   while (Date.now() >= islandClock.until) { islandClock.night = !islandClock.night; islandClock.until += islandPhase(islandClock.night); }
   return islandClock.night;

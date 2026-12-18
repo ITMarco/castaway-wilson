@@ -92,6 +92,7 @@ function render() {
   drawPalmHole(ctx);
   drawFlood(ctx, at);
   drawLowTide(ctx, at);
+  drawSnowCover(ctx);   // snow lying on the sand (holidays.js)
   drawShip(ctx, C); drawShip(ctx, C, W.ship2);
   drawMermaidsWorld(ctx);
   drawVisitors(ctx, C);
@@ -107,6 +108,7 @@ function render() {
   drawFire(ctx, C);
   drawRaft(ctx, C);
   drawXmasBox(ctx, C);
+  drawXmasSign(ctx);   // BE BACK AFTER CHRISTMAS (holidays.js)
   drawAnvil(ctx, C);
   const fo = W.props.forest;
   if (fo.state !== 'hidden' && drawNow(fo)) {
@@ -128,7 +130,7 @@ function render() {
   drawPalace(ctx, C);   // the goldfish's luxury porthole (goldfish2.js)
   drawSack(ctx, C, false);
   const g = W.wilson, wet = wilsonWet();
-  if (!wet) shadow(ctx, C, sk, g.x + g.pose.dx * WILSON_SCALE, GROUND + 0.5, 11 - Math.min(4, g.pose.lift * 1.5));
+  if (!wet && !g.away) shadow(ctx, C, sk, g.x + g.pose.dx * WILSON_SCALE, GROUND + 0.5, 11 - Math.min(4, g.pose.lift * 1.5));
   // in the sea only the part of him above the water shows, in a ring of foam
   // (standing on the grand raft he is clear of the water, and as far off, and as small, as it is)
   if (wet) { ctx.save(); ctx.beginPath(); ctx.rect(v.left, v.top, v.vw, (g.ride === 'ark' ? v.bottom : SEA_Y) - v.top); ctx.clip(); }
@@ -179,11 +181,13 @@ function render() {
   drawAdventureAnimals(ctx, C);
   const pl = W.animals.plane; if (pl.visible) drawPlane(ctx, C, pl);
   drawParts(ctx, C, sk);
+  drawSnowfall(ctx);
   if (QA_MASK) drawLandOverlay(ctx);   // ?qa=mask
   drawWeatherTint(ctx);
   drawFlung(ctx);
   drawBinoView(ctx);
   drawSky(ctx, C);
+  drawNyeCountdown(ctx);
   drawBubbles(ctx, C, t, sk);
   drawClaus(ctx, C);   // after the bubbles: he steps out of a dream cloud
   drawBowlCam(ctx);    // the view from inside the goldfish bowl (goldfish.js)
@@ -245,7 +249,7 @@ function drawInfo() {
   const rows = Object.keys(v).map(k => `${k}: <b>${v[k]}</b>`).join('<br>');
   const eps = EPISODES.map(ep => { const w = whyNot(ep); return `${ep === current ? '&#9654; ' : ''}${ep.kind === 'everyday' ? '&middot; ' : ''}${ep.id} <i>${w || 'may play'}</i> (${story.played[ep.id] || 0}x)`; }).join('<br>');
   const f = facts(), world = Object.keys(f).map(k => `${k}: <b>${f[k]}</b>`).join(' · ');
-  info.innerHTML = `<b>Speed</b> ${FPS.fps.toFixed(0)} fps, a frame takes ${FPS.ms.toFixed(1)} ms to draw (${SKINS[skinId].label} look)<br><br><b>World</b><br>${world}<br>everyday run: ${sinceSpecial} of ${runLength || '?'} before a story<br><br>` +
+  info.innerHTML = `<b>Speed</b> ${FPS.fps.toFixed(0)} fps, a frame takes ${FPS.ms.toFixed(1)} ms to draw (${SKINS[skinId].label} look)<br><br><b>World</b><br>${world}<br>everyday run: ${sinceSpecial} of ${runLength || '?'} before a story, and ${Math.ceil(quietLeft() / 60)} more min of island life<br><br>` +
     `<b>Island state</b> (${mode}, ${story.episodes} episodes)<br>${rows}<br><br><b>Episodes</b><br>${eps}`;
 }
 function toggleInfo() { info.classList.toggle('off'); drawInfo(); }

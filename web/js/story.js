@@ -104,7 +104,7 @@ W.state = story.values;
 // "variant": "name" labels an "if" for testing: with ?variant=name in the URL that branch is taken
 // (and every other labelled one skipped) whatever its chance; without it, "variant" is ignored.
 // ?date=2026-12-24 pretends it is that day, to test holidays.
-function today() { const d = params.get('date'); return d && !isNaN(Date.parse(d)) ? new Date(d + 'T12:00') : new Date(); }
+function today() { const d = params.get('date'); return d && !isNaN(Date.parse(d)) ? new Date(d + 'T12:00') : new Date(realNow()); }
 function facts() {
   const d = today(), m = d.getMonth() + 1, day = d.getDate();
   const season = [0, 'winter', 'winter', 'spring', 'spring', 'spring', 'summer', 'summer', 'summer', 'autumn', 'autumn', 'autumn', 'winter'][m];
@@ -165,7 +165,7 @@ function finishEpisode(ep) {
   s.kinds[kind] = (s.kinds[kind] || 0) + 1;
   s.played[ep.id] = (s.played[ep.id] || 0) + 1;
   s.last[ep.id] = s.kinds[kind];
-  if (kind === 'special') s.lastSpecial = ep.id;
+  if (kind === 'special') { s.lastSpecial = ep.id; lastSpecialAt = W.t; gapNeed = null; }
   s.recent = [ep.id, ...s.recent.filter(id => id !== ep.id)].slice(0, 6);
   if (SAVES) {
     store.set(STATE_KEY, JSON.stringify(s));
@@ -194,9 +194,19 @@ function abandonEpisode() {
 //   "fade": true       always start after a fade through black
 //   "urgent": true     plays after just one everyday activity once it may (putting the island right)
 const kindOf = ep => ep.kind === 'everyday' ? 'everyday' : 'special';
-// How many everyday activities play between two specials: a random number in this range.
-const EVERYDAY_RUN = [2, 5];
-let sinceSpecial = 0, runLength = 0;
+// Pacing: island life first, a story now and then. Between two specials there are at least
+// EVERYDAY_RUN everyday activities (a random number in that range) AND at least STORY_GAP minutes of
+// island time (also random in its range), whichever takes longer. The first story of a session
+// comes after half a gap. ?gap=1 (minutes) shortens the gap for testing; ?gap=0 drops it.
+const EVERYDAY_RUN = [3, 6];
+const GAP_PARAM = params.get('gap'), STORY_GAP = GAP_PARAM != null && !isNaN(Number(GAP_PARAM)) ? [Number(GAP_PARAM), Number(GAP_PARAM)] : [5, 9];
+let sinceSpecial = 0, runLength = 0, lastSpecialAt = null, gapNeed = null;
+function storyGap() { return 60 * lerp(STORY_GAP[0], STORY_GAP[1], Math.random()); }
+// Seconds of island life still to go before a story may play (0: one may).
+function quietLeft() {
+  if (gapNeed == null) { gapNeed = storyGap(); if (lastSpecialAt == null) gapNeed *= 0.5; }
+  return Math.max(0, gapNeed - (W.t - (lastSpecialAt ?? 0)));
+}
 const sagaParts = {};
 for (const ep of EPISODES) if (ep.saga) (sagaParts[ep.saga] = sagaParts[ep.saga] || []).push(ep);
 
@@ -210,6 +220,7 @@ function usesForest(ep) {
   return forestCast.get(ep);
 }
 function whyNot(ep) {
+  if (ep.calendar && holidayEpisode() !== ep) return 'only on its day (holidays.js)';
   if (ep.time && ep.time !== desiredTime()) return 'wrong time of day';
   if (!W.state.forest_met && usesForest(ep)) return 'Forest has not washed up yet';
   if ((ep.once || ep.saga) && story.played[ep.id]) return 'already played';
@@ -225,11 +236,14 @@ function whyNot(ep) {
   return null;
 }
 function pickEpisode() {
+  // Christmas Day and the turn of the year follow the real calendar, and nothing else plays then
+  const h = holidayEpisode(); if (h) return h;
   // A run of everyday activities, then a special (when one may play).
   if (!runLength) runLength = EVERYDAY_RUN[0] + Math.floor(Math.random() * (EVERYDAY_RUN[1] - EVERYDAY_RUN[0] + 1));
   const ok = EPISODES.filter(ep => !whyNot(ep));
   const specials = ok.filter(ep => kindOf(ep) === 'special'), everyday = ok.filter(ep => kindOf(ep) === 'everyday');
-  let pool = sinceSpecial >= runLength && specials.length ? specials : everyday.length ? everyday : specials;
+  const storyDue = sinceSpecial >= runLength && quietLeft() <= 0;
+  let pool = storyDue && specials.length ? specials : everyday.length ? everyday : specials;
   // "urgent": true (putting the island right) comes after one everyday activity, not a whole run
   const urgent = ok.filter(ep => ep.urgent);
   if (urgent.length && sinceSpecial >= 1) pool = urgent;

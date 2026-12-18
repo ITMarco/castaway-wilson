@@ -53,6 +53,15 @@ The island runs on two kinds of episode. **Specials** are proper stories with a 
 | **Mermaid Sighting** (`mermaid-sighting`) | Wilson's binoculars find a rock full of lovely mermaids far out at sea. Then the sea god rises into the view and glares down the lenses. A moment later he rises next to the island for real and confiscates the binoculars. |
 | **Happy New Year** (`happy-new-year`) | A ship passes close by at night. Wilson fires his rescue flare, which spells HAPPY NEW YEAR across the sky. The ship cheerfully fires the greeting back and sails on. |
 
+### On the calendar
+
+These follow your computer's real date and clock, and nothing else plays while they are on.
+
+| Day | What happens |
+| --- | --- |
+| **Gone for Christmas** (`christmas-day`) | 25 December, all day. It snows on the island from morning to night, the palm is decorated, and a wooden sign with snow on top is stuck in the sand: BE BACK AFTER CHRISTMAS. No Wilson. No Forest. Not even the briefcase. Where does a castaway go for Christmas? He is not telling. |
+| **New Year's Eve** (`new-years-eve`) | At three minutes to midnight on 31 December, whatever Wilson is doing, he drops it, sits down against the palm and watches the stars count down the last minutes. He shouts the last ten seconds. Then the sky fills with fireworks until a quarter past, and every so often they spell HAPPY and the new year (HAPPY 2027 this time round). He just sits back and enjoys it. Picked from the story picker on any other day, it plays a short rehearsal. |
+
 ### Everyday life
 
 | Activity | What happens |
@@ -68,6 +77,9 @@ The island runs on two kinds of episode. **Specials** are proper stories with a 
 | **A Snack** (`coconut-snack`) | He shakes the palm for a coconut and eats it. One time in four it is delivered directly to his head first. |
 | **Keeping Fit** (`exercise`) | A workout on a beach that is twelve steps wide. Daytime only. |
 | **Stargazing** (`stargazing`) | Lying back under the night sky, thinking warm thoughts. Night only. |
+| **In the Shade** (`palm-shade`) | Back against the palm, watching the world go by. Sometimes a daydream about a boat, sometimes a doze. Nothing happens. That is the point. |
+| **Watching the Waves** (`watch-the-waves`) | A slow walk down to the water to look at the sea. The sea looks back. |
+| **Dozing Off** (`moonlit-doze`) | A long night-time snooze against the palm. Night only. |
 | **Smoke Break** (`smoke-break`) | Wilson lights up, enjoys it, then decides he hates it and throws it in the sea. A crab walks out of the water with it, blowing smoke rings. |
 | **Green Thumb** (`green-thumb`) | A daydream about rain makes a sprout pop up from the sand. He wants more, so the cloud pours on him instead, and a sprout pops up on his head. |
 | **The Rematch** (`crab-rematch`) | The nose-pinching crab is back. Wilson pounces and misses, changes behind the palm into a policeman to arrest it, and gets his police nose pinched. Only after a crab has pinched him before. |
