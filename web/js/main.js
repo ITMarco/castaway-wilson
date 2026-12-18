@@ -123,7 +123,9 @@ function render() {
   const hog = W.animals.hog; if (hog.visible) drawHog(ctx, C, hog);
   const sk2 = W.animals.shark; if (sk2.visible && !sk2.front) drawShark(ctx, C, sk2);
   drawCrate(ctx, C);
+  drawTrap(ctx, C);   // the crate trap (adventures.js)
   drawPresent(ctx, C);
+  drawPalace(ctx, C);   // the goldfish's luxury porthole (goldfish2.js)
   drawSack(ctx, C, false);
   const g = W.wilson, wet = wilsonWet();
   if (!wet) shadow(ctx, C, sk, g.x + g.pose.dx * WILSON_SCALE, GROUND + 0.5, 11 - Math.min(4, g.pose.lift * 1.5));
@@ -138,9 +140,12 @@ function render() {
   if (sz !== 1) ctx.restore();
   drawArkFront(ctx, C);
   drawRaftCloud(ctx, C);
+  drawPalaceCloud(ctx, C);
   drawFishbowl(ctx, C);
   drawGoldfishFree(ctx, C);
   drawFishTalesProps(ctx, C);
+  drawAdventureProps(ctx, C);   // bottle, palm leaf, stolen hat (adventures.js)
+  drawCocoDinner(ctx, C);   // half a coconut, for dinner (goldfish2.js)
   drawPoseidonWorld(ctx, 'arm');
   drawCutlery(ctx, C);
   drawSack(ctx, C, true);
@@ -170,6 +175,7 @@ function render() {
   const cb = W.animals.crab; if (cb.visible) drawCrab(ctx, C, cb, t);
   const dp = W.animals.dolphin; if (dp.visible) drawDolphin(ctx, C, dp);
   const gl = W.animals.gull; if (gl.visible) drawGull(ctx, C, gl);
+  drawAdventureAnimals(ctx, C);
   const pl = W.animals.plane; if (pl.visible) drawPlane(ctx, C, pl);
   drawParts(ctx, C, sk);
   if (QA_MASK) drawLandOverlay(ctx);   // ?qa=mask
@@ -180,6 +186,7 @@ function render() {
   drawBubbles(ctx, C, t, sk);
   drawClaus(ctx, C);   // after the bubbles: he steps out of a dream cloud
   drawBowlCam(ctx);    // the view from inside the goldfish bowl (goldfish.js)
+  drawAdventuresFront(ctx, C);   // lightning, the letter in the bottle (adventures.js)
   sk.light(ctx, v, t);
   drawPhoneZoom(ctx, C);
   if (W.fade > 0) { ctx.fillStyle = `rgba(0,0,0,${ease(W.fade)})`; ctx.fillRect(v.left, v.top, v.vw, v.vh); }

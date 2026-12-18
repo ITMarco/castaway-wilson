@@ -172,7 +172,7 @@ function updateWeather(dt) {
     let n = w.rain * 260 * dt;
     while (n > 0) {
       if (n >= 1 || Math.random() < n) {
-        W.parts.push({ k: 'pour', x: view.left + Math.random() * (view.vw + 30), y: view.top - 6, vx: -26, vy: 150, g: 40, life: 2, max: 2,
+        W.parts.push({ k: 'pour', x: view.left + Math.random() * (view.vw + 30), y: view.top - 6, vx: -26 - (w.wind || 0) * 120, vy: 150, g: 40, life: 2, max: 2,
           floor: lerp(HORIZON, view.bottom, Math.random()) });
       }
       n -= 1;
@@ -324,6 +324,7 @@ function drawSmallProps(ctx, C) {
     const held = f.state === 'held', hf = held ? heldFood(f) : null, a = held ? hf : at(f), n = f.bites || 0;
     const wig = Math.sin(W.t * 18) * (held && !hf.eating && !f.cooked ? 0.35 : 0.04);
     inked(ctx, () => scaled(ctx, a.x, a.y, () => {
+      if (f.size && f.size !== 1) ctx.scale(f.size, f.size);   // a tiddler or a whopper (goldfish2.js)
       // in his fist by the tail, head down; it swings a little (and wriggles while alive)
       if (held && hf.eating) ctx.scale(hf.d, 1); else ctx.rotate((held ? -Math.PI / 2 + Math.sin(W.t * 2.3) * 0.12 : 0) + wig);
       const ck = f.cooked || 0, bone = '#efe6d4';

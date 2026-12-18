@@ -154,7 +154,7 @@ URL options: `?skin=pixel|fresh`, `?res=360|180`, `?time=auto|clock|day|night` (
 
 1. Put the new image in `art/source/` (any size; 3:2 or wider works best).
 2. In `art/art.json`, measure for each scene: the horizon row, the island's walking line (`cx`, `cy`: the middle of the sand; `rx`: half the sand width there), a box around the palm whose bottom edge cuts the trunk just above the sand, a point on the trunk, and the coconut that falls.
-3. Run `./make-art.ps1` (needs the .NET 8 SDK). `./make-art.ps1 -PreviewPath <folder>` also writes the cut-outs as PNG files to check.
+3. Run `./make-art.ps1` (needs the .NET 10 SDK). `./make-art.ps1 -PreviewPath <folder>` also writes the cut-outs as PNG files to check.
 
 4. Wilson's parts: `character` in `art/art.json` names the picture (`art/source/castaway-walk.png`, a side view on a transparent background), a polygon around each part and its anchor points (hip, ankle, sole, neck, shoulder, elbow, hand, eye, nose, mouth, tie) in picture pixels. A part's `tint` boxes `[x1,y1,x2,y2,r,g,b]` multiply the near-white cloth inside them by that colour, which is how the white clothes become the blue shirt and khaki shorts. `captainHat` is the picture's own cap, tinted navy; the other hats and the hair are drawn by the engine (`headwear` in `web/js/wilson.js`). The engine lines the anchors up with the skeleton, so a part only has to be cut cleanly and its anchors put on the joints.
 
@@ -164,10 +164,10 @@ How close the island looks is one number: `SCENE_SCALE` in `web/js/core.js` (0.6
 
 ## Build the Windows screensaver
 
-Requirements: .NET 8 SDK, Windows 10 or 11 (the WebView2 Runtime ships with both).
+Requirements: .NET 10 SDK, Windows 10 or 11 (the WebView2 Runtime ships with both).
 
 ```powershell
-./build.ps1                 # framework-dependent, needs the .NET 8 Desktop Runtime
+./build.ps1                 # framework-dependent, needs the .NET 10 Desktop Runtime
 ./build.ps1 -SelfContained  # larger, runs on any x64 Windows 10/11 PC
 ```
 
@@ -186,7 +186,18 @@ git tag v1.1.0
 git push origin v1.1.0
 ```
 
+**Runtime guard.** The host targets .NET 10 (LTS, supported until November 2028) with `RollForward=Major`, so it also starts on a newer major Desktop Runtime. `build.ps1` writes `runtime.txt` (the Desktop Runtime major the build needs, or `self-contained`) into the output and the zip. Before the auto-updater copies a staged update over an installed copy, it reads that file and refuses the update while the PC lacks that runtime, with a message pointing at the download page (`Updater.EnsureRuntimeFor`, `DesktopRuntime.cs`). The update stays staged and goes in on the next run once the runtime is there. Copies still on a .NET 8 host (v1.4.0 and older) do not have this guard: install the .NET 10 Desktop Runtime before they update.
+
 The release carries two assets: `CastawayWilson-<version>-win-x64.zip` (what the auto-updater downloads; keep that name) and `CastawayWilson-<version>-setup.exe` (the installer for first-time users). `./build.ps1 -Version 1.1.0 -Zip -Installer` builds both locally.
+
+### Code signing
+
+Unsigned, Windows SmartScreen warns on the first download ("Windows protected your PC"). Signing is optional and off by default; nothing changes until it is configured.
+
+- **Locally:** `./build.ps1 -Installer -Sign` signs `CastawayWilson.exe`, `.scr` and the setup.exe with `signtool` (Windows SDK). Give it a certificate in your store (`-CertificateThumbprint`, also for certificates on a token or in a cloud HSM that shows up in the store), a `.pfx` (`-PfxPath`, password in `$env:CASTAWAY_SIGN_PFX_PASSWORD`; fine for a self-signed test certificate), or Azure Artifact Signing (`-ArtifactSigningMetadata signing.json -ArtifactSigningDlib <path>\Azure.CodeSigning.Dlib.dll`, signed in with `az login`). The same settings can come from `CASTAWAY_SIGN_*` environment variables. `-SkipBuild` packages what is already in `dist`, so files can be signed between the build and the packaging.
+- **Releases:** `release.yml` builds, signs the exe and scr with `azure/artifact-signing-action`, packages the zip and installer with `-SkipBuild`, then signs the installer. The signing steps run only when the repository variable `ARTIFACT_SIGNING_ACCOUNT` is set; the workflow file lists the variables and secrets it needs (OIDC sign-in, no password stored).
+- **SignPath Foundation (chosen route, 12-18):** free signing for open source. `release.yml` also signs through SignPath when the repository variable `SIGNPATH_ORGANIZATION_ID` is set (see the workflow header for the other variables and the `SIGNPATH_API_TOKEN` secret). It uploads exe and scr as a workflow artifact, waits for the signed files, packages, then does the same for the setup.exe. The README's "Code signing policy" section is the policy page SignPath requires; keep it accurate.
+- A signature does not buy instant SmartScreen trust: reputation builds up over releases signed with the same identity. EV certificates no longer skip that either.
 
 ### The installer
 
@@ -194,7 +205,7 @@ The release carries two assets: `CastawayWilson-<version>-win-x64.zip` (what the
 
 - Installs **per user** (`PrivilegesRequired=lowest`) into `%LOCALAPPDATA%\Programs\CastawayWilson`, so no UAC prompt and the auto-updater can write to the folder. Do not switch it to Program Files.
 - Keep `AppId` unchanged forever; it is how upgrades find the existing install.
-- Checks for the .NET 8 Desktop Runtime (registry, then `C:\Program Files\dotnet\shared`) and the WebView2 Runtime, and offers the download page if either is missing.
+- Checks for the .NET 10 Desktop Runtime (or a newer major) (registry, then `C:\Program Files\dotnet\shared`) and the WebView2 Runtime, and offers the download page if either is missing.
 - The finish page runs `rundll32 desk.cpl,InstallScreenSaver`, the same as right-click > Install.
 - Uninstall removes `web\` and the updater's `*.old` files, clears `SCRNSAVE.EXE` if it still points at us, and asks before deleting `HKCU\Software\CastawayWilson` and `%LOCALAPPDATA%\CastawayWilson` (settings, WebView2 data with the island's memory, logs, staged updates).
 - Not code-signed, so SmartScreen warns on first run.
@@ -304,6 +315,24 @@ The injured gull (`web/episodes/doctor-on-call.js`): `tweak` the `gull` with `si
 The goldfish and its stories (`web/js/goldfish.js`, used by `the-great-escape`, `fish-out-of-water`, `the-rival`, `mermaid-connection`, `bowl-cam`; all need state `goldfish`, which `xmas-palm` sets). The `fishbowl` prop now draws its own fish (`fishbowl()` replaces the one in xmas.js); `tweak` it with `empty` (true: the fish is out), `water` (0..1, below about 0.2 the fish flops on the bottom), `slosh` (0..1, rocks the water and spills it over the rim past 0.45), `pose` (`swim`, `stare` with `side` -1/1, `spin`, `push` with `pebble` 0..1, `top`, `shake` (a fin out over the rim for a handshake), `gulp`), and `mood` (`happy`, `love`, `laugh`, `scared`, `gasp`, `sad`, `smug`, `angry`). Out of the bowl the fish is an animal, `goldfish`: `move` it (with `water` it is faint under the surface and splashes where it breaks through; `land: true` lets it leap over the beach), `mood`, `flop`, `size`. `say`/`think` with `who: "goldfish"` (bowl or free), `"mermaid"` or `"gull"`. Speech bubbles with a picture: `say` with `icon` `blub`, `blubq`, `blubheart`, `blublaugh`. New thought icons: `prison`, `aquarium`, `freedom`, `plan`, `bowlheart`, `fishdinner`, `net`, `hatful`, `shark`. Also here: `mermaid` (an animal close to the shore: `tweak` `visible`, `x`, `y` (the waterline), `which` (`copper`, `blonde`, `dark`), `rise` 0..1, `wave`, `laugh`, `slap` 0..1 for a tail slap), the landing `net` (briefcase gear: `fetch`/`stow`; `W.wilson.netCatch = "gull"` puts the gull in the bag), the `hunter` outfit (blaze-orange cap and vest), `hatful` (his captain's hat upside down in his hand: `state: "held"`, `fill`, `pour`; pair with `hat` `hair`), `reed` (pick it up, `blowReed` blows bubbles down it into the sea, or into the bowl with `W.wilson.reedInto = "bowl"`), `morsel` (a drumstick of roast gull: `show` it at the bird on the spit while you `tweak` the `bird` `torn: true` (its near drumstick gone), then `pickup` it; `eaten` 0..1 nibbles it down to the bone), `tweak wilson` `cup` (water in cupped hands, drains as he runs) and `wetHead` (water running off him). New anims: `netReady`, `netSneak`, `netSwing`, `netHold`, `netShake`, `cup`, `cupRun`, `scoopUp`, `pour`, `hatOn`, `bowlKneel`, `shakeFin`, `bowlPeer`, `blowReed`, `sprawl`; new reach targets `bowl`, `reed`, `hatTop`, `cup`, `cupFar` (`fishReach`). The spit takes `bare: true` to roast something other than the hog; a bird resting on the spit is drawn with it, behind Wilson. Loose feathers (`fx` `feathers`) are drawn by `drawFeather` in scene.js: a curved shaft with a bare quill, a white vane with barbs, a split and a grey tip, see-sawing as they fall.
 
 The bowl cam (`bowlcam` prop, `drawBowlCam`): a whole-screen view from inside the bowl, opened through an iris from the bowl. `tweak` `state: "rest"`, then `on` 0..1 (the iris), `face` 0..1 (his face coming up to the glass), `fx`/`fy` (where it is), `expr` (`stare`, `grin`, `puff`, `o`, `tongue`, `shock`, `kiss`), `tap` 0..1 (a finger on the glass, TOK), `kiss`/`smudge`, `blow` 0..1 (the fish blows one big bubble), `recoil` 0..1, and for the fish `fishX`, `fishY`, `fishDir`, `mood`. His face is the full-resolution head from the castaway picture (`web/art/closeup.js`, made by `node tools/qa/make-closeup.js`, rerun it after the art changes), with his face parts drawn over it, bent by a strip-warp fisheye (`bulge`).
+
+Two more goldfish stories (`web/js/goldfish2.js`, used by `the-upgrade` and `fishing-ethics`; both need state `goldfish`):
+
+- The `palace`: the goldfish's luxury home, a brass porthole standing in half a giant coconut shell, with a sandcastle, a treasure chest, weed and a DELUXE plaque. Build it like the raft: `tweak` `building: true`, `show` it, `tweak` `wilson` `away: true` and `cloud` 1 (the same cartoon cloud, `drawBuildCloud`), then `building: false` and `cloud` 0. `tweak` `fish` (true: the fish is inside; hide the `goldfish` animal at the same moment and set `fx`/`fy` to where it lands), `pose` (`look`, `sulk` with `side` -1/1, `swim`, `spin`), `mood`, the extras `parasol`, `bubbler`, `disco` (each 0..1), and `guest` (true: a blue sea fish lives in it). `move` it along a path out over the sea and it goes under (`palaceSink`), cut off at the surface. `say`/`think` with `"who": "goldfish"` find the fish in the palace (`palaceFishAnchor`).
+- The `fish` prop takes `size` (1 the usual, 0.6 a tiddler, 1.45 a whopper); it is set back to 1 with the scene.
+- `cocodinner`: half a coconut with its white flesh, food for the `eat` anim (it takes bites, 0..5).
+- New thought icons: `palace` (his idea), `cousin` (the goldfish's family photo with the fish he just caught), `cocodream` (a coconut on a plate).
+
+Three adventures (`web/js/adventures.js`, used by `message-in-a-bottle`, `storm-night` and `seagull-heist`):
+
+- The `bottle` prop: green glass with a cork and a rolled letter inside. It floats (`move` with `"float": true`), lies on the sand, flies (`drop`), is held neck up in his fist and rides on a dolphin's snout (`move` the dolphin with `"grab": "bottle"`). `tweak` `cork` (1: out), `scroll` (0..1, the letter sliding out of the neck) and `tilt` (radians, held). It glints now and then so it catches the eye on the water.
+- The `letter`: the bottle's letter blown up in a balloon beside it (or beside his hand), like the phone's zoom. `tweak` `zoom` (0..1), `page` (`pizza`: the takeaway flyer; `sos`: his SOS, island doodle included; `return`: the SOS with a stamp), `fine` (0..1, a magnifier slides over the small print), `ink` (0..1, the SOS written out left to right) and `stamp` (0..1, RETURN TO SENDER slammed on).
+- Weather `wind` (0..1, on the `weather` block) slants the rain and bends the palm over. `fx` `bolt` is a lightning strike from the sky to `at`, with a flash and sparks; `"from": "cloud"` and `"small": true` make it a little zap out of his own (kept) thought cloud.
+- The `leaf`: a palm leaf. Held it is an umbrella over his head (anim `umbrella`, arm up, wobbling in the wind); `flip` (0..1) blows it inside out. Loose it tumbles along a `move` path.
+- `tweak` `wilson` `soot` (0..1): his head scorched black, smoking gently. Pair it with `"expression": "surprised"` so the whites of his eyes show.
+- `gull2`: a second gull, the same bird (`move`, `tweak` `sit`, `hop`, `dir`; `say`/`think` with `"who": "gull2"`). Any gull takes `mask: true` for a burglar's mask, and `ride: "trap"` with `seat` (-1..1) to sit on top of the crate and go where it goes.
+- `swag`: his captain's hat in a gull's bill (set its `state` to the gull's name, and `hat` `hair` on Wilson); `drop` it back onto `wilson.head`, or `worn: true` to put it on the gull's own head.
+- The `trap`: a big upturned crate. `show` it, then `tweak` `push` (true: it slides along in front of him, for `walk` with `"anim": "push"`), `prop` (0..1 propped up on a stick; back to 0 in 0.15 s for the SLAM), `string` (true: a line from the stick to his hand), `lift` (0..1, him lifting an edge), `over` (true: it sits over Wilson, who should be `away`, and goes where he walks, only his feet showing) and `rattle` (0..1, something inside wants out).
 
 When the island is damaged (`island_damage` > 0), x positions in scripts between the old left edge and the palm are squeezed onto the sand that is left, so every episode still fits on a smaller island. A damaged island lasts only for the session it happened in: every start (screensaver, `.exe`, browser) begins on the whole island and clears a saved `island_damage` (`initialState` in `web/js/story.js`), so the putting-right stories only follow a drought in the same session. `?state=island_damage:50` still starts damaged.
 

@@ -80,6 +80,11 @@ The island runs on two kinds of episode. **Specials** are proper stories with a 
 | **The Rival** (`the-rival`) | Once the goldfish has moved in. A gull lands next to the bowl with dinner on its mind. Wilson ducks behind the palm and comes out a hunter, blaze-orange cap and all, fetches the landing net from his briefcase and creeps up while the goldfish keeps the gull talking. Swoosh: one gull in a net. It gets plucked over the fire in a blizzard of feathers, and while it roasts, man and fish shake on it (hand on the rim, fin in the hand). Partner first: Wilson tears a whole drumstick off and feeds it to the fish, then eats the rest himself. Teamwork. |
 | **Mermaid Connection** (`mermaid-connection`) | Once the goldfish has moved in. Wilson takes the fish to the water's edge for some sea air, and a mermaid pops up to say hello. To the fish. The two of them chat away in bubbles and giggle while Wilson sulks. So he fetches a hollow reed from the grass by the palm and blows bubbles into the sea to join in. Whatever he said, it was the wrong thing: one slap of her tail and he is soaked and she is gone. The fish translates. It is not printable. |
 | **Bowl Cam** (`bowl-cam`) | Once the goldfish has moved in. Wilson crouches by the bowl for a closer look, and for once we see the island the way the fish does: a gigantic, glass-bent Wilson face tapping on the wall (TOK! TOK!), grinning, puffing his cheeks, sticking his tongue out and kissing the glass. The fish is not impressed, so it blows him one enormous bubble. Back outside, Wilson is flat on his back in the sand and the fish is laughing its fins off. |
+| **The Upgrade** (`the-upgrade`) | Once the goldfish has moved in. A plain glass bowl? For *his* fish? Wilson builds it a palace: a brass porthole from the wreck in half a giant coconut, with a sandcastle, a treasure chest and a DELUXE plaque. The fish hops across, has a good look round, and sulks with its nose to the glass, staring at its old bowl. A cocktail umbrella, a bubbler and a mirror ball (plus a little dance) change nothing. The moment Wilson nods off, the fish leaps straight back home. So he catches a new tenant fresh from the sea, who loves the place... right up until the crab drags the whole palace back into the sea and the tenant swims off. The goldfish laughs its fins off. |
+| **Fishing Ethics** (`fishing-ethics`) | Once the goldfish has moved in. Wilson goes fishing with the bowl right behind him. Catch one gets a look of pure horror. Catch two, a whopper, gets a family photo: the goldfish and its cousin, fin in fin. Catch three, a tiddler, and the goldfish faints. Every one goes gently back into the sea. Dinner is a coconut, cracked open on his own head... until his mind wanders back to fish. |
+| **Return to Sender** (`message-in-a-bottle`) | Daytime. A bottle washes up. Rescue? It's a pizza flyer: "We deliver ANYWHERE!*" The magnifier finds the asterisk: *except islands. So Wilson writes S.O.S. on the back and hurls it out to sea. A dolphin brings it back, thrilled with the new game, and then brings it back again, at speed, to his head. The cork pops by itself. His SOS now carries a big red stamp: RETURN TO SENDER, insufficient postage. |
+| **Dark and Stormy** (`storm-night`) | Night, once Forest has arrived. Rain wakes Wilson under the palm, so he shakes down a leaf and makes an umbrella, very pleased with himself, until the wind turns it inside out and takes it. The gale rolls Forest towards the sea: a dive, a save, a hug. Then lightning finds the tallest thing on the island and drops a coconut on him. Next morning every cloud has gone but one, a small one, right above Wilson. He looks at it. He looks at you. It zaps him. |
+| **The Seagull Job** (`seagull-heist`) | Daytime. Wilson leaves a fresh fish on the rock for later. Up in the palm, a gull in a burglar's mask makes a plan: its partner steals Wilson's hat, and while he chases it round the island the boss lifts the fish. Wilson's turn to plan: a crate, a stick, a string and a new fish for bait. The boss walks right in. SLAM! He lifts the edge to have a look, which is a mistake. The gang eat dinner on the roof of the crate while the crate shuffles about with Wilson in it, and the boss leaves in his captain's hat. |
 
 On top of all that, the island lives its own life: day and night follow the clock, the tide comes and goes, gulls, dolphins and planes pass by, ships sail past both ways (and never stop), and seasons and holidays come from the date. Want to add a story of your own? See **[Make your own stories](#make-your-own-stories)**.
 
@@ -93,7 +98,7 @@ You need Windows 10 or 11 (64-bit). You only do this once: after that the screen
 
 1. Open the [latest release](https://github.com/ITMarco/castaway-wilson/releases/latest) and click `CastawayWilson-<version>-setup.exe` under **Assets**.
 2. Run it. If SmartScreen says *Windows protected your PC*, click **More info** and then **Run anyway** (nobody signed it, see below). No admin rights needed: it installs just for you.
-3. If it says the **.NET 8 Desktop Runtime** is missing, let it open the download page, install **.NET Desktop Runtime 8.0.x (x64)**, and carry on.
+3. If it says the **.NET 10 Desktop Runtime** is missing, let it open the download page, install **.NET Desktop Runtime 10.0.x (x64)**, and carry on.
 4. Leave **Make Castaway Wilson my screensaver** ticked on the last page. *Screen Saver Settings* opens with Wilson chosen: set **Wait**, click **OK**.
 
 You also get **Castaway Wilson story picker** and **Castaway Wilson settings** in the Start menu. To uninstall: *Settings > Apps > Installed apps > Castaway Wilson > Uninstall*. It asks whether the island should forget everything too.
@@ -102,9 +107,9 @@ You also get **Castaway Wilson story picker** and **Castaway Wilson settings** i
 
 It takes about five minutes.
 
-1. **Install the .NET 8 Desktop Runtime** (skip this if you have it already).
-   Go to [Download .NET 8.0](https://dotnet.microsoft.com/download/dotnet/8.0), find **.NET Desktop Runtime 8.0.x** on the right, and click **x64** under Windows. Run the installer and click through it.
-   Not sure whether you have it? Open PowerShell and run `dotnet --list-runtimes`. If a line starts with `Microsoft.WindowsDesktop.App 8.`, you are set.
+1. **Install the .NET 10 Desktop Runtime** (skip this if you have it already).
+   Go to [Download .NET 10.0](https://dotnet.microsoft.com/download/dotnet/10.0), find **.NET Desktop Runtime 10.0.x** on the right, and click **x64** under Windows. Run the installer and click through it.
+   Not sure whether you have it? Open PowerShell and run `dotnet --list-runtimes`. If a line starts with `Microsoft.WindowsDesktop.App 10.` (or higher), you are set.
 2. **Download the screensaver.** Open the [latest release](https://github.com/ITMarco/castaway-wilson/releases/latest) and click `CastawayWilson-<version>-win-x64.zip` under **Assets**.
 3. **Unblock the zip.** In your Downloads folder, right-click the zip, choose **Properties**, tick **Unblock** at the bottom (if it is there), and click **OK**. This stops Windows from nagging about every file inside.
 4. **Unpack it somewhere permanent.** Right-click the zip, choose **Extract All...**, and set the destination to a folder in your own user folder, for example:
@@ -172,6 +177,18 @@ No install needed: on the GitHub page click **Code**, then **Download ZIP**, unp
 Have an idea for what should happen to Wilson next? You do not need to be a programmer: an episode is a short script of steps such as "walk to the palm", "think of a coconut" and "a gull flies off with it", and the [contributor guide](CONTRIBUTING.md) has a ready-made prompt that lets an AI assistant write the first draft for you. Ideas alone are welcome too: open an issue called `Story idea: <name>`.
 
 The guide also holds the technical documentation: how the engine works, the full list of action blocks, changing the art, and building the screensaver yourself.
+
+## Code signing policy
+
+Releases are built from this repository by GitHub Actions (`.github/workflows/release.yml`) and nothing else.
+
+- Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org). *(Applied for; until it is approved, releases are unsigned and Windows SmartScreen will show its "Windows protected your PC" warning: More info, Run anyway.)*
+- Committers and reviewers: [ITMarco](https://github.com/ITMarco). Approver of every signed release: [ITMarco](https://github.com/ITMarco).
+- Privacy: this program does not send any information to other networked systems unless you ask it to. The one exception is the update check: once a day while the screensaver runs it asks the GitHub Releases API whether a newer version exists, and downloads it if so. You can switch that off in the screensaver settings.
+
+## Licence
+
+MIT, see [LICENSE](LICENSE). Wilson, Forest and the island are original work; no assets from the original 1990s screensaver are included.
 
 ## Credits
 

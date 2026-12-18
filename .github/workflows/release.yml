@@ -9,8 +9,25 @@ on:
     tags:
       - 'v*.*'
 
+# Code signing is optional and off until it is configured. To sign with Azure Artifact Signing
+# (formerly Trusted Signing), add these in Settings > Secrets and variables > Actions:
+#   variables: ARTIFACT_SIGNING_ENDPOINT (e.g. https://weu.codesigning.azure.net/),
+#              ARTIFACT_SIGNING_ACCOUNT, ARTIFACT_SIGNING_PROFILE
+#   secrets:   AZURE_CLIENT_ID, AZURE_TENANT_ID, AZURE_SUBSCRIPTION_ID (an app registration with a
+#              federated credential for this repository, given the Certificate Profile Signer role
+#              on the signing account)
+# Or sign through SignPath Foundation (free certificates for open source, https://signpath.org):
+#   variables: SIGNPATH_ORGANIZATION_ID, SIGNPATH_PROJECT_SLUG, SIGNPATH_POLICY_SLUG
+#              (release-signing), optionally SIGNPATH_ARTIFACT_CONFIG (the project's default otherwise)
+#   secret:    SIGNPATH_API_TOKEN (a CI user's token in the SignPath organization)
+# Each signing request uploads the files as a workflow artifact; SignPath signs them (after manual
+# approval, if the policy asks for it) and the signed files are downloaded back into dist.
+# Without ARTIFACT_SIGNING_ACCOUNT or SIGNPATH_ORGANIZATION_ID the signing steps are skipped and the
+# release is unsigned, as before.
 permissions:
   contents: write
+  actions: read     # SignPath reads the job details and the uploaded artifact
+  id-token: write   # only used to sign in to Azure for signing
 
 jobs:
   release:
@@ -20,11 +37,93 @@ jobs:
 
       - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: '8.0.x'
+          dotnet-version: '10.0.x'
 
-      - name: Build and package
+      - name: Build
         shell: pwsh
-        run: ./build.ps1 -Version '${{ github.ref_name }}' -Zip -Installer
+        run: ./build.ps1 -Version '${{ github.ref_name }}'
+
+      - name: Sign in to Azure (code signing)
+        if: ${{ vars.ARTIFACT_SIGNING_ACCOUNT != '' }}
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Sign the screensaver (exe and scr)
+        if: ${{ vars.ARTIFACT_SIGNING_ACCOUNT != '' }}
+        uses: azure/artifact-signing-action@v2
+        with:
+          endpoint: ${{ vars.ARTIFACT_SIGNING_ENDPOINT }}
+          signing-account-name: ${{ vars.ARTIFACT_SIGNING_ACCOUNT }}
+          certificate-profile-name: ${{ vars.ARTIFACT_SIGNING_PROFILE }}
+          files-folder: ${{ github.workspace }}\dist
+          files-folder-filter: exe,scr
+          file-digest: SHA256
+          timestamp-rfc3161: http://timestamp.acs.microsoft.com
+          timestamp-digest: SHA256
+
+      - name: Stage the screensaver for SignPath
+        if: ${{ vars.SIGNPATH_ORGANIZATION_ID != '' }}
+        id: unsigned-app
+        uses: actions/upload-artifact@v4
+        with:
+          name: unsigned-app
+          path: |
+            dist/CastawayWilson.exe
+            dist/CastawayWilson.scr
+
+      - name: Sign the screensaver with SignPath (exe and scr)
+        if: ${{ vars.SIGNPATH_ORGANIZATION_ID != '' }}
+        uses: signpath/github-action-submit-signing-request@v2
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_POLICY_SLUG }}
+          artifact-configuration-slug: ${{ vars.SIGNPATH_ARTIFACT_CONFIG }}
+          github-artifact-id: ${{ steps.unsigned-app.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: dist
+
+      - name: Package (zip and installer)
+        shell: pwsh
+        run: ./build.ps1 -Version '${{ github.ref_name }}' -SkipBuild -Zip -Installer
+
+      - name: Sign the installer
+        if: ${{ vars.ARTIFACT_SIGNING_ACCOUNT != '' }}
+        uses: azure/artifact-signing-action@v2
+        with:
+          endpoint: ${{ vars.ARTIFACT_SIGNING_ENDPOINT }}
+          signing-account-name: ${{ vars.ARTIFACT_SIGNING_ACCOUNT }}
+          certificate-profile-name: ${{ vars.ARTIFACT_SIGNING_PROFILE }}
+          files-folder: ${{ github.workspace }}\dist
+          files-folder-filter: exe
+          file-digest: SHA256
+          timestamp-rfc3161: http://timestamp.acs.microsoft.com
+          timestamp-digest: SHA256
+
+      - name: Stage the installer for SignPath
+        if: ${{ vars.SIGNPATH_ORGANIZATION_ID != '' }}
+        id: unsigned-setup
+        uses: actions/upload-artifact@v4
+        with:
+          name: unsigned-setup
+          path: dist/CastawayWilson-*-setup.exe
+
+      - name: Sign the installer with SignPath
+        if: ${{ vars.SIGNPATH_ORGANIZATION_ID != '' }}
+        uses: signpath/github-action-submit-signing-request@v2
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_POLICY_SLUG }}
+          artifact-configuration-slug: ${{ vars.SIGNPATH_ARTIFACT_CONFIG }}
+          github-artifact-id: ${{ steps.unsigned-setup.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: dist
 
       - name: Publish release
         shell: pwsh

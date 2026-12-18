@@ -161,7 +161,7 @@ function build(s) {
       });
     }
     // Weather over the whole scene: "rain" (0..1 downpour), "dark" (0..1) and "glare" (0..1, a blazing sun), eased over "for".
-    case 'weather': return tween(W.weather, s, ['rain', 'dark', 'glare']);
+    case 'weather': return tween(W.weather, s, ['rain', 'dark', 'glare', 'wind']);
     // The palm drying out ("dry": 1) or recovering ("dry": 0).
     case 'palm': return tween(W.palm, s, ['dry']);
     // The sea taking the island ("to": damage 0..100, as drawn); waves splash along the new shore.
@@ -254,7 +254,8 @@ function build(s) {
       });
     }
     case 'grow': return tween(W.props[s.what], { for: s.for, size: s.to }, ['size']);
-    case 'fx': return once(() => fx(s.kind, typeof s.at === 'string' ? anchor(s.at) : resolvePt(s.at)));
+    // "from" (a bolt out of a little cloud: "from": "cloud") and "small" go along to the effect.
+    case 'fx': return once(() => { const at = Object.assign({}, typeof s.at === 'string' ? anchor(s.at) : resolvePt(s.at)); if (s.from) at.from = typeof s.from === 'string' ? anchor(s.from) : resolvePt(s.from); if (s.small) at.small = true; fx(s.kind, at); });
     case 'pickup': return once(() => { W.props[s.what].state = 'held'; W.props[s.what].water = null; });
     case 'put': return once(() => { const p = W.props[s.what], a = anchor(s.on); p.state = 'rest'; p.water = null; p.x = a.x; p.y = a.y - restHeight(p) + (p.kind === 'coconut' ? 0.5 : 0); });
     case 'show': return once(() => { const p = W.props[s.what]; p.state = 'rest'; p.water = null; if (s.at) { const a = resolvePt(s.at); p.x = a.x; p.y = a.y; } });

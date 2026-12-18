@@ -333,6 +333,7 @@ function drawGull(ctx, C, a) {
     curve(ctx, 0.1, 'rgba(200,60,40,0.7)', c => { c.arc(5.25, -2.05, 0.45, 0, TAU); });
     ell(ctx, 3.6, -0.7, 1.3, 0.5, 'rgba(120,130,150,0.18)', 0.2);
     ell(ctx, 4.3, -2.75, 0.8, 0.3, 'rgba(255,255,255,0.6)', -0.3);
+    if (a.mask) gullMask(ctx, a);   // adventures.js
   }, a.k || PROP_SCALE));
 }
 
@@ -418,6 +419,7 @@ function drawGullSitting(ctx, C, a) {
       for (let i = 0; i < 3; i++) { const ang = t * 4 + i * TAU / 3; star(ctx, 4.6 + Math.cos(ang) * 3.2, -4.6 + Math.sin(ang) * 0.9, 0.75, C.star); }
       ctx.globalAlpha = 1;
     }
+    if (a.mask) gullMask(ctx, a);   // adventures.js
   }, a.k || PROP_SCALE));
   if (a.float) ctx.restore();
   if (a.float && !INK) { ctx.globalAlpha = 0.7; ell(ctx, a.x, wl, 8 * (a.k || PROP_SCALE) * 0.7, 0.9 * (a.k || PROP_SCALE) / PROP_SCALE, C.foam); ctx.globalAlpha = 1; }

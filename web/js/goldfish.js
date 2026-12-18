@@ -603,9 +603,10 @@ function fishBubbleAnchor(who) {
     const m = W.animals.mermaid, d = m.dir || 1, waist = m.y + 3 + (1 - clamp(m.rise, 0, 1)) * MER_H * 0.75;
     return { x: m.x + d * 2, y: waist - MER_H * 0.42, d };
   }
-  if (who === 'gull') { const g = W.animals.gull; return { x: g.x + (g.dir || 1) * 2, y: g.y - ((g.sit || 0) > 0.5 ? 8 : 3), d: g.dir || 1 }; }
+  if (who === 'gull' || who === 'gull2') { const g = W.animals[who]; return { x: g.x + (g.dir || 1) * 2, y: g.y - ((g.sit || 0) > 0.5 ? 8 : 3), d: g.dir || 1 }; }
   const f = W.animals.goldfish, b = W.props.fishbowl;
   const side = x => (W.wilson.x > x ? -1 : 1);
+  const pal = typeof palaceFishAnchor === 'function' && palaceFishAnchor(side); if (pal) return pal;   // in the luxury porthole (goldfish2.js)
   if (f.visible) return { x: f.x, y: f.y - 2.5, d: f.water != null ? (f.dir || 1) : side(f.x) };
   if (b.state === 'held') { const h = W.wilson.rig.armR.e; return { x: h.x, y: h.y - BOWL_R * 2, d: side(h.x) }; }
   const r = bowlRim(b); return { x: r.x, y: r.y - 0.5, d: b.bubbleSide || side(b.x) };
