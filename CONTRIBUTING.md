@@ -327,6 +327,7 @@ Three adventures (`web/js/adventures.js`, used by `message-in-a-bottle`, `storm-
 
 - The `bottle` prop: green glass with a cork and a rolled letter inside. It floats (`move` with `"float": true`), lies on the sand, flies (`drop`), is held neck up in his fist and rides on a dolphin's snout (`move` the dolphin with `"grab": "bottle"`). `tweak` `cork` (1: out), `scroll` (0..1, the letter sliding out of the neck) and `tilt` (radians, held). It glints now and then so it catches the eye on the water.
 - The `letter`: the bottle's letter blown up in a balloon beside it (or beside his hand), like the phone's zoom. `tweak` `zoom` (0..1), `page` (`pizza`: the takeaway flyer; `sos`: his SOS, island doodle included; `return`: the SOS with a stamp), `fine` (0..1, a magnifier slides over the small print), `ink` (0..1, the SOS written out left to right) and `stamp` (0..1, RETURN TO SENDER slammed on).
+- Help Wanted and Deja Vu (`bottle-help`, `bottle-deja-vu`): the bottle takes `empty` (true: nothing inside, no scroll drawn), and the letter has a `help` page: HELP!, a map of the island with an X out in the ocean (`mark` 0..1 draws the X with a ring after the rest), and his signature, which `fine` puts under the magnifier. State `help_sent` links them: Help Wanted needs it false and sets it, Deja Vu needs it (and `played: bottle-help`) and clears it, so the pair can come round again. A `fetch` of a prop that is not gear (here the `letter`) just puts it in his hand.
 - Weather `wind` (0..1, on the `weather` block) slants the rain and bends the palm over. `fx` `bolt` is a lightning strike from the sky to `at`, with a flash and sparks; `"from": "cloud"` and `"small": true` make it a little zap out of his own (kept) thought cloud.
 - The `leaf`: a palm leaf. Held it is an umbrella over his head (anim `umbrella`, arm up, wobbling in the wind); `flip` (0..1) blows it inside out. Loose it tumbles along a `move` path.
 - `tweak` `wilson` `soot` (0..1): his head scorched black, smoking gently. Pair it with `"expression": "surprised"` so the whites of his eyes show.
@@ -375,6 +376,22 @@ The scheduler in `web/js/story.js` picks the next episode at random, by `weight`
 **Forest has to wash up first.** On a brand-new island `forest_met` is false: Forest is not on the island, and any episode whose `script` mentions `"forest"` waits ("Forest has not washed up yet", see `usesForest` in `story.js`). Washed Up plays once, early (`urgent`), and sets `forest_met`. Placing Forest in `scene` alone does not hold an episode back; he is simply left out. An island saved before the debut existed is given `forest_met: true`, since Forest was already there. A Forest story forced with `?ep=` before the debut puts him on the beach anyway.
 
 Press I in the browser to see the state and why each episode may or may not play.
+
+Halloween (`web/js/halloween.js`, used by `trick-or-treat`, `"requires": { "holiday": "halloween" }`):
+
+- `spooky` (`show` it): `tweak` `webs` (0..3, cobwebs spun across the fronds one after another, in the palm's frame like xmas.js), `spiders` (0..3, letting themselves down from frond tips), `bats` (0..8, circling the top of the palm; each new one flies in from the right) and `scatter` (0..1, the bats fly off).
+- `spider` (an animal): one spider on a thread; `move` it straight down, and the thread runs up to where it appeared (or to `threadY`).
+- `lantern`: a coconut jack-o'-lantern on the sand, `carve` (0..1, the face cut stroke by stroke) and `lit` (0..1, flickering glow).
+- `candy`: the office candy jar, `fetch` it from the briefcase; `fill` 0..1.
+- `kidsboat` and `kidsboat2`: a rowing boat of three children in costume (a witch, a ghost and a pumpkin; a vampire, a mummy and a cat). `move` with `"float": true`; the witch rows while it moves and it faces the way it goes. `tweak` `beg` (pails up), `treat` (0..1, sweets fly from the jar in his hand into the pails), `cheer`. `say`/`think` with `"who": "kids"` or `"kids2"`.
+
+King's Day (`web/js/kingsday.js`, used by `kings-day`, `"requires": { "holiday": "kingsday" }`; the `kingsday` holiday fact in story.js holds from 7 days before King's Day up to the day itself, 27 April or the 26th when the 27th is a Sunday):
+
+- `nlflag`: the Dutch flag with an orange wimpel on a red-and-white pole lashed to the trunk at an angle, out over the sand on the left, like a flag on a Dutch house (`NLFLAG` sets where, the angle, the length). `fetch` it from the briefcase (he carries the pole), then `tweak` `pole` 0..1 (it goes up from his hand to its place; set `state` to `rest` after), `unfurl` 0..1 and `wind` 0..1.
+- `beercrate` (floats, `taken` 0..24 bottles gone) and `beer` (one bottle: `open`, `level`; held, it tips up to his lips with the `drink` / `drinkSit` anims).
+- Anims `drink`, `drinkSit`, `sway` (one beer too many), `hoist` (both arms up at the palm). Headwear `crown` (orange paper crown, for a `change` outfit such as `{ "coat": "#f08a1a", "hat": "crown" }`). Think icon `nlflag`.
+
+Life rafts: the air-dropped `dinghy` and the feast's `lifeboat` are drawn by `inflatable()` in airdrop.js, a round inflatable raft (one orange tube in a ring with white bands, a floor inside) seen a little from above. Each draws in two passes, `'back'` (the far half and the floor, before Wilson) and `'front'` (the near half, after him), so he sits inside it.
 
 ## Visual QA
 
