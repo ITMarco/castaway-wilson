@@ -27,7 +27,7 @@ function resetWorld() {
   W.bubbles = {}; W.palm.shake = 0; W.palm.dry = 0; Object.assign(W.palm, { fall: 0, grow: 1, gone: false, notch: 0 });
   Object.assign(W.animals.poseidon, { visible: false, rise: 0, reach: 0, wag: 0, hold: false }); Object.assign(W.animals.mermaids, { visible: false, view: 0, peek: 0, dive: 0 });
   Object.assign(W.animals.ranger, { visible: false, pose: 'stand', carry: null, boat: false }); P.rangerboat.state = 'hidden'; P.sapling.state = 'hidden'; P.fire.big = 1;
-  Object.assign(P.stick, { state: 'hidden' }); resetRaft(); resetXmas(); resetGoldfish(); resetWreck(); resetAdventures(); resetGoldfish2();
+  Object.assign(P.stick, { state: 'hidden' }); resetRaft(); resetXmas(); resetGoldfish(); resetWreck(); resetAdventures(); resetGoldfish2(); resetHolidays(); resetHalloween(); resetKingsday(); resetWildlife();
   if (W.wilson.hatBefore != null) W.hat = W.wilson.hatBefore;
   W.outfit = null; W.change = null; W.changeFrom = null; Object.assign(W.wilson, { away: false, hatBefore: null, expr: null, exprUntil: null });
   Object.assign(W.weather, { rain: 0, dark: 0, flash: 0, glare: 0 });
@@ -94,7 +94,7 @@ function playEpisode(ep, opts = {}) {
       // an everyday activity after a fade picks up Wilson somewhere new
       if (everyday && !ep.script.some(b => b.do === 'place')) {
         const g = W.wilson;
-        if (W.time === 'night' && rnd() < 0.6) { g.x = islandX(157); g.dir = -1; setAnim(g, 'sleep', true); }
+        if (W.time === 'night' && rnd() < 0.6) { g.x = palmStanding() ? PALM_BASE.x - PALM_LEAN : islandX(157); g.dir = -1; setAnim(g, 'sleep', true); }
         else { g.x = islandX(lerp(130, 195, rnd())); g.dir = rnd() < 0.5 ? -1 : 1; setAnim(g, 'idle', true); }
         updateWilson(0);
       }
@@ -105,14 +105,14 @@ function playEpisode(ep, opts = {}) {
     if (!W.state.forest_met && usesForest(ep) && fo.state === 'hidden' && !sp.hidden)
       Object.assign(fo, { state: 'rest', x: islandX(sp.x ?? 102), y: GROUND - restHeight(fo) });
     beginEpisode();
-    if (!everyday) showCard(ep);
+    if (!everyday && ep.card !== false) showCard(ep);
   };
   const steps = [];
   if (fade) steps.push(call(() => { fadeTarget = 1; }), until(() => W.fade >= 1));
   steps.push(call(start));
   steps.push(call(() => { fadeTarget = 0; }));   // (also lifts a fade-out the last episode ended on)
   steps.push(sequence(ep.script));
-  steps.push(everyday ? build({ do: 'wait', for: 0.4 }) : build({ do: 'wait', for: 2 }));
+  steps.push(build({ do: 'wait', for: everyday ? [1, 4] : 2 }));   // a breather before whatever is next
   if (everyday) steps.push(call(tidyWorld));
   let i = 0;
   director = { update(dt) { while (i < steps.length) { if (!steps[i].update(dt)) return false; i++; dt = 0; } return true; } };
@@ -135,6 +135,7 @@ function updateWorld(dt) {
   pm.sway = Math.sin(W.t * 0.9) * 0.35 + pm.amt * Math.sin(W.t * 32);
   // a gale bends it over and makes it thrash (weather wind, adventures.js)
   const wind = W.weather.wind || 0; if (wind > 0) pm.sway += wind * (-1.1 + 0.35 * Math.sin(W.t * 2.3) + 0.15 * Math.sin(W.t * 7.1));
+  if (W.gust) pm.sway -= W.gust * (0.7 + 0.25 * Math.sin(W.t * 6.3));   // a passing gust (wildlife.js)
   // props
   for (const key in W.props) {
     const p = W.props[key];
@@ -173,9 +174,10 @@ function updateWorld(dt) {
   updateShore(dt);
   updateFeast(dt); updateWreck(dt);
   updateAirdrop(dt);
-  updateSanta(dt); updateXmas(dt); updateGoldfish(dt); updateAdventures(dt); updateGoldfish2(dt);
+  updateSanta(dt); updateXmas(dt); updateGoldfish(dt); updateAdventures(dt); updateGoldfish2(dt); updateHalloween(dt); updateWildlife(dt);
   updateCig(dt);
   updateSky(dt);
+  updateHolidays(dt);   // Christmas Day, New Year's Eve (holidays.js)
   updateForester(dt); updateChange(dt); updateMermaids(dt); updateExpression(dt);
   updateVisitors(dt);
   W.fade = fadeTarget > W.fade ? Math.min(fadeTarget, W.fade + dt / FADE_TIME) : Math.max(fadeTarget, W.fade - dt / FADE_TIME);

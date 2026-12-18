@@ -92,6 +92,8 @@ function outfitHeadwear(ctx, kind, s) {
     ctx.beginPath(); ctx.ellipse(cx, cy, 68, 50, 0, Math.PI, TAU); ctx.closePath(); outline(col);
     ell(ctx, cx - 18, cy - 32, 22, 8, 'rgba(255,255,255,0.3)', -0.25);
     ell(ctx, cx, cy - 50, 6, 4, mixHex(col, '#000000', 0.3));
+  } else if (kind === 'crown') {
+    crownHat(ctx, s);   // King's Day (kingsday.js)
   } else if (kind === 'huntercap') {
     hunterCap(ctx, s);
   } else if (kind === 'bandage') {

@@ -67,6 +67,7 @@ function bubbleAnchor(who) {
     return { x: sh.x - 2.6 * k * d, y: HORIZON + 9 * (sh.near || 0) - 6.5 * k, d };
   }
   if (who === 'goldfish' || who === 'mermaid' || who === 'gull' || who === 'gull2') return fishBubbleAnchor(who);
+  const kb = kidsBubble(who); if (kb) return kb;
   if (who === 'ranger') { const r = W.animals.ranger; return { x: r.x + (r.dir || 1) * 1, y: r.y - 40 * RANGER_K, d: r.dir || 1 }; }
   const r = W.wilson.rig; return { x: r.head.x, y: r.head.y - 4 * WILSON_SCALE, d: r.front ? 1 : r.d };
 }
@@ -210,8 +211,10 @@ function drawBubbles(ctx, C, t, skin) {
         ctx.fillStyle = '#d42a22'; ctx.fillRect(-0.9, -2.7, 1.8, 5.4); ctx.fillRect(-2.7, -0.9, 5.4, 1.8);
       }
       else if (drawXmasIcon(ctx, b, t)) { /* xmas.js */ }
+      else if (drawKingsdayIcon(ctx, b, t)) { /* kingsday.js */ }
       else if (drawGoldfishIcon(ctx, b, t)) { /* goldfish.js */ }
       else if (drawGoldfish2Icon(ctx, b, t)) { /* goldfish2.js */ }
+      else if (drawWildlifeIcon(ctx, b, t)) { /* wildlife.js */ }
       else if (b.icon === 'x') { line(ctx, -2.5, -2.5, 2.5, 2.5, 1.4, C.grawlix); line(ctx, -2.5, 2.5, 2.5, -2.5, 1.4, C.grawlix); }
       else { const w = (b.icon || '?').length; text(ctx, b.icon || '?', 0, 0.5, w > 3 ? Math.max(3.5, 26 / w) : 8, C.ink, skin.font); }   // a word shrinks to fit the cloud
     } else {

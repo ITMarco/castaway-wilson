@@ -222,7 +222,8 @@ function setAnim(g, name, hard) {
 function updateWilson(dt) {
   const g = W.wilson;
   g.at += dt; g.blend = Math.min(1, g.blend + dt / 0.28);
-  const p = Object.assign({}, BASE, (ANIMS[g.anim] || ANIMS.idle)(g.at, g));
+  let p = Object.assign({}, BASE, (ANIMS[g.anim] || ANIMS.idle)(g.at, g));
+  if (typeof sorePose === 'function') p = sorePose(g, p);   // stung: he can't sit (wildlife.js)
   if (g.from && g.blend < 1) {
     const k = ease(g.blend);
     for (const key in p) if (typeof p[key] === 'number' && typeof g.from[key] === 'number') p[key] = lerp(g.from[key], p[key], k);
@@ -862,6 +863,8 @@ function drawHeldProps(ctx, C) {
     drawFishTalesHeld(ctx, C);
     drawAdventuresHeld(ctx, C);
     drawGoldfish2Held(ctx, C);
+    drawHalloweenHeld(ctx, C);
+    drawKingsdayHeld(ctx, C);
   } finally { HELD_PASS = false; }
 }
 function drawWilson(ctx, C) {

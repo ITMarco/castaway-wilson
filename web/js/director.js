@@ -43,6 +43,8 @@ function resolvePt(p) {
   return pt;
 }
 const DIRS = { left: -1, right: 1, camera: 0 };
+// More blocks, added by other files: EXTRA_BLOCKS.name = s => ({ update(dt) { ...; return done; } }).
+const EXTRA_BLOCKS = {};
 function cr(p0, p1, p2, p3, t) { const t2 = t * t, t3 = t2 * t; return 0.5 * (2 * p1 + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 + (-p0 + 3 * p1 - 3 * p2 + p3) * t3); }
 
 /* ---------------------------------------------- director: action blocks */
@@ -81,12 +83,22 @@ function build(s) {
     case 'wait': return timed();
     case 'set': return once(() => setState(s.values));
     case 'reset': return once(resetWorld);
-    case 'place': return once(() => { g.x = islandX(s.x); g.dir = DIRS[s.face] ?? -1; setAnim(g, s.anim || 'idle', true); updateWilson(0); });
+    case 'place': return once(() => {
+      g.x = islandX(s.x); g.dir = DIRS[s.face] ?? -1; setAnim(g, s.anim || 'idle', true);
+      if (isSitting(g)) { const l = palmLeanTarget(g); if (l != null) g.x = l; }   // sat by the palm: against it
+      updateWilson(0);
+    });
     case 'face': return once(() => {
       if (s.at) g.dir = Math.sign(resolveX(s.at) - g.x) || 1; else g.dir = DIRS[s.dir];
       g.from = null; updateWilson(0);
     });
-    case 'anim': return timed(() => setAnim(g, s.anim));
+    case 'anim': {
+      // sitting down by the palm, his back to it: he shuffles back until he leans on the trunk
+      let x0, lean = null;
+      return timed(() => { setAnim(g, s.anim); x0 = g.x; if (s.anim === 'sitDown') lean = palmLeanTarget(g); },
+        (dt, tt) => { if (lean != null) g.x = lerp(x0, lean, ease(clamp(tt / (s.for || 0.6), 0, 1))); },
+        () => { if (lean != null) g.x = lean; });
+    }
     case 'grab': return grabStep(s);
     case 'stash': return stashStep(s);   // one rummage in the briefcase or a hand to his pocket (fetch, stow)
     case 'say': case 'think': {
@@ -238,7 +250,12 @@ function build(s) {
     }
     // Time flies: the scene turns to "night" or "day" mid-story (best behind a fade); the next
     // story goes back to the clock.
-    case 'clock': return once(() => { W.time = s.time === 'night' && ART.night ? 'night' : 'day'; const a = art(); HORIZON = a.horizonY; PALM_BASE.x = a.base.x; });
+    case 'clock': return once(() => {
+      // the day and night paintings have the palm in slightly different places: one leaning on it stays leaning
+      const leaning = isSitting(g) && g.dir === -1 && Math.abs(g.x - (PALM_BASE.x - PALM_LEAN)) < 0.5;
+      W.time = s.time === 'night' && ART.night ? 'night' : 'day'; const a = art(); HORIZON = a.horizonY; PALM_BASE.x = a.base.x;
+      if (leaning) g.x = PALM_BASE.x - PALM_LEAN;
+    });
     // Fireworks from "from" (the ship, or a point): "count" rockets over "for" seconds; with
     // "text", the last one bursts into those words.
     case 'fireworks': {
@@ -419,7 +436,9 @@ function build(s) {
     // The crab clamps on: to his nose (the default) or, with "to": "wilson.seat", the seat of his shorts.
     case 'attach': return once(() => { const a = W.animals[s.who], seat = s.to === 'wilson.seat'; a.state = seat ? 'seat' : 'nose'; a.snap = 1; fx('bonk', anchor(seat ? 'wilson.seat' : 'wilson.nose')); });
     case 'detach': return once(() => { const a = W.animals[s.who]; a.state = 'fall'; a.vy = -30; a.snap = 0; });
-    default: console.warn('Unknown block', s); return once(() => {});
+    default:
+      if (EXTRA_BLOCKS[s.do]) return EXTRA_BLOCKS[s.do](s);   // blocks other files add (holidays.js)
+      console.warn('Unknown block', s); return once(() => {});
   }
 }
 // Ease some numbers of obj from where they are to the block's values over s.for seconds.
@@ -441,11 +460,13 @@ function tween(obj, s, keys) {
 // palm's shade by default), sits down and sleeps with a Zzz for "for" seconds, then wakes and sits a
 // moment. "wake": false leaves him asleep for whatever comes next. Already asleep, he just sleeps on.
 function napBlocks(s) {
-  const asleep = W.wilson.anim === 'sleep';
+  const g = W.wilson, asleep = g.anim === 'sleep';
+  // already sitting against the palm (and that is where the nap is): he just nods off
+  const there = s.at == null && isSitting(g) && g.dir === -1 && Math.abs(g.x - (PALM_BASE.x - PALM_LEAN)) < 1;
   return [
-    ...(asleep ? [] : [
+    ...(asleep || there ? [] : [
       { do: 'rise' },
-      { do: 'walk', to: s.at ?? 157 },
+      s.at == null ? { do: 'walk', to: 'palm', offset: -PALM_LEAN } : { do: 'walk', to: s.at },
       { do: 'face', dir: s.face || 'left' },
       { do: 'anim', anim: 'sitDown', for: 0.6 }
     ]),
@@ -534,4 +555,35 @@ function together(list) {
 /* --------------------------------------------------------- episode registry */
 // Episode files call castawayEpisode({...}) with a plain JSON object.
 const EPISODES = [];
-function castawayEpisode(ep) { EPISODES.push(ep); }
+function castawayEpisode(ep) { leanOnPalm(ep.script); EPISODES.push(ep); }
+
+/* ------------------------------------------------- sitting against the palm */
+// Where he sits with his back against the trunk: PALM_LEAN units left of where it meets the sand,
+// facing left (out to sea). The trunk is in a slightly different place by day and by night, and it
+// does not move when the sea takes part of the island, so a spot by the palm is always measured
+// from the palm itself, never written down as a number.
+const PALM_LEAN = 11, PALM_NEAR = [3, 27];
+function palmStanding() { const p = W.palm; return !(p.gone || (p.fall || 0) > 0.05 || (p.grow ?? 1) < 0.9); }
+// A sit down that should end against the trunk: facing left, his back towards it and only a few
+// steps short of it. Returns the x to shuffle back to, or null to stay put.
+function palmLeanTarget(g) {
+  if (g.dir !== -1 || g.ride || !palmStanding()) return null;
+  const want = PALM_BASE.x - PALM_LEAN, d = PALM_BASE.x - g.x;
+  if (d < PALM_NEAR[0] || d > PALM_NEAR[1] || Math.abs(g.x - want) < 0.3) return null;
+  return want;
+}
+// Old scripts walk to a number near the palm (150, 156, 157...) and sit down facing left: that left
+// him sitting a step or two in front of the trunk, not against it. Such a walk is pointed at the
+// palm itself instead, and so is a nap there. Spots further off (by the fire, next to Forest) stay.
+function leanOnPalm(list) {
+  if (!Array.isArray(list)) return;
+  const nearPalm = x => typeof x === 'number' && x >= 145 && x <= 168;
+  list.forEach((b, i) => {
+    if (!b || typeof b !== 'object') return;
+    for (const k of ['then', 'else', 'together']) leanOnPalm(b[k]);
+    if (b.do === 'nap' && nearPalm(b.at) && (b.face || 'left') === 'left') delete b.at;
+    const f = list[i + 1], a = list[i + 2];
+    if (b.do === 'walk' && nearPalm(b.to) && !b.offset && f && f.do === 'face' && f.dir === 'left'
+      && a && a.do === 'anim' && ['sitDown', 'lounge', 'sleep', 'sitIdle'].includes(a.anim)) { b.to = 'palm'; b.offset = -PALM_LEAN; }
+  });
+}

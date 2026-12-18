@@ -13,9 +13,12 @@
     .\testwilson.ps1 -Episode the-great-feast -State "hunger:starving"
     .\testwilson.ps1 -Episode stroll -Local          # this working copy, no fetch
     .\testwilson.ps1 -Reset                          # wipe the saved island state, then play normally
+    .\testwilson.ps1 -Date 2026-12-25                # Christmas Day: snow, the sign, no Wilson
+    .\testwilson.ps1 -Now 2026-12-31T23:57:00              # New Year's Eve countdown, then fireworks
     .\testwilson.ps1 -QA                             # pose sheet with props in hand and the hands marked
     .\testwilson.ps1 -Lint                           # episode lint report (add -Episode for one story)
     .\testwilson.ps1 -Mask -Episode special-delivery # the story with the island's sand mask shown
+    .\testwilson.ps1 -Episode stroll -Visitor whale   # a whale passes by first
 #>
 [CmdletBinding()]
 param(
@@ -26,7 +29,9 @@ param(
         'stroll', 'ship-ahoy', 'nap', 'forest-chat', 'fishing', 'cookout', 'reading', 'beach-dig', 'smoke-break', 'happy-new-year', 'wifi-connection', 'timber', 'dressed-for-the-job', 'doctor-on-call', 'raft-fire', 'mermaid-sighting', 'green-thumb', 'crab-rematch', 'crab-best-of-three', 'santa-claus', 'xmas-palm', 'wrong-way-wilson',
         'the-great-escape', 'fish-out-of-water', 'the-rival', 'mermaid-connection', 'bowl-cam',
         'message-in-a-bottle', 'storm-night', 'seagull-heist', 'the-upgrade', 'fishing-ethics',
-        'coconut-snack', 'exercise', 'stargazing')]
+        'coconut-snack', 'exercise', 'stargazing', 'palm-shade', 'watch-the-waves', 'moonlit-doze',
+        'christmas-day', 'new-years-eve', 'bottle-help', 'bottle-deja-vu', 'trick-or-treat', 'kings-day',
+        'honey-trap', 'butterfly', 'passing-shower', 'fireflies', 'whale-watching', 'turtle-night', 'turtle-dash')]
     [string]$Episode,
 
     # 'fresh' (a brand-new island, the default) or values such as "island_damage:50,crabs:hostile".
@@ -51,6 +56,11 @@ param(
     # Take the story branches labelled with this variant (such as santa-claus: present, ride, none).
     [string]$Variant,
 
+    # Send this passer-by first (weather and wildlife): butterfly, hermit, fireflies, whale, turtle,
+    # flyfish, flock, meteor, shower, gust, gull, dolphin, plane.
+    [ValidateSet('butterfly', 'hermit', 'fireflies', 'whale', 'turtle', 'flyfish', 'flock', 'meteor', 'shower', 'gust', 'gull', 'dolphin', 'plane')]
+    [string]$Visitor,
+
     # Fast-forward, 0.25 to 8.
     [ValidateRange(0.25, 8)]
     [double]$Speed = 1,
@@ -60,6 +70,12 @@ param(
 
     # Pretend it is this date, such as 2026-12-24.
     [string]$Date,
+
+    # Pretend the clock says this when the page opens (it runs on from there), e.g. "2026-12-31T23:57:00"
+    [string]$Now,
+
+    # Minutes of everyday island life between two stories (default: 1 to 1.5). 0 = no wait.
+    [double]$Gap = -1,
 
     # How close the island is (0.4 to 1.2).
     [double]$Zoom = 0,
@@ -137,7 +153,10 @@ if ($Outfit) { $query.outfit = $Outfit }
 if ($Speed -ne 1) { $query.speed = $Speed.ToString([Globalization.CultureInfo]::InvariantCulture) }
 if ($Skip -gt 0) { $query.skip = $Skip }
 if ($Date) { $query.date = $Date }
+if ($Now) { $query.now = $Now }
+if ($Gap -ge 0) { $query.gap = $Gap.ToString([Globalization.CultureInfo]::InvariantCulture) }
 if ($Variant) { $query.variant = $Variant }
+if ($Visitor) { $query.visitor = $Visitor }
 if ($Zoom -gt 0) { $query.zoom = $Zoom.ToString([Globalization.CultureInfo]::InvariantCulture) }
 
 $qs = ($query.GetEnumerator() | ForEach-Object { "$($_.Key)=$([uri]::EscapeDataString([string]$_.Value))" }) -join '&'

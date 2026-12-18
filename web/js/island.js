@@ -604,10 +604,13 @@ const VISITORS = [
 ];
 function spawnVisitor() {
   const night = W.time === 'night';
-  const pool = VISITORS.filter(v => !(night && v.night === false) && (!v.when || v.when()));
+  const pool = VISITORS.filter(v => !(night && v.night === false) && !(!night && v.day === false) && (!v.when || v.when()));
+  if (!pool.length) return;
   let r = Math.random() * pool.reduce((a, v) => a + v.weight, 0), v = pool[0];
   for (const o of pool) { r -= o.weight; if (r <= 0) { v = o; break; } }
   const dir = Math.random() < 0.5 ? -1 : 1, x0 = dir > 0 ? view.left - 15 : view.right + 15;
+  // weather and wildlife (wildlife.js) bring their own spawn, update and draw
+  if (v.spawn) { const o = v.spawn(dir, x0); if (o) { o.kind = v.kind; o.def = v; W.visitors.push(o); } return; }
   if (v.kind === 'gull') W.visitors.push({ kind: 'gull', x: x0, y: lerp(view.top + 12, HORIZON - 25, Math.random()), dir, vx: dir * lerp(14, 22, Math.random()), phase: 0, k: lerp(0.6, 1.1, Math.random()), life: 60 });
   if (v.kind === 'plane') W.visitors.push({ kind: 'plane', x: x0, y: view.top + 8 + Math.random() * 14, dir, vx: dir * 9, life: 90 });
   if (v.kind === 'mummy') W.visitors.push({ kind: 'mummy', sit: 1, float: true, bandage: 2, x: x0, y: HORIZON + 6 + Math.random() * 8, dir: -dir, vx: dir * lerp(2.5, 4, Math.random()), phase: 0, k: 0.55, life: 200 });
@@ -621,6 +624,7 @@ function updateVisitors(dt) {
   if (visitorTimer <= 0) { visitorTimer = lerp(18, 45, Math.random()); if (W.visitors.length < 3) spawnVisitor(); }
   for (let i = W.visitors.length - 1; i >= 0; i--) {
     const v = W.visitors[i]; v.life -= dt;
+    if (v.def) v.def.update(v, dt);
     if (v.kind === 'mummy') v.x += v.vx * dt;
     if (v.kind === 'gull' || v.kind === 'plane') { v.x += v.vx * dt; v.phase = (v.phase || 0) + dt * 11; if (v.kind === 'gull') v.y += Math.sin(W.t * 1.3 + i) * dt * 2; }
     if (v.kind === 'dolphin') {
@@ -636,7 +640,8 @@ function updateVisitors(dt) {
 }
 function drawVisitors(ctx, C) {
   for (const v of W.visitors) {
-    if (v.kind === 'gull' || v.kind === 'mummy') drawGull(ctx, C, v);
+    if (v.def) { if (!v.def.front) v.def.draw(ctx, C, v); }
+    else if (v.kind === 'gull' || v.kind === 'mummy') drawGull(ctx, C, v);
     else if (v.kind === 'dolphin') drawDolphin(ctx, C, v);
     else if (v.kind === 'plane') {
       const col = W.time === 'night' ? '#8a93a8' : '#e8ecf2', d = v.dir;
@@ -645,4 +650,5 @@ function drawVisitors(ctx, C) {
       else if (W.time !== 'night') { ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 0.4; ctx.beginPath(); ctx.moveTo(v.x - d * 3, v.y); ctx.lineTo(v.x - d * 30, v.y + 0.3); ctx.stroke(); }
     }
   }
+  drawWildlifeBack(ctx, C);   // the whale, a story's rainbow (wildlife.js)
 }

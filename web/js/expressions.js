@@ -63,6 +63,10 @@ function exprEyes(ctx, eyes, e, ink, lid) {
     ell(ctx, e[0], e[1], 11.5, 13, ink); ell(ctx, e[0], e[1], 10, 11.5, '#fbf6ea');
     ell(ctx, e[0] - 1.5, e[1], 2.6, 2.6, ink);
     curve(ctx, 3, ink, c => c.arc(e[0], e[1] - 8, 12, Math.PI + 0.5, TAU - 0.6));
+  } else if (eyes === 'cross') {
+    // looking down his own nose (at a butterfly on it): a big eye, the pupil hard forward and down
+    ell(ctx, e[0], e[1], 11, 12, ink); ell(ctx, e[0], e[1], 9.6, 10.6, '#fbf6ea');
+    ell(ctx, e[0] - 5.5, e[1] + 5, 3, 3, ink);
   } else if (eyes === 'tired') {
     // lids half down, bags under the eye
     ctx.save(); ctx.beginPath(); ctx.rect(e[0] - 12, e[1] - 14, 24, 15); ctx.clip();

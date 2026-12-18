@@ -27,7 +27,13 @@ const STATE_DEFAULTS = {
   bonks: 0,                    // things that have landed on Wilson's head
   pinches: 0,                  // times a crab has hung from him (nose or seat)
   forest_met: false,           // Forest has washed up and has a face (washed-up.js)
-  mummy_gull: false            // the gull Wilson taped up is out there, drifting (doctor-on-call.js)
+  mummy_gull: false,           // the gull Wilson taped up is out there, drifting (doctor-on-call.js)
+  help_sent: false,            // his HELP! letter is out at sea in a bottle (bottle-help.js, bottle-deja-vu.js)
+  hive: false,                 // a beehive hangs in the palm (honey-trap, wildlife.js)
+  stings: 0,                   // bee stings, all on the behind
+  sore_seat: 0,                // stories left before he can sit down again after a sting
+  turtle_nest: false,          // a turtle's eggs are buried on the beach (turtle-night)
+  turtles: 0                   // baby turtles he has seen safely to the sea
 };
 const STATE_KEY = 'state';
 
@@ -98,17 +104,24 @@ W.state = story.values;
 //   "unplayed": "id" or [...]        those episodes have never played
 // Some keys are facts about the world rather than story state:
 //   "time": "day"/"night", "tide": "high"/"low", "season": "winter"/"spring"/"summer"/"autumn",
-//   "holiday": "christmas"/"newyear"/"halloween"/"valentine"/"none", "month": 1..12
+//   "holiday": "christmas"/"newyear"/"halloween"/"valentine"/"kingsday"/"none", "month": 1..12
 // And "chance": 0.3 passes that often (use it in "if" blocks for variety, not in "requires").
 // "variant": "name" labels an "if" for testing: with ?variant=name in the URL that branch is taken
 // (and every other labelled one skipped) whatever its chance; without it, "variant" is ignored.
 // ?date=2026-12-24 pretends it is that day, to test holidays.
-function today() { const d = params.get('date'); return d && !isNaN(Date.parse(d)) ? new Date(d + 'T12:00') : new Date(); }
+function today() { const d = params.get('date'); return d && !isNaN(Date.parse(d)) ? new Date(d + 'T12:00') : new Date(realNow()); }
+// King's Day (Koningsdag): 27 April, or the 26th when the 27th is a Sunday, and the week before it
+// (Marco, 12-18): "holiday": "kingsday" holds from 7 days before up to the day itself.
+function kingsDay(d) {
+  if (d.getMonth() !== 3) return false;
+  const day = new Date(d.getFullYear(), 3, 27).getDay() === 0 ? 26 : 27;
+  return d.getDate() >= day - 7 && d.getDate() <= day;
+}
 function facts() {
   const d = today(), m = d.getMonth() + 1, day = d.getDate();
   const season = [0, 'winter', 'winter', 'spring', 'spring', 'spring', 'summer', 'summer', 'summer', 'autumn', 'autumn', 'autumn', 'winter'][m];
   const holiday = (m === 12 && day >= 18 && day <= 26) ? 'christmas' : ((m === 12 && day === 31) || (m === 1 && day === 1)) ? 'newyear'
-    : (m === 10 && day >= 25) ? 'halloween' : (m === 2 && day === 14) ? 'valentine' : 'none';
+    : (m === 10 && day >= 25) ? 'halloween' : (m === 2 && day === 14) ? 'valentine' : kingsDay(d) ? 'kingsday' : 'none';
   return { time: desiredTime(), tide: currentTide(), season, holiday, month: m };
 }
 const FACT_KEYS = ['time', 'tide', 'season', 'holiday', 'month'];
@@ -164,8 +177,9 @@ function finishEpisode(ep) {
   s.kinds[kind] = (s.kinds[kind] || 0) + 1;
   s.played[ep.id] = (s.played[ep.id] || 0) + 1;
   s.last[ep.id] = s.kinds[kind];
-  if (kind === 'special') s.lastSpecial = ep.id;
+  if (kind === 'special') { s.lastSpecial = ep.id; lastSpecialAt = W.t; gapNeed = null; }
   s.recent = [ep.id, ...s.recent.filter(id => id !== ep.id)].slice(0, 6);
+  if (typeof soreSeatTick === 'function') soreSeatTick(ep, s.values);   // a bee-stung behind heals one story at a time (wildlife.js)
   if (SAVES) {
     store.set(STATE_KEY, JSON.stringify(s));
     Object.assign(story, s); W.state = story.values;
@@ -193,9 +207,19 @@ function abandonEpisode() {
 //   "fade": true       always start after a fade through black
 //   "urgent": true     plays after just one everyday activity once it may (putting the island right)
 const kindOf = ep => ep.kind === 'everyday' ? 'everyday' : 'special';
-// How many everyday activities play between two specials: a random number in this range.
-const EVERYDAY_RUN = [2, 5];
-let sinceSpecial = 0, runLength = 0;
+// Pacing: island life first, a story now and then. Between two specials there are at least
+// EVERYDAY_RUN everyday activities (a random number in that range) AND at least STORY_GAP minutes of
+// island time (also random in its range), whichever takes longer. The first story of a session
+// comes after half a gap. ?gap=1 (minutes) shortens the gap for testing; ?gap=0 drops it.
+const EVERYDAY_RUN = [1, 3];
+const GAP_PARAM = params.get('gap'), STORY_GAP = GAP_PARAM != null && !isNaN(Number(GAP_PARAM)) ? [Number(GAP_PARAM), Number(GAP_PARAM)] : [1, 1.5];
+let sinceSpecial = 0, runLength = 0, lastSpecialAt = null, gapNeed = null;
+function storyGap() { return 60 * lerp(STORY_GAP[0], STORY_GAP[1], Math.random()); }
+// Seconds of island life still to go before a story may play (0: one may).
+function quietLeft() {
+  if (gapNeed == null) { gapNeed = storyGap(); if (lastSpecialAt == null) gapNeed *= 0.5; }
+  return Math.max(0, gapNeed - (W.t - (lastSpecialAt ?? 0)));
+}
 const sagaParts = {};
 for (const ep of EPISODES) if (ep.saga) (sagaParts[ep.saga] = sagaParts[ep.saga] || []).push(ep);
 
@@ -209,6 +233,7 @@ function usesForest(ep) {
   return forestCast.get(ep);
 }
 function whyNot(ep) {
+  if (ep.calendar && holidayEpisode() !== ep) return 'only on its day (holidays.js)';
   if (ep.time && ep.time !== desiredTime()) return 'wrong time of day';
   if (!W.state.forest_met && usesForest(ep)) return 'Forest has not washed up yet';
   if ((ep.once || ep.saga) && story.played[ep.id]) return 'already played';
@@ -224,11 +249,14 @@ function whyNot(ep) {
   return null;
 }
 function pickEpisode() {
+  // Christmas Day and the turn of the year follow the real calendar, and nothing else plays then
+  const h = holidayEpisode(); if (h) return h;
   // A run of everyday activities, then a special (when one may play).
   if (!runLength) runLength = EVERYDAY_RUN[0] + Math.floor(Math.random() * (EVERYDAY_RUN[1] - EVERYDAY_RUN[0] + 1));
   const ok = EPISODES.filter(ep => !whyNot(ep));
   const specials = ok.filter(ep => kindOf(ep) === 'special'), everyday = ok.filter(ep => kindOf(ep) === 'everyday');
-  let pool = sinceSpecial >= runLength && specials.length ? specials : everyday.length ? everyday : specials;
+  const storyDue = sinceSpecial >= runLength && quietLeft() <= 0;
+  let pool = storyDue && specials.length ? specials : everyday.length ? everyday : specials;
   // "urgent": true (putting the island right) comes after one everyday activity, not a whole run
   const urgent = ok.filter(ep => ep.urgent);
   if (urgent.length && sinceSpecial >= 1) pool = urgent;
