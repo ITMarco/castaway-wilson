@@ -198,7 +198,13 @@ function build(s) {
     // The ship on the horizon: put it somewhere ("x": "L-10" to start it at the left edge).
     // "near": true sends it past much closer in, big enough to wave at.
     // "speed" (units a second) holds it there or slows it down; left out, it goes at its own pace.
-    case 'ship': return once(() => { W.ship.x = typeof s.x === 'number' ? s.x : resolveX(s.x); W.ship.near = s.near ? 1 : 0; W.ship.speed = s.speed ?? null; });
+    // "dir": -1 sails it right to left (default 1, left to right); "which": 2 is the second ship,
+    // the one only a story brings on ("livery": "red" or "grey"; the first is grey).
+    case 'ship': return once(() => {
+      const sh = s.which === 2 ? W.ship2 : W.ship;
+      sh.x = typeof s.x === 'number' ? s.x : resolveX(s.x); sh.near = s.near ? 1 : 0; sh.speed = s.speed ?? (s.which === 2 ? 2.5 : null);
+      sh.dir = s.dir || 1; sh.sink = 0; sh.tilt = 0; sh.hidden = false; if (s.livery) sh.livery = s.livery;
+    });
     // Wilson fires his flare gun (see the aim and fire anims): a red flare climbs high and bursts;
     // with "text" it writes those words across the sky. The block lasts until it bursts.
     case 'flare': {
@@ -241,7 +247,7 @@ function build(s) {
         next -= dt;
         if (next <= 0 && n < (s.count || 6)) {
           n++; next = (s.for || 5) / (s.count || 6) * (0.6 + rnd() * 0.8);
-          const o = s.from === 'ship' ? { x: W.ship.x + (rnd() - 0.5) * 10, y: HORIZON + 9 * (W.ship.near || 0) - 8 } : resolvePt(s.from);
+          const sh = s.from === 'ship2' ? W.ship2 : W.ship, o = s.from === 'ship' || s.from === 'ship2' ? { x: sh.x + (rnd() - 0.5) * 10, y: HORIZON + 9 * (sh.near || 0) - 8 } : resolvePt(s.from);
           const last = n === (s.count || 6) && s.text;
           launchShell({ kind: 'rocket', x: o.x, y: o.y, vx: last ? 0 : (rnd() - 0.5) * 14, top: view.top + (last ? 30 : 18 + rnd() * 40), time: last ? 1.6 : 1 + rnd() * 0.5, text: last ? s.text : undefined });
         }
@@ -397,7 +403,7 @@ function build(s) {
     // Ease numbers on a prop, an animal or Wilson ("what": "wilson") over "for"; anything else is set
     // at the start: { "do": "tweak", "what": "lifeboat", "sink": 1, "for": 2 }, { "what": "hog", "pose": "beg" }.
     case 'tweak': {
-      const o = s.what === 'wilson' ? g : s.what === 'ship' ? W.ship : s.what === 'palm' ? W.palm : W.props[s.what] || W.animals[s.what];
+      const o = s.what === 'wilson' ? g : s.what === 'ship' ? W.ship : s.what === 'ship2' ? W.ship2 : s.what === 'palm' ? W.palm : W.props[s.what] || W.animals[s.what];
       const keys = Object.keys(s).filter(k => !['do', 'what', 'for'].includes(k));
       const nums = keys.filter(k => typeof s[k] === 'number');
       for (const k of keys) if (!nums.includes(k)) o[k] = s[k];
@@ -406,7 +412,7 @@ function build(s) {
     // What Wilson wears on his head: "captain", "sunhat", "hair"...
     case 'hat': return once(() => { W.hat = s.kind; });
     // Wilson sits in a boat (a prop) and goes where it goes; "what": null gets him out again.
-    case 'board': return once(() => { g.ride = s.what || null; if (!s.what) { g.y = GROUND; } else { setAnim(g, 'sitIdle'); if (W.props[s.what].kind !== 'sleigh') fx('splash', { x: g.x, y: SEA_Y }); } });
+    case 'board': return once(() => { g.ride = s.what || null; if (!s.what) { g.y = GROUND; } else { setAnim(g, 'sitIdle'); if (W.props[s.what].kind !== 'sleigh' && (W.props[s.what].kind !== 'ark' || W.props[s.what].water)) fx('splash', { x: g.x, y: SEA_Y }); } });
     // Fade the screen to black ("to": 1) and back ("to": 0).
     case 'fade': return once(() => { fadeTarget = s.to ?? 1; });
     // The crab clamps on: to his nose (the default) or, with "to": "wilson.seat", the seat of his shorts.

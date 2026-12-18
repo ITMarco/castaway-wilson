@@ -47,13 +47,24 @@ function blob(c, pts) {
 /* ------------------------------------------------------------ the ship */
 // A small freighter far out on the horizon: dark hull with a red boot-top, white bridge, a funnel
 // with a trail of smoke, all softened by the haze of distance. It never notices Wilson.
-function drawShip(ctx, C) {
+// s is W.ship (or W.ship2, the other one in a collision). dir: 1 sails right, -1 sails left.
+// livery 'red' gives it a red hull (so two ships can be told apart); tilt (radians, bow up) and
+// sink (0..1, down below the waterline) are for the wreck.
+function drawShip(ctx, C, s = W.ship) {
+  if (s.hidden) return;
   // Far out it sits on the horizon in haze; "near" (see the ship block) it passes much closer and bigger.
-  const near = W.ship.near || 0, sx = W.ship.x, y = HORIZON + 0.25 + near * 9, night = W.time === 'night';
+  const near = s.near || 0, sx = s.x, wl = HORIZON + 0.25 + near * 9, night = W.time === 'night';
+  const sink = clamp(s.sink || 0, 0, 1), y = wl + sink * 11 * (near ? 2.6 : 1);
+  if (sink >= 1) return;
   if (sx < view.left - 40 - near * 30 || sx > view.right + 40 + near * 30) return;
   const haze = night ? '#18244a' : '#a9c2d8', h = c => mixHex(c, haze, (night ? 0.45 : 0.3) * (1 - near * 0.6));
+  const red = s.livery === 'red', hullTop = red ? '#a8483a' : '#5c6778', hullMid = red ? '#7c2c24' : '#38414f', hullLow = red ? '#3a1410' : '#161b22';
   ctx.save();
+  // below the waterline it is under the sea
+  if (sink > 0) { ctx.beginPath(); ctx.rect(view.left, view.top, view.vw, wl - view.top); ctx.clip(); }
   ctx.translate(sx, y); if (near) ctx.scale(2.6, 2.6);
+  if ((s.dir || 1) < 0) ctx.scale(-1, 1);
+  if (s.tilt) ctx.rotate(-s.tilt);
   // smoke, drifting back behind the funnel
   if (!INK) for (let i = 0; i < 6; i++) {
     const u = ((W.t * 0.25 + i / 6) % 1), r = 0.5 + u * 1.6;
@@ -62,10 +73,10 @@ function drawShip(ctx, C) {
   }
   // hull: a sheer line rising to the bow, shaded from a lit topside down to the dark waterline
   const hull = c => { c.moveTo(-7, -2.1); c.lineTo(6.2, -2.2); c.lineTo(7.6, -2.9); c.quadraticCurveTo(7.2, -1.2, 6.3, 0); c.lineTo(-6.3, 0); c.quadraticCurveTo(-7, -0.8, -7, -2.1); c.closePath(); };
-  ctx.fillStyle = lin(ctx, 0, -2.9, 0, 0, [[0, h('#5c6778')], [0.45, h('#38414f')], [1, h('#161b22')]]);
+  ctx.fillStyle = lin(ctx, 0, -2.9, 0, 0, [[0, h(hullTop)], [0.45, h(hullMid)], [1, h(hullLow)]]);
   ctx.beginPath(); hull(ctx); ctx.fill();
   ctx.save(); ctx.beginPath(); hull(ctx); ctx.clip();
-  ctx.fillStyle = h('#9c3b2c'); ctx.fillRect(-8, -0.5, 17, 0.6);                       // the red boot-top
+  ctx.fillStyle = h(red ? '#2a2e36' : '#9c3b2c'); ctx.fillRect(-8, -0.5, 17, 0.6);       // the boot-top
   ctx.fillStyle = 'rgba(255,255,255,0.22)'; ctx.fillRect(-8, -2.2, 17, 0.18);           // a sheen under the rail
   ctx.fillStyle = h(night ? '#ffe9a0' : '#20262e'); for (let i = 0; i < 9; i++) { ctx.beginPath(); ctx.arc(-5.6 + i * 1.15, -1.35, 0.12, 0, TAU); ctx.fill(); }
   ctx.restore();
@@ -86,7 +97,7 @@ function drawShip(ctx, C) {
   ctx.strokeStyle = h('#3a4250'); ctx.lineWidth = 0.18; ctx.beginPath(); ctx.moveTo(5.6, -2.3); ctx.lineTo(5.6, -5.2); ctx.moveTo(-5, -4.3); ctx.lineTo(-5, -5.4); ctx.stroke();
   ctx.lineWidth = 0.05; ctx.beginPath(); ctx.moveTo(5.6, -5.2); ctx.lineTo(7.4, -2.9); ctx.moveTo(5.6, -5.2); ctx.lineTo(-5, -5.4); ctx.stroke();
   // a white bow wave
-  if (!INK) { ctx.fillStyle = night ? 'rgba(220,230,255,0.35)' : 'rgba(255,255,255,0.7)'; ctx.beginPath(); ctx.moveTo(7.2, -0.6); ctx.quadraticCurveTo(8.2, -0.1, 8.6, 0.2); ctx.lineTo(5.6, 0.2); ctx.closePath(); ctx.fill(); }
+  if (!INK && !sink && !s.tilt) { ctx.fillStyle = night ? 'rgba(220,230,255,0.35)' : 'rgba(255,255,255,0.7)'; ctx.beginPath(); ctx.moveTo(7.2, -0.6); ctx.quadraticCurveTo(8.2, -0.1, 8.6, 0.2); ctx.lineTo(5.6, 0.2); ctx.closePath(); ctx.fill(); }
   // a thin line of wake and the light on the water
   ctx.fillStyle = night ? 'rgba(220,230,255,0.25)' : 'rgba(255,255,255,0.45)';
   ctx.beginPath(); ctx.ellipse(-1, 0.15, 7.4, 0.22, 0, 0, TAU); ctx.fill();

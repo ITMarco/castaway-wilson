@@ -92,7 +92,7 @@ function render() {
   drawPalmHole(ctx);
   drawFlood(ctx, at);
   drawLowTide(ctx, at);
-  drawShip(ctx, C);
+  drawShip(ctx, C); drawShip(ctx, C, W.ship2);
   drawMermaidsWorld(ctx);
   drawVisitors(ctx, C);
   drawGlints(ctx, C, at, sk);
@@ -128,9 +128,14 @@ function render() {
   const g = W.wilson, wet = wilsonWet();
   if (!wet) shadow(ctx, C, sk, g.x + g.pose.dx * WILSON_SCALE, GROUND + 0.5, 11 - Math.min(4, g.pose.lift * 1.5));
   // in the sea only the part of him above the water shows, in a ring of foam
-  if (wet) { ctx.save(); ctx.beginPath(); ctx.rect(v.left, v.top, v.vw, SEA_Y - v.top); ctx.clip(); }
+  // (standing on the grand raft he is clear of the water, and as far off, and as small, as it is)
+  if (wet) { ctx.save(); ctx.beginPath(); ctx.rect(v.left, v.top, v.vw, (g.ride === 'ark' ? v.bottom : SEA_Y) - v.top); ctx.clip(); }
   drawPoseidonWorld(ctx, 'body');
+  const sz = g.size || 1;
+  if (sz !== 1) { ctx.save(); ctx.translate(g.x, g.y); ctx.scale(sz, sz); ctx.translate(-g.x, -g.y); }
   drawWilson(ctx, C);
+  if (sz !== 1) ctx.restore();
+  drawArkFront(ctx, C);
   drawRaftCloud(ctx, C);
   drawFishbowl(ctx, C);
   drawPoseidonWorld(ctx, 'arm');

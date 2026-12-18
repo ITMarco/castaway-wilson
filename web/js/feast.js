@@ -13,8 +13,10 @@ function updateFeast(dt) {
   const g = W.wilson;
   if (g.ride) {
     const b = W.props[g.ride];
-    g.x = b.x + (b.seat || 0); g.y = b.y - 1.6 + (b.sink || 0) * 9; g.depth = 0;
+    g.x = b.x + (b.seat || 0); g.y = b.y - (b.deck ?? 1.6) + (b.sink || 0) * 9; g.depth = 0;
+    g.size = b.kind === 'ark' ? b.scale : 1;   // the grand raft shrinks into the distance, and him with it
   } else {
+    g.size = 1;
     const e = shoreEdge(), out = g.x < e ? e - g.x : g.x > SHORE.right ? g.x - SHORE.right : 0;
     const target = clamp(out / 14, 0, 1) * 22;
     g.depth = (g.depth || 0) + (target - (g.depth || 0)) * Math.min(1, dt * 5);

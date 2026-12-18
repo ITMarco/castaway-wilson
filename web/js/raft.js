@@ -51,6 +51,7 @@ function raftFlames(ctx, x0, x1, y, h, t, seed) {
   ctx.globalCompositeOperation = 'source-over';
 }
 function drawRaft(ctx, C) {
+  drawFlotsam(ctx, C); drawArk(ctx, C);
   drawRaftBody(ctx, C);
   drawChest(ctx, C);
 }
@@ -197,9 +198,15 @@ function drawChest(ctx, C) {
 // stars poking out of it, and a KLONK now and then. Drawn after Wilson, who is inside it (away).
 const BUILD_BITS = ['hammer', 'saw', 'log', 'foot', 'star', 'hammer', 'fist'];
 function drawRaftCloud(ctx, C) {
-  const p = W.props.raft, k = clamp(p.cloud || 0, 0, 1);
+  const p = W.props.raft; drawBuildCloud(ctx, C, p.x + 6, p.cloud);
+  const a = W.props.ark; if (a) drawBuildCloud(ctx, C, a.x, a.cloud, 1.5);
+}
+// The cartoon building cloud itself, centred over x on the beach; k 0..1 how far it is up, sz its size.
+function drawBuildCloud(ctx, C, x, cloud, sz = 1) {
+  const k = clamp(cloud || 0, 0, 1);
   if (k <= 0.01) return;
-  const t = W.t, night = W.time === 'night', cx = p.x + 6, cy = GROUND - 12;
+  ctx.save(); ctx.translate(x, GROUND); ctx.scale(sz, sz); ctx.translate(-x, -GROUND);
+  const t = W.t, night = W.time === 'night', cx = x, cy = GROUND - 12;
   const dust = night ? '#8a8a96' : '#e6dcc6', shade = night ? '#6a6a76' : '#c9b997', skin = night ? '#a07858' : '#e0a070';
   // the bits flying out, behind the front puffs
   inked(ctx, () => {
@@ -237,5 +244,6 @@ function drawRaftCloud(ctx, C) {
       ctx.restore();
     }
   }
-  if (Math.random() < 0.15 * k) fx('dust', { x: cx + (Math.random() - 0.5) * 26, y: GROUND });
+  ctx.restore();
+  if (Math.random() < 0.15 * k) fx('dust', { x: cx + (Math.random() - 0.5) * 26 * sz, y: GROUND });
 }

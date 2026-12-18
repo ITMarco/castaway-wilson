@@ -211,7 +211,10 @@ const W = {
   },
   bubbles: {},
   parts: [],
-  ship: { x: -40, near: 0, speed: null },
+  // the ship on the horizon (dir 1 sails right, -1 left), and a second one that only a story brings
+  // on (hidden until then): the one it runs into
+  ship: { x: -40, near: 0, speed: null, dir: 1, sink: 0, tilt: 0 },
+  ship2: { x: 0, near: 0, speed: 0, dir: -1, sink: 0, tilt: 0, hidden: true, livery: 'red' },
   sky: { flares: [], letters: [], glow: 0 }
 };
 const view = { s: 1, px: 1, pw: 320, ph: 180, vw: 320, vh: 180, left: 0, right: 320, top: 0, bottom: 180 };

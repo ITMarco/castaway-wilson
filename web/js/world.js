@@ -21,10 +21,13 @@ function resetWorld() {
   // Forest is only on the island once he has washed up (washed-up.js)
   if (!W.state.forest_met) P.forest.state = 'hidden';
   resetSky(); W.ship.speed = null;
+  // after a wreck: a fresh ship (sunk ones are replaced), and the second one goes away
+  if (W.ship.sink || W.ship.tilt) { Object.assign(W.ship, { sink: 0, tilt: 0, near: 0 }); newShip(true); }
+  Object.assign(W.ship2, { hidden: true, sink: 0, tilt: 0, near: 0, speed: 0 });
   W.bubbles = {}; W.palm.shake = 0; W.palm.dry = 0; Object.assign(W.palm, { fall: 0, grow: 1, gone: false, notch: 0 });
   Object.assign(W.animals.poseidon, { visible: false, rise: 0, reach: 0, wag: 0, hold: false }); Object.assign(W.animals.mermaids, { visible: false, view: 0, peek: 0, dive: 0 });
   Object.assign(W.animals.ranger, { visible: false, pose: 'stand', carry: null, boat: false }); P.rangerboat.state = 'hidden'; P.sapling.state = 'hidden'; P.fire.big = 1;
-  Object.assign(P.stick, { state: 'hidden' }); resetRaft(); resetXmas();
+  Object.assign(P.stick, { state: 'hidden' }); resetRaft(); resetXmas(); resetWreck();
   if (W.wilson.hatBefore != null) W.hat = W.wilson.hatBefore;
   W.outfit = null; W.change = null; W.changeFrom = null; Object.assign(W.wilson, { away: false, hatBefore: null, expr: null, exprUntil: null });
   Object.assign(W.weather, { rain: 0, dark: 0, flash: 0, glare: 0 });
@@ -118,6 +121,12 @@ function playEpisode(ep, opts = {}) {
 function nextEpisode() { playEpisode(pickEpisode()); }
 
 /* ----------------------------------------------------------- simulate */
+// The next ship over the horizon: it goes either way. soon: it shows up straight away at the edge;
+// otherwise it waits a while further out (after a near pass, so the sea is empty for a bit).
+function newShip(soon) {
+  const d = Math.random() < 0.5 ? 1 : -1, off = soon ? 40 : 160;
+  Object.assign(W.ship, { dir: d, x: d > 0 ? view.left - off : view.right + off });
+}
 function updateWorld(dt) {
   W.t += dt;
   if (director && director.update(dt)) { finishEpisode(current); current = null; nextEpisode(); }
@@ -160,7 +169,7 @@ function updateWorld(dt) {
   }
   updateWeather(dt);
   updateShore(dt);
-  updateFeast(dt);
+  updateFeast(dt); updateWreck(dt);
   updateAirdrop(dt);
   updateSanta(dt); updateXmas(dt);
   updateCig(dt);
@@ -169,10 +178,14 @@ function updateWorld(dt) {
   updateVisitors(dt);
   W.fade = fadeTarget > W.fade ? Math.min(fadeTarget, W.fade + dt / FADE_TIME) : Math.max(fadeTarget, W.fade - dt / FADE_TIME);
   // background life
-  // A near ship sails past faster and then is gone; the far one keeps going round.
-  W.ship.x += dt * (W.ship.speed ?? (W.ship.near ? 9 : 2.5));   // "speed" set by a story (ship, tweak)
-  if (W.ship.near && W.ship.x > view.right + 40) { W.ship.near = 0; W.ship.x = view.left - 160; }
-  if (W.ship.x > view.right + 200) W.ship.x = view.left - 40;
+  // A near ship sails past faster and then is gone; the far one keeps going round. Each new one
+  // that comes over the horizon picks a way to go: left to right or right to left.
+  const sh = W.ship, sd = sh.dir || 1;
+  sh.x += dt * sd * (sh.speed ?? (sh.near ? 9 : 2.5));   // "speed" set by a story (ship, tweak)
+  const gone = sd > 0 ? sh.x - view.right : view.left - sh.x;
+  if (sh.near && gone > 40) { sh.near = 0; newShip(false); }
+  else if (gone > 200) newShip(true);
+  const s2 = W.ship2; if (!s2.hidden) s2.x += dt * (s2.dir || 1) * (s2.speed || 0);
   updateParts(dt);
 }
 

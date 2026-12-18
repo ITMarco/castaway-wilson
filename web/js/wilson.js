@@ -187,6 +187,10 @@ const ANIMS = {
   cough: t => { const j = Math.sin(t * 28), k = Math.abs(Math.sin(t * 6)); return { lean: 0.45 + 0.2 * k, hip: 9.6, kneeL: 0.2, kneeR: 0.15, armL: 1.2, bendL: 1.1, armR: 0.55, bendR: 0.3, head: -0.15 + 0.12 * j, dx: 0.35 * j, eyes: 'closed', mouth: 'o' }; },
   blow: t => { const s = Math.sin(t * 2.6); return { armL: 1.0, armR: 1.4, reachR: 'mouth', awayR: 0.05, lean: 0.12 - 0.05 * s, head: 0.05, lift: Math.max(0, s) * 0.3, mouth: s > -0.4 ? 'puff' : 'o', eyes: s > -0.4 ? 'closed' : 'wide' }; },
   // dragging something behind him on a rope: bent forward, one arm straining back
+  // shoving something heavy along in front of him: both hands on it, leaning right into it
+  push: (t, g) => Object.assign(stride(g.walkPhase, 0.42, 1.0, 0, 0), { armR: 1.35 + Math.sin(g.walkPhase) * 0.05, armL: 1.25, bendR: 0.35, bendL: 0.35, lean: 0.5, head: 0.15, mouth: 'flat' }),
+  // at the ship's wheel: both hands on it, hauling it round a bit one way and the other
+  steer: t => ({ armR: 1.15 + 0.22 * Math.sin(t * 2.6), armL: 1.0 - 0.22 * Math.sin(t * 2.6), bendR: 0.45, bendL: 0.45, lean: 0.05, head: 0.12, mouth: 'smile' }),
   tow: (t, g) => Object.assign(stride(g.walkPhase, 0.5, 1.0, 0.3, 0.5), { armR: -1.05 + Math.sin(g.walkPhase) * 0.08, bendR: 0.05, lean: 0.38, head: 0.1, mouth: 'flat' }),
   pant: t => ({ lean: 0.75, hip: 8.5, legL: 0.45, legR: 0, kneeL: 0.6, kneeR: 0.4, armL: 0.95, armR: 1.05, head: 0.35 + 0.08 * Math.sin(t * 9), lift: 0.3 * Math.abs(Math.sin(t * 9)), mouth: 'o', eyes: (t % 1.4) < 0.7 ? 'closed' : 'open' }),
   flop: t => Object.assign({}, SIT, { lean: -0.6, armL: 0.05, armR: 0.15, head: -0.25 + 0.08 * Math.sin(t * 7), eyes: 'dazed', mouth: 'o' }),
