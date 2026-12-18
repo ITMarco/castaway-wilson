@@ -393,6 +393,20 @@ King's Day (`web/js/kingsday.js`, used by `kings-day`, `"requires": { "holiday":
 - `beercrate` (floats, `taken` 0..24 bottles gone) and `beer` (one bottle: `open`, `level`; held, it tips up to his lips with the `drink` / `drinkSit` anims).
 - Anims `drink`, `drinkSit`, `sway` (one beer too many), `hoist` (both arms up at the palm). Headwear `crown` (orange paper crown, for a `change` outfit such as `{ "coat": "#f08a1a", "hat": "crown" }`). Think icon `nlflag`.
 
+More seasonal days (story.js `seasonalHoliday`): the `holiday` fact is also `sinterklaas` (20 Nov to 5 Dec), `easter` (Good Friday to Easter Monday, Gregorian computus in `easterSunday`), `carnival` (Easter minus 50 to minus 47 days), `valentine` (10 to 14 Feb), `aprilfools` (1 Apr), `midsummer` (20 to 24 Jun) and `leapday` (29 Feb). Christmas, New Year (31 Dec, 1 Jan), Halloween and King's Day win over these. The `season` fact covers whole months (Dec to Feb winter, and so on), used by `heatwave` (summer) and `autumn-storm` (autumn).
+
+Shared seasonal props (`web/js/seasons.js`):
+
+- Headwear `party` (striped cone with a pompom) and `flowers` (a crown of flowers), via the `hat` block or an outfit's `hat`.
+- `foresthat`: on Forest's head wherever he is; `hat` is `crown` or `party`.
+- `confetti`: `show` it and `tweak` `on` 0..1; it drifts down over the whole scene.
+- `eggs`: painted eggs at `spots` (x list), `found` (how many picked up), `hatch` 0..1 (the last egg cracks), `basket` (held basket).
+- `chick` (an animal): `on: 'head'` rides on Wilson's head; bubble anchor `chick`.
+- `sandheart`: a heart drawn in the sand (`draw` 0..1, `wash` 0..1 a wave smooths it), "W + F".
+- `card` (Valentine card), `shoetreat` (`stage` `carrot` or `letter`, drawn in the boot), `cococup` (half a coconut for a cup).
+- Anims `toast` / `toastSit` (cup up, then a sip), `sunbathe` (flat on his back, sitting), `fan` (fanning himself), `dance`.
+- Think icons `star` and `crab` (`drawSeasonsIcon`, in the scene.js icon chain).
+
 Life rafts: the air-dropped `dinghy` and the feast's `lifeboat` are drawn by `inflatable()` in airdrop.js, a round inflatable raft (one orange tube in a ring with white bands, a floor inside) seen a little from above. Each draws in two passes, `'back'` (the far half and the floor, before Wilson) and `'front'` (the near half, after him), so he sits inside it.
 
 ## Visual QA

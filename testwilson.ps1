@@ -31,6 +31,7 @@ param(
         'message-in-a-bottle', 'storm-night', 'seagull-heist', 'the-upgrade', 'fishing-ethics',
         'coconut-snack', 'exercise', 'stargazing', 'palm-shade', 'watch-the-waves', 'moonlit-doze',
         'christmas-day', 'new-years-eve', 'bottle-help', 'bottle-deja-vu', 'trick-or-treat', 'kings-day',
+        'sinterklaas', 'easter-eggs', 'valentine', 'carnival', 'april-fools', 'midsummer', 'heatwave', 'autumn-storm', 'nye-evening',
         'honey-trap', 'butterfly', 'passing-shower', 'fireflies', 'whale-watching', 'turtle-night', 'turtle-dash', 'dolphin-volley', 'gone-with-the-wind', 'pelican-brief', 'shell-game')]
     [string]$Episode,
 
