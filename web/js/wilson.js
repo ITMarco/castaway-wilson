@@ -862,6 +862,7 @@ function drawHeldProps(ctx, C) {
     drawFishTalesHeld(ctx, C);
     drawAdventuresHeld(ctx, C);
     drawGoldfish2Held(ctx, C);
+    drawHalloweenHeld(ctx, C);
   } finally { HELD_PASS = false; }
 }
 function drawWilson(ctx, C) {

@@ -101,6 +101,7 @@ function render() {
   drawPalm(ctx, C);
   if (sk.lowRes) { quantize(lctx, low.width, low.height, true); ctx.setTransform(v.s, 0, 0, v.s, -v.left * v.s, -v.top * v.s); }
   drawXmasTree(ctx, C);   // the palm's Christmas decorations, if it has any
+  drawHalloweenPalm(ctx, C);   // cobwebs and spiders in the palm (halloween.js)
   // Cast and props: cartoon sprites with outlines.
   drawHole(ctx, C);
   drawStash(ctx, C);   // his briefcase by the palm
@@ -110,6 +111,7 @@ function render() {
   drawXmasBox(ctx, C);
   drawXmasSign(ctx);   // BE BACK AFTER CHRISTMAS (holidays.js)
   drawAnvil(ctx, C);
+  drawHalloweenProps(ctx, C);   // the coconut lantern, the candy jar
   const fo = W.props.forest;
   if (fo.state !== 'hidden' && drawNow(fo)) {
     if (fo.water) {
@@ -161,6 +163,7 @@ function render() {
   const rg = W.animals.ranger; if (rg.visible && rg.boat) drawRanger(ctx, C, rg);
   drawRangerBoat(ctx, C);
   drawSleigh(ctx, C);   // after Wilson, so he sits in it
+  drawHalloweenFront(ctx, C);   // trick-or-treaters, a spider, bats
   if (sk2.visible && sk2.front) drawShark(ctx, C, sk2);   // round the front of the boat, or leaping at it
   drawSandwich(ctx, C);
   drawFloatingHat(ctx, C);
