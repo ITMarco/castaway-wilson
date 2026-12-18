@@ -316,6 +316,13 @@ The goldfish and its stories (`web/js/goldfish.js`, used by `the-great-escape`, 
 
 The bowl cam (`bowlcam` prop, `drawBowlCam`): a whole-screen view from inside the bowl, opened through an iris from the bowl. `tweak` `state: "rest"`, then `on` 0..1 (the iris), `face` 0..1 (his face coming up to the glass), `fx`/`fy` (where it is), `expr` (`stare`, `grin`, `puff`, `o`, `tongue`, `shock`, `kiss`), `tap` 0..1 (a finger on the glass, TOK), `kiss`/`smudge`, `blow` 0..1 (the fish blows one big bubble), `recoil` 0..1, and for the fish `fishX`, `fishY`, `fishDir`, `mood`. His face is the full-resolution head from the castaway picture (`web/art/closeup.js`, made by `node tools/qa/make-closeup.js`, rerun it after the art changes), with his face parts drawn over it, bent by a strip-warp fisheye (`bulge`).
 
+Two more goldfish stories (`web/js/goldfish2.js`, used by `the-upgrade` and `fishing-ethics`; both need state `goldfish`):
+
+- The `palace`: the goldfish's luxury home, a brass porthole standing in half a giant coconut shell, with a sandcastle, a treasure chest, weed and a DELUXE plaque. Build it like the raft: `tweak` `building: true`, `show` it, `tweak` `wilson` `away: true` and `cloud` 1 (the same cartoon cloud, `drawBuildCloud`), then `building: false` and `cloud` 0. `tweak` `fish` (true: the fish is inside; hide the `goldfish` animal at the same moment and set `fx`/`fy` to where it lands), `pose` (`look`, `sulk` with `side` -1/1, `swim`, `spin`), `mood`, and the extras `parasol`, `bubbler`, `disco` (each 0..1). `say`/`think` with `"who": "goldfish"` find the fish in the palace (`palaceFishAnchor`).
+- The `fish` prop takes `size` (1 the usual, 0.6 a tiddler, 1.45 a whopper); it is set back to 1 with the scene.
+- `cocodinner`: half a coconut with its white flesh, food for the `eat` anim (it takes bites, 0..5).
+- New thought icons: `palace` (his idea), `cousin` (the goldfish's family photo with the fish he just caught), `cocodream` (a coconut on a plate).
+
 Three adventures (`web/js/adventures.js`, used by `message-in-a-bottle`, `storm-night` and `seagull-heist`):
 
 - The `bottle` prop: green glass with a cork and a rolled letter inside. It floats (`move` with `"float": true`), lies on the sand, flies (`drop`), is held neck up in his fist and rides on a dolphin's snout (`move` the dolphin with `"grab": "bottle"`). `tweak` `cork` (1: out), `scroll` (0..1, the letter sliding out of the neck) and `tilt` (radians, held). It glints now and then so it catches the eye on the water.

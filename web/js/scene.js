@@ -211,6 +211,7 @@ function drawBubbles(ctx, C, t, skin) {
       }
       else if (drawXmasIcon(ctx, b, t)) { /* xmas.js */ }
       else if (drawGoldfishIcon(ctx, b, t)) { /* goldfish.js */ }
+      else if (drawGoldfish2Icon(ctx, b, t)) { /* goldfish2.js */ }
       else if (b.icon === 'x') { line(ctx, -2.5, -2.5, 2.5, 2.5, 1.4, C.grawlix); line(ctx, -2.5, 2.5, 2.5, -2.5, 1.4, C.grawlix); }
       else { const w = (b.icon || '?').length; text(ctx, b.icon || '?', 0, 0.5, w > 3 ? Math.max(3.5, 26 / w) : 8, C.ink, skin.font); }   // a word shrinks to fit the cloud
     } else {

@@ -861,6 +861,7 @@ function drawHeldProps(ctx, C) {
     if (W.props.forest.state === 'held') drawForest(ctx, C);
     drawFishTalesHeld(ctx, C);
     drawAdventuresHeld(ctx, C);
+    drawGoldfish2Held(ctx, C);
   } finally { HELD_PASS = false; }
 }
 function drawWilson(ctx, C) {

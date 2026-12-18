@@ -1,0 +1,156 @@
+// The Upgrade (Marco's idea): Wilson decides the goldfish deserves better than a plain old bowl and
+// builds it a luxury home: a brass porthole from the wreck, set in half a giant coconut, with a
+// sandcastle, a treasure chest and a DELUXE plaque. The fish hops across, has a look round... and
+// sulks, nose to the glass, staring at its old bowl. A cocktail umbrella, a bubbler and a mirror ball
+// later, Wilson gives up and has a nap. The moment he is asleep the fish leaps back into its old bowl,
+// delighted. The palace does get a tenant in the end: the crab.
+// Needs the goldfish (state goldfish, from O Christmas Palm).
+// Episode data: plain JSON.
+castawayEpisode({
+  "id": "the-upgrade",
+  "title": "The Upgrade",
+  "time": "day",
+  "weight": 2,
+  "requires": { "goldfish": true },
+  "scene": { "props": { "forest": { "x": 214 }, "anvil": { "x": 226 } } },
+  "script": [
+    { "do": "place", "x": 116, "face": "left", "anim": "sitIdle" },
+    { "do": "show", "what": "fishbowl", "at": [98, 133] },
+    { "do": "tweak", "what": "fishbowl", "pose": "swim", "mood": null },
+    { "do": "wait", "for": 1 },
+
+    { "comment": "a plain glass bowl? for HIS fish? he has a much better idea" },
+    { "do": "anim", "anim": "stare", "for": 1.2 },
+    { "together": [ { "do": "anim", "anim": "happy", "for": 3 }, { "do": "think", "icon": "palace", "for": 3 } ] },
+    { "do": "rise" },
+    { "do": "walk", "to": 138 },
+    { "do": "face", "dir": "left" },
+
+    { "comment": "building it, the cartoon way" },
+    { "do": "tweak", "what": "palace", "building": true },
+    { "do": "show", "what": "palace", "at": [127, 133] },
+    { "do": "tweak", "what": "wilson", "away": true },
+    { "do": "fx", "kind": "dust", "at": "wilson" },
+    { "do": "tweak", "what": "palace", "cloud": 1, "for": 0.4 },
+    { "together": [
+      { "do": "wait", "for": 4 },
+      { "then": [ { "do": "wait", "for": 1 }, { "do": "tweak", "what": "fishbowl", "pose": "stare", "side": 1, "mood": "scared" } ] }
+    ] },
+    { "do": "tweak", "what": "palace", "building": false },
+    { "do": "place", "x": 143, "face": "left" },
+    { "do": "tweak", "what": "wilson", "away": false },
+    { "do": "tweak", "what": "palace", "cloud": 0, "for": 0.6 },
+    { "do": "fx", "kind": "sparkle", "at": { "at": "palace", "dy": -14 } },
+    { "do": "tweak", "what": "fishbowl", "mood": null },
+
+    { "comment": "ta-da! the fish is curious, and hops across" },
+    { "together": [ { "do": "anim", "anim": "cheer", "for": 1.2 }, { "do": "say", "text": "Ta-da!", "for": 1.6 } ] },
+    { "do": "anim", "anim": "idle", "for": 0.4 },
+    { "do": "tweak", "what": "fishbowl", "pose": "top", "side": 1, "mood": "happy" },
+    { "do": "say", "who": "goldfish", "icon": "blubq", "for": 1.4 },
+    { "do": "tweak", "what": "fishbowl", "pose": "spin" },
+    { "do": "wait", "for": 0.8 },
+    { "do": "tweak", "what": "fishbowl", "empty": true },
+    { "do": "fx", "kind": "splash", "at": [98, 124] },
+    { "do": "tweak", "what": "goldfish", "mood": "happy", "flop": 0 },
+    { "do": "move", "who": "goldfish", "path": [[98, 126], [104, 108], [114, 101], [122, 106], [127, 118]], "time": 1.2, "land": true },
+    { "do": "hide", "what": "goldfish" },
+    { "do": "tweak", "what": "palace", "fish": true, "pose": "spin", "mood": "happy", "fx": 127, "fy": 118 },
+    { "do": "fx", "kind": "splash", "at": [127, 113] },
+    { "do": "tweak", "what": "fishbowl", "pose": "swim", "mood": null },
+
+    { "comment": "it has a good look round..." },
+    { "do": "tweak", "what": "palace", "pose": "look", "mood": null },
+    { "together": [ { "do": "anim", "anim": "cheer", "for": 1.2 }, { "then": [ { "do": "wait", "for": 1.2 }, { "do": "anim", "anim": "nod", "for": 3.2 } ] }, { "do": "think", "icon": "aquarium", "for": 3 } ] },
+    { "comment": "...and sulks" },
+    { "do": "tweak", "what": "palace", "pose": "sulk", "side": -1, "mood": "sad" },
+    { "do": "wait", "for": 1.2 },
+    { "do": "think", "who": "goldfish", "icon": "bowlheart", "for": 3 },
+    { "do": "anim", "anim": "stare", "for": 1.2 },
+
+    { "comment": "it must need something. a cocktail umbrella?" },
+    { "do": "walk", "to": 140 },
+    { "do": "face", "dir": "left" },
+    { "do": "anim", "anim": "pickUp", "for": 0.8 },
+    { "together": [ { "do": "tweak", "what": "palace", "parasol": 1, "for": 0.35 }, { "do": "fx", "kind": "sparkle", "at": { "at": "palace", "dx": 6, "dy": -24 } } ] },
+    { "do": "tweak", "what": "palace", "side": 1, "mood": null },
+    { "do": "wait", "for": 0.9 },
+    { "do": "tweak", "what": "palace", "side": -1, "mood": "sad" },
+    { "do": "anim", "anim": "stare", "for": 1 },
+    { "comment": "bubbles, then" },
+    { "do": "anim", "anim": "pickUp", "for": 0.8 },
+    { "do": "tweak", "what": "palace", "bubbler": 1, "for": 0.6 },
+    { "do": "wait", "for": 1.2 },
+    { "do": "say", "who": "goldfish", "icon": "blub", "for": 1.2 },
+    { "do": "anim", "anim": "stare", "for": 0.8 },
+    { "comment": "the big gun: a mirror ball, and a little dance to sell it" },
+    { "do": "anim", "anim": "pickUp", "for": 0.8 },
+    { "do": "tweak", "what": "palace", "disco": 1, "for": 0.5 },
+    { "together": [
+      { "do": "anim", "anim": "wiggle", "for": 3 },
+      { "then": [ { "do": "wait", "for": 1.2 }, { "do": "think", "who": "goldfish", "icon": "bowlheart", "for": 1.8 } ] }
+    ] },
+    { "do": "expression", "is": "sad" },
+    { "do": "anim", "anim": "sigh", "for": 1.6 },
+
+    { "comment": "he gives up and has a nap; the fish has been waiting for exactly this" },
+    { "do": "tweak", "what": "palace", "disco": 0, "for": 0.4 },
+    { "do": "nap", "at": 154, "face": "right", "for": 2, "wake": false },
+    { "do": "expression", "is": null },
+    { "together": [
+      { "do": "say", "kind": "zzz", "for": 6.2 },
+      { "then": [
+        { "do": "tweak", "what": "palace", "mood": "smug", "side": 1 },
+        { "do": "wait", "for": 0.6 },
+        { "do": "tweak", "what": "palace", "side": -1 },
+        { "do": "wait", "for": 0.5 },
+        { "do": "tweak", "what": "palace", "pose": "spin", "mood": "angry" },
+        { "do": "wait", "for": 1.2 },
+        { "do": "tweak", "what": "palace", "fish": false },
+        { "do": "fx", "kind": "splash", "at": [127, 113] },
+        { "do": "tweak", "what": "goldfish", "mood": "happy", "flop": 0 },
+        { "do": "move", "who": "goldfish", "path": [[140, 116], [134, 104], [122, 99], [112, 106], [98, 124]], "time": 1.2, "land": true },
+        { "do": "hide", "what": "goldfish" },
+        { "do": "tweak", "what": "fishbowl", "empty": false, "pose": "spin", "mood": "happy", "fx": 98, "fy": 124 },
+        { "do": "fx", "kind": "splash", "at": [98, 124] },
+        { "do": "tweak", "what": "fishbowl", "slosh": 0.5 },
+        { "do": "tweak", "what": "fishbowl", "slosh": 0, "for": 1.2 },
+        { "do": "tweak", "what": "fishbowl", "pose": "swim", "mood": "love" },
+        { "do": "think", "who": "goldfish", "icon": "bowlheart", "for": 2.4 }
+      ] }
+    ] },
+
+    { "comment": "he wakes to an empty palace" },
+    { "do": "anim", "anim": "wake", "for": 0.8 },
+    { "do": "rise" },
+    { "do": "walk", "to": "palace", "offset": 17 },
+    { "do": "face", "dir": "left" },
+    { "do": "anim", "anim": "bowlPeer", "for": 1.6 },
+    { "do": "face", "dir": "camera" },
+    { "do": "expression", "is": "surprised" },
+    { "do": "anim", "anim": "stare", "for": 1.2 },
+    { "do": "face", "dir": "left" },
+    { "do": "tweak", "what": "fishbowl", "pose": "shake", "side": 1, "mood": "happy" },
+    { "together": [ { "do": "say", "who": "goldfish", "icon": "blubheart", "for": 2.2 }, { "do": "anim", "anim": "stare", "for": 2.2 } ] },
+    { "do": "expression", "is": null },
+    { "do": "anim", "anim": "shrug", "for": 1.4 },
+    { "do": "tweak", "what": "fishbowl", "pose": "swim", "mood": null },
+
+    { "comment": "the palace does get a tenant" },
+    { "do": "move", "who": "crab", "time": 3.6, "path": [
+      { "at": "shore", "dx": -20, "dy": -1.5, "sea": true },
+      { "at": "shore", "dx": -6, "dy": -1.5, "sea": true },
+      { "at": "shore", "dx": 20, "dy": -1.5 },
+      [114, 131.5]
+    ] },
+    { "comment": "up the side of the ring to the penthouse, under the parasol" },
+    { "do": "move", "who": "crab", "time": 1.4, "path": [[114, 131.5], [115.5, 124], [117, 114], [119, 110.6], [121, 110.8]] },
+    { "do": "tweak", "what": "palace", "disco": 1, "for": 0.3 },
+    { "do": "tweak", "what": "crab", "snap": 1, "for": 0 },
+    { "together": [ { "do": "anim", "anim": "stare", "for": 2 }, { "do": "fx", "kind": "sparkle", "at": { "at": "palace", "dy": -16 } } ] },
+    { "do": "tweak", "what": "crab", "snap": 0, "for": 0 },
+    { "do": "face", "dir": "camera" },
+    { "do": "anim", "anim": "shrug", "for": 1.4 },
+    { "do": "anim", "anim": "idle", "for": 1 }
+  ]
+});

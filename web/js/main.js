@@ -125,6 +125,7 @@ function render() {
   drawCrate(ctx, C);
   drawTrap(ctx, C);   // the crate trap (adventures.js)
   drawPresent(ctx, C);
+  drawPalace(ctx, C);   // the goldfish's luxury porthole (goldfish2.js)
   drawSack(ctx, C, false);
   const g = W.wilson, wet = wilsonWet();
   if (!wet) shadow(ctx, C, sk, g.x + g.pose.dx * WILSON_SCALE, GROUND + 0.5, 11 - Math.min(4, g.pose.lift * 1.5));
@@ -139,10 +140,12 @@ function render() {
   if (sz !== 1) ctx.restore();
   drawArkFront(ctx, C);
   drawRaftCloud(ctx, C);
+  drawPalaceCloud(ctx, C);
   drawFishbowl(ctx, C);
   drawGoldfishFree(ctx, C);
   drawFishTalesProps(ctx, C);
   drawAdventureProps(ctx, C);   // bottle, palm leaf, stolen hat (adventures.js)
+  drawCocoDinner(ctx, C);   // half a coconut, for dinner (goldfish2.js)
   drawPoseidonWorld(ctx, 'arm');
   drawCutlery(ctx, C);
   drawSack(ctx, C, true);
