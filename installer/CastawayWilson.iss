@@ -208,7 +208,7 @@ begin
   end;
 end;
 
-{ Download one installer to {tmp}: through the download page (with progress) when the wizard
+{ Download one installer to the temp folder: through the download page (with progress) when the wizard
   shows, straight away in a silent install. False if it failed. }
 function FetchPrerequisite(const Url, FileName: String; UsePage: Boolean): Boolean;
 begin
