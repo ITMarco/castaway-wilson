@@ -198,8 +198,8 @@ const kindOf = ep => ep.kind === 'everyday' ? 'everyday' : 'special';
 // EVERYDAY_RUN everyday activities (a random number in that range) AND at least STORY_GAP minutes of
 // island time (also random in its range), whichever takes longer. The first story of a session
 // comes after half a gap. ?gap=1 (minutes) shortens the gap for testing; ?gap=0 drops it.
-const EVERYDAY_RUN = [3, 6];
-const GAP_PARAM = params.get('gap'), STORY_GAP = GAP_PARAM != null && !isNaN(Number(GAP_PARAM)) ? [Number(GAP_PARAM), Number(GAP_PARAM)] : [5, 9];
+const EVERYDAY_RUN = [1, 3];
+const GAP_PARAM = params.get('gap'), STORY_GAP = GAP_PARAM != null && !isNaN(Number(GAP_PARAM)) ? [Number(GAP_PARAM), Number(GAP_PARAM)] : [1, 1.5];
 let sinceSpecial = 0, runLength = 0, lastSpecialAt = null, gapNeed = null;
 function storyGap() { return 60 * lerp(STORY_GAP[0], STORY_GAP[1], Math.random()); }
 // Seconds of island life still to go before a story may play (0: one may).

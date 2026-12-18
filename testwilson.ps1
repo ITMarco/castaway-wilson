@@ -67,7 +67,7 @@ param(
     # Pretend the clock says this when the page opens (it runs on from there), e.g. "2026-12-31T23:57:00"
     [string]$Now,
 
-    # Minutes of everyday island life between two stories (default: 5 to 9). 0 = no wait.
+    # Minutes of everyday island life between two stories (default: 1 to 1.5). 0 = no wait.
     [double]$Gap = -1,
 
     # How close the island is (0.4 to 1.2).
