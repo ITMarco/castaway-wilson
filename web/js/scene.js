@@ -211,6 +211,7 @@ function drawBubbles(ctx, C, t, skin) {
         ctx.fillStyle = '#d42a22'; ctx.fillRect(-0.9, -2.7, 1.8, 5.4); ctx.fillRect(-2.7, -0.9, 5.4, 1.8);
       }
       else if (drawXmasIcon(ctx, b, t)) { /* xmas.js */ }
+      else if (drawKingsdayIcon(ctx, b, t)) { /* kingsday.js */ }
       else if (drawGoldfishIcon(ctx, b, t)) { /* goldfish.js */ }
       else if (drawGoldfish2Icon(ctx, b, t)) { /* goldfish2.js */ }
       else if (b.icon === 'x') { line(ctx, -2.5, -2.5, 2.5, 2.5, 1.4, C.grawlix); line(ctx, -2.5, 2.5, 2.5, -2.5, 1.4, C.grawlix); }

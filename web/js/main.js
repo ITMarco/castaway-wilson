@@ -102,6 +102,7 @@ function render() {
   if (sk.lowRes) { quantize(lctx, low.width, low.height, true); ctx.setTransform(v.s, 0, 0, v.s, -v.left * v.s, -v.top * v.s); }
   drawXmasTree(ctx, C);   // the palm's Christmas decorations, if it has any
   drawHalloweenPalm(ctx, C);   // cobwebs and spiders in the palm (halloween.js)
+  drawKingsdayPalm(ctx, C);   // the Dutch flag on its pole (kingsday.js)
   // Cast and props: cartoon sprites with outlines.
   drawHole(ctx, C);
   drawStash(ctx, C);   // his briefcase by the palm
@@ -112,6 +113,7 @@ function render() {
   drawXmasSign(ctx);   // BE BACK AFTER CHRISTMAS (holidays.js)
   drawAnvil(ctx, C);
   drawHalloweenProps(ctx, C);   // the coconut lantern, the candy jar
+  drawKingsdayProps(ctx, C);   // the beer crate, a bottle
   const fo = W.props.forest;
   if (fo.state !== 'hidden' && drawNow(fo)) {
     if (fo.water) {

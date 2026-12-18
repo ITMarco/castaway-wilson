@@ -99,17 +99,24 @@ W.state = story.values;
 //   "unplayed": "id" or [...]        those episodes have never played
 // Some keys are facts about the world rather than story state:
 //   "time": "day"/"night", "tide": "high"/"low", "season": "winter"/"spring"/"summer"/"autumn",
-//   "holiday": "christmas"/"newyear"/"halloween"/"valentine"/"none", "month": 1..12
+//   "holiday": "christmas"/"newyear"/"halloween"/"valentine"/"kingsday"/"none", "month": 1..12
 // And "chance": 0.3 passes that often (use it in "if" blocks for variety, not in "requires").
 // "variant": "name" labels an "if" for testing: with ?variant=name in the URL that branch is taken
 // (and every other labelled one skipped) whatever its chance; without it, "variant" is ignored.
 // ?date=2026-12-24 pretends it is that day, to test holidays.
 function today() { const d = params.get('date'); return d && !isNaN(Date.parse(d)) ? new Date(d + 'T12:00') : new Date(realNow()); }
+// King's Day (Koningsdag): 27 April, or the 26th when the 27th is a Sunday, and the week before it
+// (Marco, 12-18): "holiday": "kingsday" holds from 7 days before up to the day itself.
+function kingsDay(d) {
+  if (d.getMonth() !== 3) return false;
+  const day = new Date(d.getFullYear(), 3, 27).getDay() === 0 ? 26 : 27;
+  return d.getDate() >= day - 7 && d.getDate() <= day;
+}
 function facts() {
   const d = today(), m = d.getMonth() + 1, day = d.getDate();
   const season = [0, 'winter', 'winter', 'spring', 'spring', 'spring', 'summer', 'summer', 'summer', 'autumn', 'autumn', 'autumn', 'winter'][m];
   const holiday = (m === 12 && day >= 18 && day <= 26) ? 'christmas' : ((m === 12 && day === 31) || (m === 1 && day === 1)) ? 'newyear'
-    : (m === 10 && day >= 25) ? 'halloween' : (m === 2 && day === 14) ? 'valentine' : 'none';
+    : (m === 10 && day >= 25) ? 'halloween' : (m === 2 && day === 14) ? 'valentine' : kingsDay(d) ? 'kingsday' : 'none';
   return { time: desiredTime(), tide: currentTide(), season, holiday, month: m };
 }
 const FACT_KEYS = ['time', 'tide', 'season', 'holiday', 'month'];
