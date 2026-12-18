@@ -83,7 +83,6 @@ castawayEpisode({
     { "do": "face", "dir": "left" },
     { "do": "tweak", "what": "eggs", "basket": false },
     { "do": "anim", "anim": "sitDown", "for": 0.6 },
-    { "do": "anim", "anim": "happy", "for": 3 },
-    { "do": "hide", "what": "eggs" }
+    { "do": "anim", "anim": "happy", "for": 3 }
   ]
 });

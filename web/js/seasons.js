@@ -260,3 +260,19 @@ function drawSeasonsGround(ctx, C) { drawSandHeart(ctx, C); drawEggs(ctx, C); dr
 function drawSeasonsProps(ctx, C) { drawCard(ctx, C); drawCocoCup(ctx, C); drawForestHat(ctx, C); }
 function drawSeasonsFront(ctx, C) { drawChick(ctx, C); drawConfetti(ctx); }
 function drawSeasonsHeld(ctx, C) { drawCard(ctx, C); drawCocoCup(ctx, C); drawEggBasket(ctx, C); }
+
+/* ------------------------------------------------------------ think icons */
+// 'star' (stargazing, midsummer.js) and 'crab' (old friends remembered, nye-evening.js).
+function drawSeasonsIcon(ctx, b, t, C) {
+  if (b.icon === 'star') {
+    const tw = 1 + 0.12 * Math.sin(t * 5);
+    star(ctx, 0, 0.5, 5.2 * tw, '#f2c230'); star(ctx, 0, 0.5, 3.4 * tw, '#ffe680');
+    star(ctx, 5.5, -2.5, 1.6, '#f2c230'); star(ctx, -5.6, 2.6, 1.2, '#f2c230');
+    return true;
+  }
+  if (b.icon === 'crab') {
+    ctx.save(); ctx.scale(0.95, 0.95); drawCrab(ctx, C, { x: 0, y: 1.6, snap: 1, dir: 1 }, t); ctx.restore();
+    return true;
+  }
+  return false;
+}

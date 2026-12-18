@@ -213,6 +213,7 @@ function drawBubbles(ctx, C, t, skin) {
       }
       else if (drawXmasIcon(ctx, b, t)) { /* xmas.js */ }
       else if (drawKingsdayIcon(ctx, b, t)) { /* kingsday.js */ }
+      else if (drawSeasonsIcon(ctx, b, t, C)) { /* seasons.js */ }
       else if (drawGoldfishIcon(ctx, b, t)) { /* goldfish.js */ }
       else if (drawGoldfish2Icon(ctx, b, t)) { /* goldfish2.js */ }
       else if (drawWildlifeIcon(ctx, b, t)) { /* wildlife.js */ }

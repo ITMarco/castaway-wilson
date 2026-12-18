@@ -70,9 +70,6 @@ castawayEpisode({
     { "do": "think", "text": "DANK U\nSINT!", "for": 2 },
     { "do": "face", "dir": "right" },
     { "do": "anim", "anim": "sitDown", "for": 0.6 },
-    { "do": "anim", "anim": "happy", "for": 3 },
-    { "do": "hide", "what": "shoetreat" },
-    { "do": "fx", "kind": "dust", "at": "boot" },
-    { "do": "hide", "what": "boot" }
+    { "do": "anim", "anim": "happy", "for": 3 }
   ]
 });
