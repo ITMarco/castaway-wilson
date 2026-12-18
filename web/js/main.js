@@ -106,6 +106,7 @@ function render() {
   drawWildlifeMid(ctx, C);   // a beehive in the palm, a turtle's nest (wildlife.js)
   // Cast and props: cartoon sprites with outlines.
   drawHole(ctx, C);
+  drawSeasonsGround(ctx, C);   // a heart in the sand, Easter eggs, the Sinterklaas shoe (seasons.js)
   drawStash(ctx, C);   // his briefcase by the palm
   drawSprout(ctx, C);
   drawFire(ctx, C);
@@ -126,6 +127,7 @@ function render() {
       drawForest(ctx, C);
     }
   }
+  drawSeasonsProps(ctx, C);   // a valentine card, a coconut cup, Forest's hat
   drawSpit(ctx, C);
   const hog = W.animals.hog; if (hog.visible) drawHog(ctx, C, hog);
   const sk2 = W.animals.shark; if (sk2.visible && !sk2.front) drawShark(ctx, C, sk2);
@@ -168,6 +170,7 @@ function render() {
   drawRangerBoat(ctx, C);
   drawSleigh(ctx, C);   // after Wilson, so he sits in it
   drawHalloweenFront(ctx, C);   // trick-or-treaters, a spider, bats
+  drawSeasonsFront(ctx, C);   // a chick, confetti
   if (sk2.visible && sk2.front) drawShark(ctx, C, sk2);   // round the front of the boat, or leaping at it
   drawSandwich(ctx, C);
   drawFloatingHat(ctx, C);

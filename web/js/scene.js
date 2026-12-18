@@ -68,6 +68,7 @@ function bubbleAnchor(who) {
   }
   if (who === 'goldfish' || who === 'mermaid' || who === 'gull' || who === 'gull2') return fishBubbleAnchor(who);
   const kb = kidsBubble(who); if (kb) return kb;
+  if (who === 'chick') { const c = W.animals.chick; return { x: c.x, y: c.y - 5, d: c.dir || 1 }; }
   if (who === 'ranger') { const r = W.animals.ranger; return { x: r.x + (r.dir || 1) * 1, y: r.y - 40 * RANGER_K, d: r.dir || 1 }; }
   const r = W.wilson.rig; return { x: r.head.x, y: r.head.y - 4 * WILSON_SCALE, d: r.front ? 1 : r.d };
 }

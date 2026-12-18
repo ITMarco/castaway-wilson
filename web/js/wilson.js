@@ -780,6 +780,7 @@ function headwear(ctx, kind, t) {
   if (kind === 'captain') return;   // a cut-out sprite, drawn with the head
   const s = scalp(ctx, t, kind === 'headband' ? 0 : 0.3), h = CHAR.head;
   if (outfitHeadwear(ctx, kind, s)) return;
+  if (seasonHeadwear(ctx, kind, s)) return;   // party hat, flower crown (seasons.js)
   if (kind === 'santa') return santaHatHead(ctx, s, t);
   const outline = (fill, w = 2) => { ctx.fillStyle = fill; ctx.fill(); ctx.strokeStyle = '#140c08'; ctx.lineWidth = w; ctx.stroke(); };
   if (kind === 'headband') {
@@ -865,6 +866,7 @@ function drawHeldProps(ctx, C) {
     drawGoldfish2Held(ctx, C);
     drawHalloweenHeld(ctx, C);
     drawKingsdayHeld(ctx, C);
+    drawSeasonsHeld(ctx, C);
   } finally { HELD_PASS = false; }
 }
 function drawWilson(ctx, C) {

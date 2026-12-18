@@ -104,7 +104,8 @@ W.state = story.values;
 //   "unplayed": "id" or [...]        those episodes have never played
 // Some keys are facts about the world rather than story state:
 //   "time": "day"/"night", "tide": "high"/"low", "season": "winter"/"spring"/"summer"/"autumn",
-//   "holiday": "christmas"/"newyear"/"halloween"/"valentine"/"kingsday"/"none", "month": 1..12
+//   "holiday": "christmas"/"newyear"/"halloween"/"valentine"/"kingsday"/"sinterklaas"/"easter"/
+//   "carnival"/"aprilfools"/"midsummer"/"leapday"/"none", "month": 1..12
 // And "chance": 0.3 passes that often (use it in "if" blocks for variety, not in "requires").
 // "variant": "name" labels an "if" for testing: with ?variant=name in the URL that branch is taken
 // (and every other labelled one skipped) whatever its chance; without it, "variant" is ignored.
@@ -117,11 +118,32 @@ function kingsDay(d) {
   const day = new Date(d.getFullYear(), 3, 27).getDay() === 0 ? 26 : 27;
   return d.getDate() >= day - 7 && d.getDate() <= day;
 }
+// More days for seasonal stories (seasons.js). Easter by the Gregorian computus; Carnival (carnaval)
+// runs from the Saturday to the Tuesday before Ash Wednesday, 46 days before Easter.
+function easterSunday(y) {
+  const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3);
+  const h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const month = Math.floor((h + l - 7 * m + 114) / 31), day = ((h + l - 7 * m + 114) % 31) + 1;
+  return new Date(y, month - 1, day);
+}
+function seasonalHoliday(d) {
+  const m = d.getMonth() + 1, day = d.getDate(), y = d.getFullYear();
+  const at = new Date(y, m - 1, day), days = o => Math.round((at - o) / 864e5);
+  const e = days(easterSunday(y));
+  if (e >= -2 && e <= 1) return 'easter';            // Good Friday to Easter Monday
+  if (e >= -50 && e <= -47) return 'carnival';       // Saturday to Shrove Tuesday
+  if ((m === 11 && day >= 20) || (m === 12 && day <= 5)) return 'sinterklaas';   // from the steamboat to pakjesavond
+  if (m === 2 && day === 29) return 'leapday';
+  if (m === 2 && day >= 10 && day <= 14) return 'valentine';
+  if (m === 4 && day === 1) return 'aprilfools';
+  if (m === 6 && day >= 20 && day <= 24) return 'midsummer';
+  return 'none';
+}
 function facts() {
   const d = today(), m = d.getMonth() + 1, day = d.getDate();
   const season = [0, 'winter', 'winter', 'spring', 'spring', 'spring', 'summer', 'summer', 'summer', 'autumn', 'autumn', 'autumn', 'winter'][m];
   const holiday = (m === 12 && day >= 18 && day <= 26) ? 'christmas' : ((m === 12 && day === 31) || (m === 1 && day === 1)) ? 'newyear'
-    : (m === 10 && day >= 25) ? 'halloween' : (m === 2 && day === 14) ? 'valentine' : kingsDay(d) ? 'kingsday' : 'none';
+    : (m === 10 && day >= 25) ? 'halloween' : kingsDay(d) ? 'kingsday' : seasonalHoliday(d);
   return { time: desiredTime(), tide: currentTide(), season, holiday, month: m };
 }
 const FACT_KEYS = ['time', 'tide', 'season', 'holiday', 'month'];
