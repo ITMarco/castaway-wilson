@@ -7,7 +7,9 @@
      butterfly   flutters across the beach (day, everyday life only)
      hermit      a hermit crab scuttling over the sand; it pulls into its shell when Wilson is close
      fireflies   a little cloud of blinking lights round the palm (night, everyday life only)
-     whale       surfaces far out, blows, and shows its flukes as it dives
+     whale       surfaces far out or (half the time) close in, blows a column of spray from its
+                 blowhole, and shows its flukes as it dives
+     pod         a pod of four to seven dolphins leaping past one after another (day)
      turtle      a sea turtle's head and shell breaking the surface for a while
      flyfish     a few flying fish skipping over the waves (day)
      flock       a V of birds high up (day)
@@ -166,9 +168,18 @@ addVisitor({
 /* ---------------------------------------------------------------- the whale */
 // t runs the show: 0-2.4 the back rolls up, 1.2 it blows, 2.4-4 under, 4.4-6.6 the flukes go up
 // and slide under. k sizes it (far out small), y its waterline.
+// Where the blowhole is now: just ahead of the middle of the back as it rolls forward.
+const blowhole = v => ({ x: v.x + v.dir * ((v.t / 3.6 - 0.5) * 6 + 2.6) * v.k, y: v.y - 2.4 * v.k * Math.sin(clamp(v.t / 3.6, 0, 1) * Math.PI) });
 function whaleShow(v, dt) {
   const was = v.t; v.t += dt;
-  if (was < 1.2 && v.t >= 1.2) for (let i = 0; i < 26; i++) wildDots.push({ k: 'spout', x: v.x + (rnd() - 0.5) * 0.8 * v.k, y: v.y - 2 * v.k, vx: (rnd() - 0.5) * 6 * v.k, vy: -lerp(16, 28, rnd()) * v.k, g: 22 * v.k, life: 1.8, max: 1.8, r: 0.9 * v.k });
+  // the blow: a column of spray straight up out of the blowhole for most of a second, opening into
+  // a misty cloud that drifts and fades; a WHOOSH of foam at the bottom
+  if (v.t > 1 && v.t < 1.8) {
+    const b = blowhole(v);
+    for (let n = dt * 70; n > 0; n--) if (n >= 1 || rnd() < n)
+      wildDots.push({ k: 'spout', x: b.x + (rnd() - 0.5) * 0.6 * v.k, y: b.y, vx: (rnd() - 0.5) * 5 * v.k, vy: -lerp(20, 32, rnd()) * v.k, g: 18 * v.k, drag: 1.4, life: lerp(1.4, 2.2, rnd()), max: 2.2, r: 0.55 * v.k, grow: 2.2 });
+  }
+  if (was < 1 && v.t >= 1) { const b = blowhole(v); for (let i = 0; i < 8; i++) wildDots.push({ k: 'spout', x: b.x, y: b.y + 0.5, vx: (rnd() - 0.5) * 14 * v.k, vy: -lerp(2, 6, rnd()) * v.k, g: 12 * v.k, life: 0.8, max: 0.8, r: 0.5 * v.k, grow: 1 }); }
   if (was < 4.4 && v.t >= 4.4) fx('splash', { x: v.x - v.dir * 6 * v.k, y: v.y });
   return v.t < 7.2;
 }
@@ -181,6 +192,7 @@ function drawWhale(ctx, C, v) {
     inked(ctx, () => scaled(ctx, v.x + d * (roll - 0.5) * 6 * k, v.y + (1 - up) * 3 * k, () => {
       ctx.scale(d, 1);
       ell(ctx, 0, 1.2, 7.5, 3 * up + 0.2, body);
+      if (!INK && up > 0.3) { ell(ctx, 2.6, -1.6 * up, 0.5, 0.18, dim(body, 0.4)); ell(ctx, 0, 1.6, 6.8, 0.6, belly); }
       shape(ctx, body, c => { c.moveTo(-3.6 + roll * 3, -1.1 * up); c.lineTo(-2.6 + roll * 3, -2.6 * up); c.lineTo(-1.6 + roll * 3, -1.4 * up); c.closePath(); });
       if (!INK) ell(ctx, 1.5, -0.9 * up, 3, 0.4 * up, 'rgba(255,255,255,0.18)');
     }, k));
@@ -199,9 +211,42 @@ function drawWhale(ctx, C, v) {
 }
 addVisitor({
   kind: 'whale', weight: 1.1,
-  spawn: (dir) => { const depth = lerp(0.05, 0.35, rnd()); return { x: seaX(), y: seaY(depth), k: lerp(1, 1.8, depth / 0.35), dir, t: 0, n: 1 + (rnd() < 0.5 ? 1 : 0), life: 40 }; },
+  spawn: (dir) => {
+    // far out, or (half the time) close in: big, and you see it blow
+    const near = rnd() < 0.5, depth = near ? lerp(0.4, 0.7, rnd()) : lerp(0.05, 0.35, rnd());
+    return { x: seaX(), y: seaY(depth), k: near ? lerp(2.4, 3.2, rnd()) : lerp(1, 1.8, depth / 0.35), dir, t: 0, n: 1 + (rnd() < 0.6 ? 1 : 0), life: 40 };
+  },
   update(v, dt) { if (!whaleShow(v, dt)) { if (--v.n > 0) { v.t = -2; v.x += v.dir * 14 * v.k; } else v.life = 0; } },
   draw: drawWhale
+});
+
+/* ---------------------------------------------------------------- a pod of dolphins */
+// Four to seven dolphins leaping along one after another, out in the open sea (never over the sand).
+addVisitor({
+  kind: 'pod', weight: 1.6, night: false,
+  spawn(dir) {
+    const edge = Math.min(ISLAND.x - ISLAND.rx - 25, view.right - 30), depth = lerp(0.15, 0.6, rnd()), k = lerp(0.6, 1.15, depth / 0.6);
+    const x0 = dir > 0 ? view.left - 10 : edge, x1 = dir > 0 ? edge : view.left - 20;
+    const n = 4 + Math.floor(rnd() * 4);
+    return { x: x0, x0, x1, dir, k, water: seaY(depth), t: 0, fins: Array.from({ length: n }, (_, i) => ({ dx: -dir * (i * 13 + rnd() * 6) * k, dy: (rnd() - 0.5) * 6, off: i * 0.45 + rnd() * 0.3, big: rnd() < 0.3 })), life: 60 };
+  },
+  update(v, dt) {
+    v.t += dt; v.x += v.dir * 9 * v.k * dt;
+    for (const f of v.fins) {
+      const hop = (v.t - f.off) / 1.1, fr = hop - Math.floor(hop), py = f.y ?? v.water;
+      f.x = v.x + f.dx + v.dir * fr * 9 * v.k; f.y = v.water + f.dy * v.k * 0.3 + 2 * v.k - Math.sin(fr * Math.PI) * (f.big ? 9 : 6) * v.k;
+      f.ang = Math.cos(fr * Math.PI) * -0.9; f.phase = v.t * 12;
+      if (hop > 0 && (py - v.water) * (f.y - v.water) < 0) fx('splash', { x: f.x, y: v.water + f.dy * v.k * 0.3 });
+    }
+    if ((v.x1 - (v.x - v.fins.length * 15 * v.k * v.dir)) * v.dir < 0) v.life = 0;
+  },
+  draw(ctx, C, v) {
+    for (const f of v.fins) {
+      if (f.x == null || (v.t - f.off) < 0) continue;
+      if (v.dir > 0 ? f.x > v.x1 : f.x < view.left - 15) continue;   // it has dived out of sight by the island
+      drawDolphin(ctx, C, { x: f.x, y: f.y, dir: v.dir, ang: f.ang, phase: f.phase, k: v.k, water: v.water + f.dy * v.k * 0.3 });
+    }
+  }
 });
 
 /* ---------------------------------------------------------------- the sea turtle */
@@ -355,6 +400,7 @@ function updateWildDots(dt) {
   for (let i = wildDots.length - 1; i >= 0; i--) {
     const p = wildDots[i]; p.life -= dt;
     p.vy += (p.g || 0) * dt; p.x += p.vx * dt; p.y += p.vy * dt;
+    if (p.drag) { const f = Math.max(0, 1 - p.drag * dt); p.vx *= f; p.vy *= f; }
     if (p.k === 'leaf') { p.rot += dt * 4; p.vy = Math.sin(W.t * 3 + i) * 6; }
     if (p.k === 'honey' && p.y >= p.floor) { p.life = 0; if (p.into) p.into(); }
     if (p.life <= 0) wildDots.splice(i, 1);
@@ -364,7 +410,7 @@ function drawWildDots(ctx, C, back) {
   for (const p of wildDots) {
     if ((p.k === 'spout') !== back) continue;
     const a = clamp(p.life / (p.max || 1), 0, 1);
-    if (p.k === 'spout') { ctx.globalAlpha = 0.8 * a; ell(ctx, p.x, p.y, p.r, p.r, night() ? '#b8c6e0' : '#f4fbff'); ctx.globalAlpha = 1; }
+    if (p.k === 'spout') { const r = p.r * (1 + (1 - a) * (p.grow || 0)); ctx.globalAlpha = 0.75 * a; ell(ctx, p.x, p.y, r, r, night() ? '#b8c6e0' : '#f4fbff'); ctx.globalAlpha = 1; }
     else if (p.k === 'sand') { ctx.globalAlpha = a; ell(ctx, p.x, p.y, 0.4, 0.25, C.sandDark || '#c8a878'); ctx.globalAlpha = 1; }
     else if (p.k === 'honey') { ell(ctx, p.x, p.y, 0.45, 0.65, '#e8a018'); ell(ctx, p.x - 0.12, p.y - 0.2, 0.15, 0.2, '#fff0a0'); }
     else if (p.k === 'leaf') inked(ctx, () => { ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ell(ctx, 0, 0, 2.4, 0.6, night() ? '#2e5a34' : '#4f9a3c'); ctx.restore(); });

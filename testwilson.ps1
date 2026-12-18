@@ -57,8 +57,8 @@ param(
     [string]$Variant,
 
     # Send this passer-by first (weather and wildlife): butterfly, hermit, fireflies, whale, turtle,
-    # flyfish, flock, meteor, shower, gust, gull, dolphin, plane.
-    [ValidateSet('butterfly', 'hermit', 'fireflies', 'whale', 'turtle', 'flyfish', 'flock', 'meteor', 'shower', 'gust', 'gull', 'dolphin', 'plane')]
+    # flyfish, flock, meteor, shower, gust, pod, gull, dolphin, plane.
+    [ValidateSet('butterfly', 'hermit', 'fireflies', 'whale', 'turtle', 'flyfish', 'flock', 'meteor', 'shower', 'gust', 'pod', 'gull', 'dolphin', 'plane')]
     [string]$Visitor,
 
     # Fast-forward, 0.25 to 8.
