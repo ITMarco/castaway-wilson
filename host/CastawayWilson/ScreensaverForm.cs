@@ -69,6 +69,7 @@ internal sealed class ScreensaverForm : Form
         _windowed = windowed;
 
         Text = "Castaway Wilson";
+        Icon = AppIcon.Get();
         BackColor = Color.Black;
         FormBorderStyle = FormBorderStyle.None;
         ShowInTaskbar = false;

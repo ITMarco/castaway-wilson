@@ -21,6 +21,7 @@ internal sealed class SettingsForm : Form
         _settings = settings;
 
         Text = "Castaway Wilson settings";
+        Icon = AppIcon.Get();
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;
         MinimizeBox = false;

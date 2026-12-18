@@ -43,6 +43,7 @@ ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0
 WizardStyle=modern
+SetupIconFile=..\host\CastawayWilson\castaway.ico
 Compression=lzma2/max
 SolidCompression=yes
 CloseApplications=yes

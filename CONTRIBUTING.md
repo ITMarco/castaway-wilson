@@ -173,6 +173,8 @@ Requirements: .NET 8 SDK, Windows 10 or 11 (the WebView2 Runtime ships with both
 
 Output goes to `dist/`. Double-click `CastawayWilson.exe` (or run `CastawayWilson.scr /menu`) for the story picker: a normal window with every story and a 1x/2x/4x/8x speed. Right-click `CastawayWilson.scr` and choose **Install**, keeping the `web` folder next to it. Settings (skin, pixel resolution, time of day) are stored in `HKCU\Software\CastawayWilson`.
 
+The app icon (island, palm, Wilson and Forest) is `host/CastawayWilson/castaway.ico`, used for the .exe/.scr (`ApplicationIcon`), the window title bars (embedded resource, `AppIcon.cs`) and the installer (`SetupIconFile`). Its sources are `art/icon/castaway-icon.svg` (48 px and up) and `castaway-icon-small.svg` (16 to 40 px: no sun, cloud or ball, thicker outlines so Wilson survives at 16 px). After changing either SVG, render each size to PNG and pack them into the .ico (16, 20, 24, 32, 40, 48, 64, 96, 128, 256).
+
 ## Updates and releases
 
 The screensaver updates itself from [GitHub Releases](https://github.com/ITMarco/castaway-wilson/releases). While it runs it checks the latest release at most once a day; if that is newer, it downloads `CastawayWilson-<version>-win-x64.zip` in the background, checks it against GitHub's SHA-256 digest, and swaps the new files in when the screensaver closes, so the next run is the new version. The settings dialog shows the version and has **Check now** and **Install**, plus a checkbox to turn automatic updates off. The update needs write access to the folder the `.scr` is in (not `C:\Windows\System32`) and a public repository, since it reads the releases without signing in.
