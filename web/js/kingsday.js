@@ -40,6 +40,8 @@ Object.assign(ANIMS, {
   hoist: t => ({ armL: 2.9 + 0.05 * Math.sin(t * 9), armR: 3.05 + 0.05 * Math.sin(t * 9 + 1), bendL: 0.2, bendR: 0.2, lean: -0.12, lift: 0.6, head: 0.35, mouth: 'flat' })
 });
 
+SITTING.push('drinkSit');   // so rise and the stash know he is sitting
+
 /* ------------------------------------------------------------ the flag on the palm */
 // In the palm frame (as xmas.js): where the pole is lashed to the trunk, and its angle and length.
 const NLFLAG = { y: -22, ang: -2.62, len: 38, hoistAt: 0.4, drop: 14 };

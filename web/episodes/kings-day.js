@@ -3,7 +3,9 @@
 // wakes up, remembers what day it is, and changes behind the palm into full orange, paper crown and
 // all. Out of the briefcase comes the Dutch flag with its orange pennant (wimpel), and up it goes on
 // a pole lashed to the palm, sticking out at an angle the way Dutch houses fly theirs. Then, as if
-// on cue, a crate of beer washes up. PROOST! A song, another beer, and a nap under the flag.
+// on cue, a crate of beer washes up. PROOST! A song, another beer, the song again in English and
+// rather tipsy, one more beer, and over he goes, fast asleep. Which is exactly when a ship comes to
+// pick him up. It toots and toots, gets no answer, and sails on (Marco, 12-18).
 // Props and anims: web/js/kingsday.js.
 castawayEpisode({
   "id": "kings-day",
@@ -113,13 +115,51 @@ castawayEpisode({
     { "do": "anim", "anim": "sitDown", "for": 0.6 },
     { "together": [
       { "do": "anim", "anim": "drinkSit", "for": 4.4 },
-      { "do": "tweak", "what": "beer", "level": 0.2, "for": 4.4 },
+      { "do": "tweak", "what": "beer", "level": 0.5, "for": 4.4 },
       { "do": "tweak", "what": "wilson", "flush": 0.6, "for": 4.4 }
     ] },
-    { "do": "think", "icon": "nlflag", "for": 1.8 },
+    { "comment": "a few sips later: the same song, in English, and not quite in tune (Marco)" },
+    { "do": "rise" },
+    { "together": [
+      { "do": "anim", "anim": "sway", "for": 7.4 },
+      { "then": [
+        { "do": "say", "text": "LOOONG SHALL HE\nLIIIVE... HIC!", "for": 2.4 },
+        { "do": "say", "text": "LONG SHALL HE...\nHE... SHALL...", "for": 2.4 },
+        { "do": "say", "text": "...IN THE\nGLORYYY! HIC!", "for": 2.4 }
+      ] }
+    ] },
+    { "do": "anim", "anim": "sitDown", "for": 0.6 },
+    { "comment": "and one more for the road" },
+    { "together": [
+      { "do": "anim", "anim": "drinkSit", "for": 2.2 },
+      { "do": "tweak", "what": "beer", "level": 0, "for": 2.2 },
+      { "do": "tweak", "what": "wilson", "flush": 0.8, "for": 2.2 }
+    ] },
+    { "do": "think", "icon": "nlflag", "for": 1.4 },
     { "do": "put", "what": "beer", "on": { "at": "wilson", "dx": -9 } },
-    { "do": "nap", "at": 150, "for": 7, "face": "left" },
+    { "comment": "...and over he goes, fast asleep" },
+    { "do": "anim", "anim": "flop", "for": 1.2 },
+    { "do": "fx", "kind": "dust", "at": "wilson" },
+    { "do": "anim", "anim": "sleep", "for": 0.4 },
+    { "comment": "of course: NOW a ship comes to pick him up" },
+    { "together": [
+      { "do": "anim", "anim": "sleep", "for": 22 },
+      { "then": [
+        { "do": "say", "kind": "zzz", "for": 2.4 },
+        { "do": "ship", "x": "L-40", "near": true, "speed": 0 },
+        { "do": "tweak", "what": "ship", "x": 70, "for": 7 },
+        { "do": "say", "who": "ship", "text": "TOOT!", "for": 1.3 },
+        { "do": "say", "kind": "zzz", "for": 1.6 },
+        { "do": "say", "who": "ship", "text": "TOOT TOOOOT!", "for": 1.8 },
+        { "do": "say", "kind": "zzz", "for": 1.6 },
+        { "do": "say", "who": "ship", "text": "ANYBODY\nHOME?", "for": 1.8 },
+        { "do": "say", "kind": "zzz", "for": 1.4 },
+        { "do": "say", "who": "ship", "text": "...GUESS NOT.", "for": 1.6 },
+        { "do": "tweak", "what": "ship", "speed": 30, "for": 2.5 }
+      ] }
+    ] },
+    { "do": "say", "kind": "zzz", "for": 2.4 },
     { "do": "tweak", "what": "wilson", "flush": 0, "for": 2 },
-    { "do": "anim", "anim": "sitIdle", "for": 1.4 }
+    { "do": "anim", "anim": "sleep", "for": 1.4 }
   ]
 });
