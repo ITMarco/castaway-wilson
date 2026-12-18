@@ -134,6 +134,7 @@ function render() {
   if (wet) { ctx.save(); ctx.beginPath(); ctx.rect(v.left, v.top, v.vw, (g.ride === 'ark' ? v.bottom : SEA_Y) - v.top); ctx.clip(); }
   drawNearMermaid(ctx);   // a mermaid close in to the shore (goldfish.js)
   drawPoseidonWorld(ctx, 'body');
+  drawLifeboat(ctx, C, 'back'); drawDinghy(ctx, C, 'back');   // the far side of a life raft he sits in
   const sz = g.size || 1;
   if (sz !== 1) { ctx.save(); ctx.translate(g.x, g.y); ctx.scale(sz, sz); ctx.translate(-g.x, -g.y); }
   drawWilson(ctx, C);

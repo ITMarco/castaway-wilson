@@ -162,19 +162,74 @@ function drawSandwich(ctx, C) {
   }, held ? PROP_SCALE * 0.65 : PROP_SCALE * 0.8));
 }
 
+/* ------------------------------------------------------- inflatable life raft */
+// A round inflatable life raft, side on and seen a little from above (Marco's reference, 12-18): one
+// fat tube in a ring, orange with white bands, a dark floor inside. Drawn in local units with the
+// waterline at y = 0. o: len (half the length), r (tube radius: how blown up it is), wob (0..1
+// crumple while it is still flat), part ('back': the far half of the ring and the floor, drawn
+// before Wilson so he sits in it; 'front': the near half, over his legs; 'all'), bitten, valve.
+function inflatable(ctx, o) {
+  const night = o.night, r = Math.max(0.2, o.r), wob = o.wob || 0, A = o.len - r, B = 0.5 + r * 0.42, cy = -r;
+  const tube = night ? '#a8502a' : '#f2722a', band = night ? '#c8c0b0' : '#fbf6ea', floor = night ? '#3a2a26' : '#6a4a3a';
+  // the centre line of the tube: an ellipse, crumpled while it is flat
+  const at = th => ({ x: A * Math.cos(th), y: cy + B * Math.sin(th) + Math.sin(th * 7 + 1) * wob * 0.7 });
+  const path = (c, a0, a1) => { const n = 40; for (let i = 0; i <= n; i++) { const q = at(lerp(a0, a1, i / n)); c[i ? 'lineTo' : 'moveTo'](q.x, q.y); } };
+  const stroke = (a0, a1, w, col, dy = 0, cap = 'round') => {
+    ctx.save(); ctx.translate(0, dy); ctx.lineCap = cap; ctx.lineJoin = 'round';
+    ctx.strokeStyle = INK ? INK.col : col; ctx.lineWidth = w + (INK ? 2 * INK.w : 0);
+    ctx.beginPath(); path(ctx, a0, a1); ctx.stroke(); ctx.restore();
+  };
+  const ring = () => {
+    stroke(0, TAU, 2 * r, tube);
+    if (INK) return;
+    // round shading: a dark underside and a sheen along the top of the tube
+    stroke(0, TAU, r * 0.55, dim(tube, 0.3), r * 0.55);
+    stroke(0, TAU, r * 0.3, lit(tube, 0.4), -r * 0.5);
+    // white bands round the tube
+    for (const th of [0.5, 1.25, 1.9, 2.64, 3.75, 4.45, 4.98, 5.68]) {
+      ctx.save(); ctx.lineCap = 'butt'; ctx.strokeStyle = band; ctx.lineWidth = 2 * r * 0.96;
+      ctx.beginPath(); path(ctx, th - 0.05, th + 0.05); ctx.stroke(); ctx.restore();
+    }
+    stroke(0, TAU, r * 0.2, 'rgba(255,255,255,0.35)', -r * 0.6);
+  };
+  if (o.part !== 'front') {
+    // the floor, then the whole ring (the front half is drawn again over him)
+    if (!INK) { ctx.fillStyle = floor; ctx.beginPath(); ctx.ellipse(0, cy + r * 0.2, Math.max(0.1, A), Math.max(0.1, B), 0, 0, TAU); ctx.fill(); }
+    ring();
+  }
+  if (o.part !== 'back') {
+    ctx.save(); ctx.beginPath(); ctx.rect(-o.len - 3, cy + 0.01, 2 * o.len + 6, 20); ctx.clip();
+    ring();
+    if (!INK && o.bitten) {
+      // a mouthful out of the side
+      ctx.fillStyle = 'rgba(20,10,5,0.85)';
+      for (let i = 0; i < 6; i++) { const x = 1.6 + i * 0.9, y = cy + B; ctx.beginPath(); ctx.moveTo(x, y - r * 0.8); ctx.lineTo(x + 0.4, y + r * 0.2); ctx.lineTo(x + 0.8, y - r * 0.8); ctx.fill(); }
+    }
+    if (!INK) {
+      // the grab line round the side, in loops
+      curve(ctx, 0.18, night ? '#bcb4a4' : '#f4efe2', c => { for (let i = 0; i < 3; i++) { const t0 = 0.6 + i * 0.7, q0 = at(t0), q1 = at(t0 + 0.5), m = at(t0 + 0.25); c.moveTo(q0.x, q0.y + r * 0.2); c.quadraticCurveTo(m.x, m.y + r * 1.3, q1.x, q1.y + r * 0.2); } });
+    }
+    ctx.restore();
+    // the valve at the stern
+    if (o.valve) shape(ctx, '#e8e2d0', c => { c.rect(-o.len - 0.4, cy - r * 0.4, 0.8, 0.9); });
+  }
+}
+
 /* ------------------------------------------------------------ the dinghy */
 // A yellow inflatable dinghy, side on. "packed": a strapped-up bundle (as dropped). "inflate" 0..1
 // takes it from a crumpled flat skin to a fat round tube; "hose": a tube from its valve to Wilson's
 // mouth while he blows it up; "bitten": tooth marks and a hiss of air, and it flies about turning
 // ("rot") until it is a rag again.
-function drawDinghy(ctx, C) {
+function drawDinghy(ctx, C, part = 'front') {
   const p = W.props.dinghy;
   if (p.state === 'hidden') return;
-  const night = W.time === 'night', yel = night ? '#9a8430' : '#f2c62a', trim = night ? '#8a3a20' : '#e2582a';
+  // the back of the ring and the floor go behind Wilson (so he sits in it), the rest in front
+  if (part === 'back' && (p.packed || p.drape)) return;
+  const night = W.time === 'night', yel = night ? '#a8502a' : '#f2722a', trim = night ? '#c8c0b0' : '#fbf6ea';
   const k = PROP_SCALE, inf = clamp(p.inflate || 0, 0, 1), wet = p.water && !p.bitten;
-  drawChute(ctx, p.x, p.y - 4 * k, p.chute || 0, night ? '#4a6a8a' : '#3a8ad8');
+  if (part === 'front') drawChute(ctx, p.x, p.y - 4 * k, p.chute || 0, night ? '#4a6a8a' : '#3a8ad8');
   if (wet) { ctx.save(); ctx.beginPath(); ctx.rect(view.left, view.top, view.vw, SEA_Y + 0.6 - view.top); ctx.clip(); }
-  const valve = { x: p.x - 10.4 * k * (p.dir || 1), y: p.y - (0.5 + inf * 3.8) * k };
+  const valve = { x: p.x - 9.6 * k * (p.dir || 1), y: p.y - (0.5 + inf * 1.9) * k };
   inked(ctx, () => scaled(ctx, p.x, p.y, () => {
     ctx.scale(p.dir || 1, 1);
     if (p.bitten && p.state === 'moving' && inf > 0.15) ctx.rotate(p.rot || 0);   // whizzing about
@@ -198,31 +253,11 @@ function drawDinghy(ctx, C) {
       return;
     }
     const r = 0.5 + inf * 1.9, wob = (1 - inf);
-    // the floor, then the tube: a long sausage, its ends turned up a little
-    shape(ctx, dim(trim, 0.2), c => { c.moveTo(-9, -0.3); c.lineTo(9, -0.3); c.lineTo(8.6, 0.25); c.lineTo(-8.6, 0.25); c.closePath(); });
-    const tube = c => {
-      c.moveTo(-9, -r * 0.2);
-      for (let i = 0; i <= 12; i++) { const u = i / 12, x = lerp(-9, 9, u), up = Math.pow(Math.abs(u - 0.5) * 2, 3) * r * 0.8; c.lineTo(x, -r * 2 - up + Math.sin(i * 2.7) * wob * 0.6); }
-      c.quadraticCurveTo(10.8, -r * 1.2, 9, 0); c.lineTo(-9, 0); c.quadraticCurveTo(-10.8, -r * 1.2, -9, -r * 0.2); c.closePath();
-    };
-    shape(ctx, lin(ctx, 0, -r * 2.6, 0, 0, [[0, lit(yel, 0.35)], [0.45, yel], [1, dim(yel, 0.35)]]), tube);
-    // the valve at the stern
-    shape(ctx, '#e8e2d0', c => { c.rect(-10.6, -0.5 - r * 1.9, 0.8, 0.9); });
-    if (INK) return;
-    within(ctx, tube, () => {
-      ctx.fillStyle = trim; ctx.fillRect(-11, -r * 1.05, 22, Math.max(0.3, r * 0.45));
-      ell(ctx, -1, -r * 1.75, 7, r * 0.28, 'rgba(255,255,255,0.45)');
-      if (wob > 0.2) { ctx.strokeStyle = `rgba(90,60,10,${0.5 * wob})`; ctx.lineWidth = 0.15; for (let i = 0; i < 9; i++) { const x = -8 + i * 2; ctx.beginPath(); ctx.moveTo(x, -r * 2); ctx.quadraticCurveTo(x + 0.8, -r, x - 0.2, 0); ctx.stroke(); } }
-      if (p.bitten) {
-        // a mouthful out of the side
-        ctx.fillStyle = 'rgba(20,10,5,0.85)';
-        for (let i = 0; i < 6; i++) { ctx.beginPath(); ctx.moveTo(1.6 + i * 0.9, -r * 2.2); ctx.lineTo(2 + i * 0.9, -r * 1.2); ctx.lineTo(2.4 + i * 0.9, -r * 2.2); ctx.fill(); }
-      }
-    });
-    // the rope round the side, in loops
-    curve(ctx, 0.18, '#f4efe2', c => { for (let i = 0; i < 4; i++) { const x0 = -7 + i * 4.2; c.moveTo(x0, -r * 1.6); c.quadraticCurveTo(x0 + 2.1, -r * 0.7, x0 + 4.2, -r * 1.6); } });
+    inflatable(ctx, { len: 9.6, r, wob, part, bitten: p.bitten, night, valve: true });
   }, k));
-  if (wet) { ctx.restore(); ctx.globalAlpha = 0.7; ell(ctx, p.x, SEA_Y, 15, 0.9, C.foam); ctx.globalAlpha = 1; }
+  if (wet) ctx.restore();
+  if (part === 'back') return;
+  if (wet) { ctx.globalAlpha = 0.7; ell(ctx, p.x, SEA_Y, 15, 0.9, C.foam); ctx.globalAlpha = 1; }
   if (p.tow && !INK) {
     // the tow rope, from the dinghy's nearer end to his hand
     const hd = W.wilson.rig.armR.e, end = { x: p.x + Math.sign(hd.x - p.x) * 10.6 * k, y: p.y - (0.4 + inf * 2.2) * k };

@@ -166,28 +166,22 @@ function drawSpit(ctx, C) {
 }
 
 /* ------------------------------------------------------------ the lifeboat */
-// An orange lifeboat with a white stripe, drawn side on at its waterline (y). "sink" (0..1+) lets the
+// An orange inflatable life raft with white bands, drawn side on at its waterline (y). "sink" (0..1+) lets the
 // sea in: it settles lower and lower until it is gone. "far" draws a small one out on the horizon.
-function drawLifeboat(ctx, C) {
+function drawLifeboat(ctx, C, part = 'front') {
   const p = W.props.lifeboat;
   if (p.state === 'hidden') return;
   const night = W.time === 'night', far = p.far || 0, k = far ? 0.22 : 1;
   const y = (far ? HORIZON + 1 : p.y) + (p.sink || 0) * 9, water = far ? HORIZON + 1.3 : SEA_Y;
-  const hull = night ? '#a04a24' : '#e8642a', rim = night ? '#c8c0b0' : '#fbf6ea';
+  if (far && part === 'back') return;
   ctx.save(); ctx.beginPath(); ctx.rect(view.left, view.top, view.vw, water + 0.6 - view.top); ctx.clip();
+  // an inflatable life raft (airdrop.js), bigger than the dinghy
   inked(ctx, () => scaled(ctx, p.x, y, () => {
     ctx.scale(p.dir || 1, 1);
-    const shapeHull = c => { c.moveTo(-14, -5); c.lineTo(14, -5.6); c.quadraticCurveTo(13, 1, 8, 3); c.lineTo(-9, 3); c.quadraticCurveTo(-13.5, 1, -14, -5); c.closePath(); };
-    shape(ctx, lin(ctx, 0, -6, 0, 3, [[0, lit(hull, 0.2)], [0.5, hull], [1, dim(hull, 0.35)]]), shapeHull);
-    if (INK) return;
-    shape(ctx, rim, c => { c.moveTo(-13.8, -3.9); c.lineTo(13.8, -4.4); c.lineTo(13.6, -3.2); c.lineTo(-13.4, -2.8); c.closePath(); });
-    shape(ctx, night ? '#5a4632' : '#9a6a3a', c => { c.moveTo(-13.6, -5); c.lineTo(13.8, -5.6); c.lineTo(13.4, -6.3); c.lineTo(-13.4, -5.7); c.closePath(); });
-    for (const sx of [-8, 0, 8]) ell(ctx, sx, -1, 0.5, 0.5, '#3a2a1a');
-    curve(ctx, 0.25, '#e8e2d0', c => { for (let i = 0; i < 5; i++) { c.moveTo(-10 + i * 5, -2.8); c.quadraticCurveTo(-7.5 + i * 5, -1.2, -5 + i * 5, -2.8); } });
-    ell(ctx, -3, -4.6, 8, 0.4, 'rgba(255,255,255,0.35)');
+    inflatable(ctx, { len: 14, r: 2.6, part: far ? 'all' : part, night });
   }, k * 1.05));
   ctx.restore();
-  if (!far && !INK) { ctx.globalAlpha = 0.7; ell(ctx, p.x, water, 16 * (1 - Math.min(1, p.sink || 0) * 0.3), 1, C.foam); ctx.globalAlpha = 1; }
+  if (part === 'front' && !far && !INK) { ctx.globalAlpha = 0.7; ell(ctx, p.x, water, 16 * (1 - Math.min(1, p.sink || 0) * 0.3), 1, C.foam); ctx.globalAlpha = 1; }
 }
 // Wilson's captain's hat, afloat on the water where the boat went down.
 function drawFloatingHat(ctx, C) {
