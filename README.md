@@ -176,6 +176,18 @@ Have an idea for what should happen to Wilson next? You do not need to be a prog
 
 The guide also holds the technical documentation: how the engine works, the full list of action blocks, changing the art, and building the screensaver yourself.
 
+## Code signing policy
+
+Releases are built from this repository by GitHub Actions (`.github/workflows/release.yml`) and nothing else.
+
+- Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org). *(Applied for; until it is approved, releases are unsigned and Windows SmartScreen will show its "Windows protected your PC" warning: More info, Run anyway.)*
+- Committers and reviewers: [ITMarco](https://github.com/ITMarco). Approver of every signed release: [ITMarco](https://github.com/ITMarco).
+- Privacy: this program does not send any information to other networked systems unless you ask it to. The one exception is the update check: once a day while the screensaver runs it asks the GitHub Releases API whether a newer version exists, and downloads it if so. You can switch that off in the screensaver settings.
+
+## Licence
+
+MIT, see [LICENSE](LICENSE). Wilson, Forest and the island are original work; no assets from the original 1990s screensaver are included.
+
 ## Credits
 
 Created by Marco, who painted the island and drew Wilson, with stories and engine code written together with Claude. Original characters, art and stories; inspired by the 1990s desert-island screensavers.
