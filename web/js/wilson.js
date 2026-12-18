@@ -860,6 +860,7 @@ function drawHeldProps(ctx, C) {
     for (const key of ['coconut', 'shell']) { const p = W.props[key]; if (p.state === 'held') drawCoconut(ctx, C, p.x, p.y, p.rot, p.kind); }
     if (W.props.forest.state === 'held') drawForest(ctx, C);
     drawFishTalesHeld(ctx, C);
+    drawAdventuresHeld(ctx, C);
   } finally { HELD_PASS = false; }
 }
 function drawWilson(ctx, C) {
@@ -896,7 +897,7 @@ function drawWilson(ctx, C) {
   drawCoatTails(ctx, r);
   if (!fit || fit.tie !== false) drawTie(ctx, r, t);
   drawOutfitExtra(ctx, r);
-  drawHead(ctx, P.head, (x = ctx) => { headwear(x, hat, t); sheetFace(x, p, t); }, Math.max(g.flush || 0, (expressionOf(g) || {}).flush || 0) > 0.03 ? flushedHead(Math.max(g.flush || 0, (expressionOf(g) || {}).flush || 0)) : null, night);
+  drawHead(ctx, P.head, (x = ctx) => { headwear(x, hat, t); sheetFace(x, p, t); }, (g.soot || 0) > 0.03 ? sootyHead(g.soot) : Math.max(g.flush || 0, (expressionOf(g) || {}).flush || 0) > 0.03 ? flushedHead(Math.max(g.flush || 0, (expressionOf(g) || {}).flush || 0)) : null, night);
   TINT = baseT;
   if (hat === 'captain') {
     const hx = partXf(CHAR.captainHat, 'neck', P.head.P, P.head.mx < 0, null, null, P.head.ang);

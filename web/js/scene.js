@@ -66,7 +66,7 @@ function bubbleAnchor(who) {
     const sh = who === 'ship2' ? W.ship2 : W.ship, k = sh.near ? 2.6 : 1, d = sh.dir || 1;
     return { x: sh.x - 2.6 * k * d, y: HORIZON + 9 * (sh.near || 0) - 6.5 * k, d };
   }
-  if (who === 'goldfish' || who === 'mermaid' || who === 'gull') return fishBubbleAnchor(who);
+  if (who === 'goldfish' || who === 'mermaid' || who === 'gull' || who === 'gull2') return fishBubbleAnchor(who);
   if (who === 'ranger') { const r = W.animals.ranger; return { x: r.x + (r.dir || 1) * 1, y: r.y - 40 * RANGER_K, d: r.dir || 1 }; }
   const r = W.wilson.rig; return { x: r.head.x, y: r.head.y - 4 * WILSON_SCALE, d: r.front ? 1 : r.d };
 }
@@ -280,6 +280,8 @@ function fx(kind, at) {
   } else if (kind === 'unravel') {
     // a bandage bursting off: white strips flung out every way, curling as they fall
     for (let i = 0; i < 9; i++) { const a = -Math.PI / 2 + (i - 4) * 0.36 + (rnd() - 0.5) * 0.2; P.push({ k: 'strip', x: at.x, y: at.y, vx: Math.cos(a) * (40 + rnd() * 30), vy: Math.sin(a) * (40 + rnd() * 30), g: 90, drag: 1.2, life: 1.8, max: 1.8, ph: rnd() * 6, len: 2 + rnd() * 2.5 }); }
+  } else if (kind === 'bolt') {
+    addBolt(at);   // lightning (adventures.js)
   } else if (kind === 'ring') {
     P.push({ k: 'ring', x: at.x, y: at.y, vx: 1.5, vy: -6, g: 0, life: 2.4, max: 2.4 });
   } else if (kind === 'sparkle') {

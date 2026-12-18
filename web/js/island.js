@@ -172,7 +172,7 @@ function updateWeather(dt) {
     let n = w.rain * 260 * dt;
     while (n > 0) {
       if (n >= 1 || Math.random() < n) {
-        W.parts.push({ k: 'pour', x: view.left + Math.random() * (view.vw + 30), y: view.top - 6, vx: -26, vy: 150, g: 40, life: 2, max: 2,
+        W.parts.push({ k: 'pour', x: view.left + Math.random() * (view.vw + 30), y: view.top - 6, vx: -26 - (w.wind || 0) * 120, vy: 150, g: 40, life: 2, max: 2,
           floor: lerp(HORIZON, view.bottom, Math.random()) });
       }
       n -= 1;
