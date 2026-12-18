@@ -154,7 +154,7 @@ URL options: `?skin=pixel|fresh`, `?res=360|180`, `?time=auto|clock|day|night` (
 
 1. Put the new image in `art/source/` (any size; 3:2 or wider works best).
 2. In `art/art.json`, measure for each scene: the horizon row, the island's walking line (`cx`, `cy`: the middle of the sand; `rx`: half the sand width there), a box around the palm whose bottom edge cuts the trunk just above the sand, a point on the trunk, and the coconut that falls.
-3. Run `./make-art.ps1` (needs the .NET 8 SDK). `./make-art.ps1 -PreviewPath <folder>` also writes the cut-outs as PNG files to check.
+3. Run `./make-art.ps1` (needs the .NET 10 SDK). `./make-art.ps1 -PreviewPath <folder>` also writes the cut-outs as PNG files to check.
 
 4. Wilson's parts: `character` in `art/art.json` names the picture (`art/source/castaway-walk.png`, a side view on a transparent background), a polygon around each part and its anchor points (hip, ankle, sole, neck, shoulder, elbow, hand, eye, nose, mouth, tie) in picture pixels. A part's `tint` boxes `[x1,y1,x2,y2,r,g,b]` multiply the near-white cloth inside them by that colour, which is how the white clothes become the blue shirt and khaki shorts. `captainHat` is the picture's own cap, tinted navy; the other hats and the hair are drawn by the engine (`headwear` in `web/js/wilson.js`). The engine lines the anchors up with the skeleton, so a part only has to be cut cleanly and its anchors put on the joints.
 
@@ -164,10 +164,10 @@ How close the island looks is one number: `SCENE_SCALE` in `web/js/core.js` (0.6
 
 ## Build the Windows screensaver
 
-Requirements: .NET 8 SDK, Windows 10 or 11 (the WebView2 Runtime ships with both).
+Requirements: .NET 10 SDK, Windows 10 or 11 (the WebView2 Runtime ships with both).
 
 ```powershell
-./build.ps1                 # framework-dependent, needs the .NET 8 Desktop Runtime
+./build.ps1                 # framework-dependent, needs the .NET 10 Desktop Runtime
 ./build.ps1 -SelfContained  # larger, runs on any x64 Windows 10/11 PC
 ```
 
@@ -186,6 +186,8 @@ git tag v1.1.0
 git push origin v1.1.0
 ```
 
+**Runtime guard.** The host targets .NET 10 (LTS, supported until November 2028) with `RollForward=Major`, so it also starts on a newer major Desktop Runtime. `build.ps1` writes `runtime.txt` (the Desktop Runtime major the build needs, or `self-contained`) into the output and the zip. Before the auto-updater copies a staged update over an installed copy, it reads that file and refuses the update while the PC lacks that runtime, with a message pointing at the download page (`Updater.EnsureRuntimeFor`, `DesktopRuntime.cs`). The update stays staged and goes in on the next run once the runtime is there. Copies still on a .NET 8 host (v1.4.0 and older) do not have this guard: install the .NET 10 Desktop Runtime before they update.
+
 The release carries two assets: `CastawayWilson-<version>-win-x64.zip` (what the auto-updater downloads; keep that name) and `CastawayWilson-<version>-setup.exe` (the installer for first-time users). `./build.ps1 -Version 1.1.0 -Zip -Installer` builds both locally.
 
 ### The installer
@@ -194,7 +196,7 @@ The release carries two assets: `CastawayWilson-<version>-win-x64.zip` (what the
 
 - Installs **per user** (`PrivilegesRequired=lowest`) into `%LOCALAPPDATA%\Programs\CastawayWilson`, so no UAC prompt and the auto-updater can write to the folder. Do not switch it to Program Files.
 - Keep `AppId` unchanged forever; it is how upgrades find the existing install.
-- Checks for the .NET 8 Desktop Runtime (registry, then `C:\Program Files\dotnet\shared`) and the WebView2 Runtime, and offers the download page if either is missing.
+- Checks for the .NET 10 Desktop Runtime (or a newer major) (registry, then `C:\Program Files\dotnet\shared`) and the WebView2 Runtime, and offers the download page if either is missing.
 - The finish page runs `rundll32 desk.cpl,InstallScreenSaver`, the same as right-click > Install.
 - Uninstall removes `web\` and the updater's `*.old` files, clears `SCRNSAVE.EXE` if it still points at us, and asks before deleting `HKCU\Software\CastawayWilson` and `%LOCALAPPDATA%\CastawayWilson` (settings, WebView2 data with the island's memory, logs, staged updates).
 - Not code-signed, so SmartScreen warns on first run.

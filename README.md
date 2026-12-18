@@ -93,7 +93,7 @@ You need Windows 10 or 11 (64-bit). You only do this once: after that the screen
 
 1. Open the [latest release](https://github.com/ITMarco/castaway-wilson/releases/latest) and click `CastawayWilson-<version>-setup.exe` under **Assets**.
 2. Run it. If SmartScreen says *Windows protected your PC*, click **More info** and then **Run anyway** (nobody signed it, see below). No admin rights needed: it installs just for you.
-3. If it says the **.NET 8 Desktop Runtime** is missing, let it open the download page, install **.NET Desktop Runtime 8.0.x (x64)**, and carry on.
+3. If it says the **.NET 10 Desktop Runtime** is missing, let it open the download page, install **.NET Desktop Runtime 10.0.x (x64)**, and carry on.
 4. Leave **Make Castaway Wilson my screensaver** ticked on the last page. *Screen Saver Settings* opens with Wilson chosen: set **Wait**, click **OK**.
 
 You also get **Castaway Wilson story picker** and **Castaway Wilson settings** in the Start menu. To uninstall: *Settings > Apps > Installed apps > Castaway Wilson > Uninstall*. It asks whether the island should forget everything too.
@@ -102,9 +102,9 @@ You also get **Castaway Wilson story picker** and **Castaway Wilson settings** i
 
 It takes about five minutes.
 
-1. **Install the .NET 8 Desktop Runtime** (skip this if you have it already).
-   Go to [Download .NET 8.0](https://dotnet.microsoft.com/download/dotnet/8.0), find **.NET Desktop Runtime 8.0.x** on the right, and click **x64** under Windows. Run the installer and click through it.
-   Not sure whether you have it? Open PowerShell and run `dotnet --list-runtimes`. If a line starts with `Microsoft.WindowsDesktop.App 8.`, you are set.
+1. **Install the .NET 10 Desktop Runtime** (skip this if you have it already).
+   Go to [Download .NET 10.0](https://dotnet.microsoft.com/download/dotnet/10.0), find **.NET Desktop Runtime 10.0.x** on the right, and click **x64** under Windows. Run the installer and click through it.
+   Not sure whether you have it? Open PowerShell and run `dotnet --list-runtimes`. If a line starts with `Microsoft.WindowsDesktop.App 10.` (or higher), you are set.
 2. **Download the screensaver.** Open the [latest release](https://github.com/ITMarco/castaway-wilson/releases/latest) and click `CastawayWilson-<version>-win-x64.zip` under **Assets**.
 3. **Unblock the zip.** In your Downloads folder, right-click the zip, choose **Properties**, tick **Unblock** at the bottom (if it is there), and click **OK**. This stops Windows from nagging about every file inside.
 4. **Unpack it somewhere permanent.** Right-click the zip, choose **Extract All...**, and set the destination to a folder in your own user folder, for example:

@@ -82,13 +82,28 @@ Type: dirifempty; Name: "{app}"
 
 [Code]
 const
-  DesktopRuntimeUrl = 'https://dotnet.microsoft.com/download/dotnet/8.0';
+  DesktopRuntimeUrl = 'https://dotnet.microsoft.com/download/dotnet/10.0';
   WebView2Url = 'https://developer.microsoft.com/microsoft-edge/webview2/';
   WebView2ClientKey = 'Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}';
   DesktopKey = 'Control Panel\Desktop';
 
-{ The host is framework-dependent: it needs the .NET 8 Desktop Runtime (x64). }
-function HasDesktopRuntime8: Boolean;
+{ The host is framework-dependent: it needs the .NET 10 Desktop Runtime (x64), or a newer major one
+  (the host rolls forward to it). }
+const
+  NeededDesktopMajor = 10;
+
+function MajorOf(const Version: String): Integer;
+var
+  Dot: Integer;
+begin
+  Dot := Pos('.', Version);
+  if Dot > 0 then
+    Result := StrToIntDef(Copy(Version, 1, Dot - 1), 0)
+  else
+    Result := StrToIntDef(Version, 0);
+end;
+
+function HasDesktopRuntime: Boolean;
 var
   Names: TArrayOfString;
   I: Integer;
@@ -97,14 +112,21 @@ begin
   Result := False;
   if RegGetValueNames(HKLM64, 'SOFTWARE\dotnet\Setup\InstalledVersions\x64\sharedfx\Microsoft.WindowsDesktop.App', Names) then
     for I := 0 to GetArrayLength(Names) - 1 do
-      if Copy(Names[I], 1, 2) = '8.' then
+      if MajorOf(Names[I]) >= NeededDesktopMajor then
       begin
         Result := True;
         Exit;
       end;
-  if FindFirst(ExpandConstant('{commonpf64}\dotnet\shared\Microsoft.WindowsDesktop.App\8.*'), FindRec) then
-  begin
-    Result := True;
+  if FindFirst(ExpandConstant('{commonpf64}\dotnet\shared\Microsoft.WindowsDesktop.App\*'), FindRec) then
+  try
+    repeat
+      if MajorOf(FindRec.Name) >= NeededDesktopMajor then
+      begin
+        Result := True;
+        Exit;
+      end;
+    until not FindNext(FindRec);
+  finally
     FindClose(FindRec);
   end;
 end;
@@ -137,8 +159,8 @@ end;
 function InitializeSetup: Boolean;
 begin
   Result := True;
-  if not HasDesktopRuntime8 then
-    OfferDownload('The .NET 8 Desktop Runtime (x64)', DesktopRuntimeUrl);
+  if not HasDesktopRuntime then
+    OfferDownload('The .NET 10 Desktop Runtime (x64)', DesktopRuntimeUrl);
   if not HasWebView2 then
     OfferDownload('The Microsoft Edge WebView2 Runtime', WebView2Url);
 end;

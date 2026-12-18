@@ -53,12 +53,18 @@ $exe = Join-Path $OutputPath 'CastawayWilson.exe'
 $scr = Join-Path $OutputPath 'CastawayWilson.scr'
 Copy-Item -LiteralPath $exe -Destination $scr -Force
 
-Write-Host "Built $scr (version $Version)"
+# Tells the auto-updater of an installed copy which .NET Desktop Runtime this build needs, so it never
+# installs a host the PC cannot start (Updater.EnsureRuntimeFor). Read from the .csproj's TargetFramework.
+$targetFramework = ([xml](Get-Content -LiteralPath $project -Raw)).Project.PropertyGroup.TargetFramework | Where-Object { $_ } | Select-Object -First 1
+$runtimeNeeded = if ($SelfContained) { 'self-contained' } else { ($targetFramework -replace '^net(\d+)\..*$', '$1') }
+Set-Content -LiteralPath (Join-Path $OutputPath 'runtime.txt') -Value $runtimeNeeded -Encoding ascii
+
+Write-Host "Built $scr (version $Version, .NET Desktop Runtime: $runtimeNeeded)"
 
 if ($Zip) {
     $zipPath = Join-Path $OutputPath "CastawayWilson-$Version-win-x64.zip"
     Remove-Item -LiteralPath $zipPath -ErrorAction SilentlyContinue
-    $items = @('CastawayWilson.scr', 'CastawayWilson.exe', 'web') | ForEach-Object { Join-Path $OutputPath $_ }
+    $items = @('CastawayWilson.scr', 'CastawayWilson.exe', 'runtime.txt', 'web') | ForEach-Object { Join-Path $OutputPath $_ }
     Compress-Archive -Path $items -DestinationPath $zipPath
     Write-Host "Packaged $zipPath"
 }

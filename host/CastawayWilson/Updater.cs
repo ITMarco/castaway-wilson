@@ -38,6 +38,12 @@ internal static class Updater
     private const string ReadyMarker = ".ready";
     private const string OldSuffix = ".old";
 
+    /// <summary>
+    /// Written into the package by build.ps1: the major version of the .NET Desktop Runtime the new
+    /// build needs (such as "10"), or "self-contained". A package without it predates the check.
+    /// </summary>
+    public const string RuntimeMarker = "runtime.txt";
+
     /// <summary>Automatic checks happen at most this often (unauthenticated API calls are limited to 60 an hour).</summary>
     public static readonly TimeSpan CheckInterval = TimeSpan.FromHours(24);
 
@@ -190,6 +196,30 @@ internal static class Updater
         }
     }
 
+    /// <summary>
+    /// Refuses an update whose host needs a newer .NET Desktop Runtime than this PC has, so a runtime
+    /// upgrade (such as .NET 8 to 10) never leaves a screensaver that cannot start. The update stays
+    /// staged and goes in once the runtime is installed.
+    /// </summary>
+    private static void EnsureRuntimeFor(string source, Version version)
+    {
+        var marker = Path.Combine(source, RuntimeMarker);
+        if (!File.Exists(marker))
+        {
+            return;
+        }
+
+        var needed = File.ReadAllText(marker).Trim();
+        if (!int.TryParse(needed, out var major) || DesktopRuntime.HasMajorAtLeast(major))
+        {
+            return;
+        }
+
+        throw new UpdateException(
+            $"Version {version} needs the .NET {major} Desktop Runtime (x64). Install it from " +
+            $"https://dotnet.microsoft.com/download/dotnet/{major}.0 and the update goes in on the next run.");
+    }
+
     /// <summary>The newest unpacked update that is newer than this build, if any.</summary>
     public static Version? StagedVersion()
     {
@@ -219,6 +249,7 @@ internal static class Updater
         }
 
         var source = Path.Combine(UpdatesFolder, version.ToString());
+        EnsureRuntimeFor(source, version);
         var install = InstallFolder;
         EnsureWritable(install);
 
