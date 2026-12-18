@@ -94,6 +94,8 @@ On top of all that, the island lives its own life: day and night follow the cloc
 
 You need Windows 10 or 11 (64-bit). You only do this once: after that the screensaver keeps itself up to date.
 
+> **Code signing:** this project uses the [SignPath Foundation](https://signpath.org) for code signing. Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org). Until the first signed release is out, Windows SmartScreen still warns (see below). Details: [Code signing policy](#code-signing-policy).
+
 ### The easy way: the installer
 
 1. Open the [latest release](https://github.com/ITMarco/castaway-wilson/releases/latest) and click `CastawayWilson-<version>-setup.exe` under **Assets**.

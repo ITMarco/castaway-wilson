@@ -141,6 +141,8 @@ jobs:
             gh release upload $env:TAG @assets --clobber
           }
           else {
-            gh release create $env:TAG @assets --title "Castaway Wilson $env:TAG" --generate-notes
+            # The release page is a download page, so it carries the line SignPath Foundation asks for.
+            $notes = "Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org). See the [code signing policy](https://github.com/${{ github.repository }}#code-signing-policy)."
+            gh release create $env:TAG @assets --title "Castaway Wilson $env:TAG" --generate-notes --notes $notes
           }
           if ($LASTEXITCODE -ne 0) { throw "gh failed with exit code $LASTEXITCODE." }
