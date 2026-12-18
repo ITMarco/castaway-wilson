@@ -395,3 +395,67 @@ castawayEpisode({
     { "do": "anim", "anim": "idle", "for": 1.5 }
   ]
 });
+
+// Dolphin Volley (Marco's idea): a pod of dolphins leaps past, so Wilson throws Forest out to
+// them. A dolphin comes up under the ball and noses it straight back, twice. The second time it is
+// either a clean catch ("catch") or a header right onto his head ("bonk"). Forest stories need
+// forest_met, which this one gets by mentioning "forest".
+castawayEpisode({
+  "id": "dolphin-volley",
+  "title": "Dolphin Volley",
+  "kind": "everyday",
+  "time": "day",
+  "weight": 1.2,
+  "script": [
+    { "do": "rise" },
+    { "do": "pickup", "what": "forest" },
+    { "do": "walk", "to": "shore", "offset": 12 },
+    { "do": "face", "dir": "left" },
+    { "do": "tweak", "what": "pod", "play": "come" },
+    { "do": "anim", "anim": "idle", "for": 3 },
+    { "do": "anim", "anim": "startle", "for": 0.5 },
+    { "together": [ { "do": "anim", "anim": "cheer", "for": 2 }, { "do": "expression", "is": "happy", "for": 2.5 } ] },
+    { "comment": "catch, Flipper!" },
+    { "do": "anim", "anim": "windUp", "for": 0.5 },
+    { "do": "drop", "what": "forest", "from": "wilson.hand", "onto": { "at": "shore", "dx": -34, "dy": 3, "sea": true }, "time": 1.3 },
+    { "do": "move", "who": "forest", "path": [{ "at": "forest" }, { "at": "forest" }], "time": 0.05, "float": true },
+    { "do": "anim", "anim": "stare", "for": 0.8 },
+    { "together": [
+      { "do": "move", "who": "dolphin", "path": [{ "at": "forest", "dx": -9, "dy": 7, "sea": true }, { "at": "forest", "dx": -1, "dy": 1.5, "sea": true }, { "at": "forest", "dx": 5, "dy": -9, "sea": true }], "water": 136.5, "time": 0.9 },
+      { "then": [ { "do": "wait", "for": 0.5 }, { "do": "drop", "what": "forest", "from": "forest", "onto": "wilson.hand", "time": 1.4, "catch": true } ] }
+    ] },
+    { "do": "move", "who": "dolphin", "path": [{ "at": "dolphin" }, { "at": "dolphin", "dx": 8, "dy": 16, "sea": true }], "water": 136.5, "time": 0.7, "exit": true },
+    { "together": [ { "do": "anim", "anim": "cheer", "for": 1.6 }, { "do": "say", "text": "Again!", "for": 1.4 } ] },
+    { "do": "anim", "anim": "windUp", "for": 0.5 },
+    { "do": "drop", "what": "forest", "from": "wilson.hand", "onto": { "at": "shore", "dx": -42, "dy": 4, "sea": true }, "time": 1.4 },
+    { "do": "move", "who": "forest", "path": [{ "at": "forest" }, { "at": "forest" }], "time": 0.05, "float": true },
+    { "do": "anim", "anim": "stare", "for": 1 },
+    {
+      "if": { "variant": "bonk", "chance": 0.4 },
+      "then": [
+        { "together": [
+          { "do": "move", "who": "dolphin", "path": [{ "at": "forest", "dx": -9, "dy": 7, "sea": true }, { "at": "forest", "dx": -1, "dy": 1.5, "sea": true }, { "at": "forest", "dx": 6, "dy": -12, "sea": true }], "water": 137.5, "time": 0.9 },
+          { "then": [ { "do": "wait", "for": 0.5 }, { "do": "drop", "what": "forest", "from": "forest", "onto": "wilson.head", "time": 1.1, "bounce": 18 } ] }
+        ] },
+        { "do": "fx", "kind": "bonk", "at": "wilson.head" },
+        { "do": "set", "values": { "bonks": { "add": 1 } } },
+        { "together": [
+          { "do": "anim", "anim": "dazed", "for": 2.2 },
+          { "do": "move", "who": "dolphin", "path": [{ "at": "dolphin" }, { "at": "dolphin", "dx": 8, "dy": 16, "sea": true }], "water": 137.5, "time": 0.7, "exit": true }
+        ] },
+        { "do": "anim", "anim": "rubNose", "for": 1.2 }
+      ],
+      "else": [
+        { "together": [
+          { "do": "move", "who": "dolphin", "path": [{ "at": "forest", "dx": -9, "dy": 7, "sea": true }, { "at": "forest", "dx": -1, "dy": 1.5, "sea": true }, { "at": "forest", "dx": 5, "dy": -9, "sea": true }], "water": 137.5, "time": 0.9 },
+          { "then": [ { "do": "wait", "for": 0.5 }, { "do": "drop", "what": "forest", "from": "forest", "onto": "wilson.hand", "time": 1.5, "catch": true } ] }
+        ] },
+        { "do": "move", "who": "dolphin", "path": [{ "at": "dolphin" }, { "at": "dolphin", "dx": 8, "dy": 16, "sea": true }], "water": 137.5, "time": 0.7, "exit": true },
+        { "do": "anim", "anim": "cheer", "for": 1.4 }
+      ]
+    },
+    { "comment": "and off they go" },
+    { "together": [ { "do": "anim", "anim": "wave", "for": 3.5 }, { "do": "say", "who": "forest", "text": "Bye!", "for": 1.5 } ] },
+    { "do": "anim", "anim": "stare", "for": 2.5 }
+  ]
+});

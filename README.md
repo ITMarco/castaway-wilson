@@ -115,6 +115,7 @@ These turn up often in their season, between the usual stories.
 | **Passing Shower** (`passing-shower`) | Daytime. One small rain cloud crosses a whole ocean to stop right over Wilson. He drinks it in, or runs for it and the cloud follows. Afterwards there is a rainbow. |
 | **Fireflies** (`fireflies`) | Night. Fireflies drift round the palm. Wilson catches one in his cupped hands, admires the glow between his fingers and lets it go. |
 | **Whale Watching** (`whale-watching`) | Daytime. Binoculars out, a long look at an empty sea, and then a whale blows and waves its flukes. Twice. |
+| **Dolphin Volley** (`dolphin-volley`) | Daytime, once Forest has arrived. A pod of dolphins leaps past, so Wilson throws Forest out to them. A dolphin noses him straight back. Twice. The second time it is either a clean catch or a header onto Wilson's head. |
 
 On top of all that, the island lives its own life: day and night follow the clock, the tide comes and goes, gulls, dolphins and planes pass by, butterflies flutter over the beach, hermit crabs scuttle across it (and hide in their shells when Wilson comes close), whales surface and blow, a pod of dolphins leaps past, turtles pop up, flying fish skip, birds fly over in a V, fireflies and shooting stars come out at night, rain showers cross the sea with a rainbow after, a gust bends the palm now and then, ships sail past both ways (and never stop), and seasons and holidays come from the date. Want to add a story of your own? See **[Make your own stories](#make-your-own-stories)**.
 
