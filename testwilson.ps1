@@ -18,6 +18,7 @@
     .\testwilson.ps1 -QA                             # pose sheet with props in hand and the hands marked
     .\testwilson.ps1 -Lint                           # episode lint report (add -Episode for one story)
     .\testwilson.ps1 -Mask -Episode special-delivery # the story with the island's sand mask shown
+    .\testwilson.ps1 -Episode stroll -Visitor whale   # a whale passes by first
 #>
 [CmdletBinding()]
 param(
@@ -29,7 +30,8 @@ param(
         'the-great-escape', 'fish-out-of-water', 'the-rival', 'mermaid-connection', 'bowl-cam',
         'message-in-a-bottle', 'storm-night', 'seagull-heist', 'the-upgrade', 'fishing-ethics',
         'coconut-snack', 'exercise', 'stargazing', 'palm-shade', 'watch-the-waves', 'moonlit-doze',
-        'christmas-day', 'new-years-eve', 'bottle-help', 'bottle-deja-vu', 'trick-or-treat', 'kings-day')]
+        'christmas-day', 'new-years-eve', 'bottle-help', 'bottle-deja-vu', 'trick-or-treat', 'kings-day',
+        'honey-trap', 'butterfly', 'passing-shower', 'fireflies', 'whale-watching', 'turtle-night', 'turtle-dash')]
     [string]$Episode,
 
     # 'fresh' (a brand-new island, the default) or values such as "island_damage:50,crabs:hostile".
@@ -53,6 +55,11 @@ param(
 
     # Take the story branches labelled with this variant (such as santa-claus: present, ride, none).
     [string]$Variant,
+
+    # Send this passer-by first (weather and wildlife): butterfly, hermit, fireflies, whale, turtle,
+    # flyfish, flock, meteor, shower, gust, gull, dolphin, plane.
+    [ValidateSet('butterfly', 'hermit', 'fireflies', 'whale', 'turtle', 'flyfish', 'flock', 'meteor', 'shower', 'gust', 'gull', 'dolphin', 'plane')]
+    [string]$Visitor,
 
     # Fast-forward, 0.25 to 8.
     [ValidateRange(0.25, 8)]
@@ -149,6 +156,7 @@ if ($Date) { $query.date = $Date }
 if ($Now) { $query.now = $Now }
 if ($Gap -ge 0) { $query.gap = $Gap.ToString([Globalization.CultureInfo]::InvariantCulture) }
 if ($Variant) { $query.variant = $Variant }
+if ($Visitor) { $query.visitor = $Visitor }
 if ($Zoom -gt 0) { $query.zoom = $Zoom.ToString([Globalization.CultureInfo]::InvariantCulture) }
 
 $qs = ($query.GetEnumerator() | ForEach-Object { "$($_.Key)=$([uri]::EscapeDataString([string]$_.Value))" }) -join '&'

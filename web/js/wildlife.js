@@ -347,6 +347,9 @@ addVisitor({
   draw() {}
 });
 
+// ?visitor= for one of the old passers-by (gull, dolphin, plane) too
+{ const v = VISITORS.find(o => o.kind === forceVisitor && !o.spawn); if (v) { visitorTimer = 1.5; v.weight = 1000; } }
+
 /* ---------------------------------------------------------------- our own particles */
 function updateWildDots(dt) {
   for (let i = wildDots.length - 1; i >= 0; i--) {
