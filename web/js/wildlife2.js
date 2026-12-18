@@ -1,0 +1,334 @@
+'use strict';
+/* Castaway Wilson - more weather and wildlife (see wildlife.js for the first batch and the hooks).
+
+   Ambient (VISITORS, ?visitor=<kind>):
+     jelly       a few jellyfish drifting just under the surface, pulsing
+     starfish    a starfish washed up at the water's edge; it waves an arm, and a wave takes it back
+     thunder     a thunderstorm far out at sea: a dark anvil cloud, a curtain of rain, flashes and
+                 little bolts down to the horizon (everyday life only)
+     fog         a bank of sea fog rolls over the island and away again (everyday life only)
+     mirage      a heat shimmer on the horizon, and in it a wobbling phantom island with a palm (day)
+     waders      small shore birds fly in, land at the water's edge and scurry about; they take off
+                 when Wilson comes close (day, everyday life only)
+     octopus     a tentacle curls up out of the sea and waves, then an octopus peeks out and sinks
+
+   Props and animals for the stories:
+     pelican     a brown pelican (move it; tweak "stand": true to stand it on its feet, "full": true for
+                 a bulging pouch with a fish tail sticking out). A "move" with "grab": "fish" swallows
+                 the fish into its pouch.
+     hermit      a hermit crab for a story (move it along the sand; tweak "shell": "whelk" | "coconut" |
+                 "none", "hide" 0..1 to pull in, "shed": true leaves its old whelk shell lying where it
+                 was). Wilson's half coconut ("shell" prop) put down next to it can be moved into.
+     blownhat    his hat, blown off: show it at "wilson.head" just before a "hat" block takes it off his
+                 head (it remembers the hat he wore), then move it. tweak "ride": "hermit" sits it on the
+                 hermit crab, which walks off under it. tweak wilson "rehat": true puts it back on his
+                 head and hides it.
+   Condition: "hat" (what he has on his head now) can be tested in "requires" and "if". */
+
+/* ================================================================= ambient */
+/* ---------------------------------------------------------------- jellyfish */
+function drawJelly(ctx, x, y, k, t, col, a, water) {
+  const pulse = 0.5 + 0.5 * Math.sin(t * 2.4), n = night();
+  ctx.save(); ctx.globalAlpha = a * (n ? 0.5 : 0.6);
+  ctx.translate(x, y); ctx.scale(k, k);
+  // trailing tentacles, then the bell
+  ctx.strokeStyle = col; ctx.lineWidth = 0.25;
+  for (let i = -2; i <= 2; i++) { ctx.beginPath(); ctx.moveTo(i * 0.6, 0.6); for (let s = 1; s <= 5; s++) ctx.lineTo(i * 0.6 + Math.sin(t * 2 + s + i) * 0.5, 0.6 + s * 1.1); ctx.stroke(); }
+  ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(0, 0, 2.2 - pulse * 0.4, 1.5 + pulse * 0.3, 0, Math.PI, TAU); ctx.lineTo(2.2, 0.6); ctx.quadraticCurveTo(0, 1.2 - pulse * 0.4, -2.2, 0.6); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.beginPath(); ctx.ellipse(-0.6, -0.8, 0.8, 0.4, -0.3, 0, TAU); ctx.fill();
+  ctx.restore();
+  // where the bell breaks the surface: a ring
+  if (y - 1.5 * k < water) { ctx.globalAlpha = 0.4 * a; ell(ctx, x, water + 0.2, 2.5 * k, 0.4 * k, '#e8f6ff'); ctx.globalAlpha = 1; }
+}
+addVisitor({
+  kind: 'jelly', weight: 1,
+  spawn(dir) {
+    const depth = lerp(0.45, 0.85, rnd()), water = seaY(depth), x = seaX();
+    const col = ['#f0a0d0', '#a0c8f0', '#f4c0a0'][Math.floor(rnd() * 3)];
+    return { x, dir, water, k: lerp(0.9, 1.5, depth), col, t: 0, life: 32, js: Array.from({ length: 3 + Math.floor(rnd() * 3) }, () => ({ dx: (rnd() - 0.5) * 30, dy: 1.5 + rnd() * 3, ph: rnd() * 9 })) };
+  },
+  update(v, dt) { v.t += dt; v.x += v.dir * 0.8 * dt; },
+  draw(ctx, C, v) {
+    const a = clamp(Math.min(v.t / 4, v.life / 4), 0, 1);
+    for (const j of v.js) drawJelly(ctx, v.x + j.dx, v.water + j.dy + Math.sin(v.t * 1.2 + j.ph) * 0.8, v.k, v.t + j.ph, v.col, a, v.water);
+  }
+});
+
+/* ---------------------------------------------------------------- a starfish */
+function drawStarfish(ctx, x, y, k, wave, col) {
+  inked(ctx, () => scaled(ctx, x, y, () => {
+    ctx.scale(1, 0.55);   // lying flat on the sand
+    shape(ctx, col, c => {
+      for (let i = 0; i < 5; i++) {
+        const a = -Math.PI / 2 + i * TAU / 5 + (i === 1 ? Math.sin(wave) * 0.35 : 0), b = a + TAU / 10;
+        c.lineTo(Math.cos(a) * 3, Math.sin(a) * 3); c.lineTo(Math.cos(b) * 1.1, Math.sin(b) * 1.1);
+      }
+      c.closePath();
+    });
+    if (!INK) for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + i * TAU / 5; for (let s = 1; s <= 2; s++) ell(ctx, Math.cos(a) * s, Math.sin(a) * s, 0.25, 0.25, 'rgba(255,240,200,0.8)'); }
+  }, k));
+}
+addVisitor({
+  kind: 'starfish', weight: 0.9, front: true, when: () => AMBIENT_EVERYDAY() && !W.visitors.some(v => v.kind === 'starfish'),
+  spawn: (dir) => { const x = dir > 0 ? shoreEdge() + 3 + rnd() * 6 : SAND_RIGHT + 4 + rnd() * 4; return { x, y: GROUND + 7 + rnd() * 2, dir, t: 0, col: night() ? '#a0503a' : ['#f07838', '#e04a4a', '#f0a030'][Math.floor(rnd() * 3)], life: 50 }; },
+  update(v, dt) { v.t += dt; },
+  draw(ctx, C, v) {
+    const a = clamp(Math.min(v.t / 1.5, v.life / 2), 0, 1);
+    ctx.globalAlpha = a; drawStarfish(ctx, v.x, v.y, 1.6, v.t * 2, v.col); ctx.globalAlpha = 1;
+    // the wave that brings it in, and the one that takes it away
+    const foam = Math.max(0, 1 - v.t / 1.5) + Math.max(0, 1 - v.life / 2);
+    if (foam > 0) { ctx.globalAlpha = 0.7 * Math.min(1, foam); ell(ctx, v.x - v.dir * 2, v.y + 0.5, 6, 1.2, C.foam); ctx.globalAlpha = 1; }
+  }
+});
+
+/* ---------------------------------------------------------------- a thunderstorm far out */
+addVisitor({
+  kind: 'thunder', weight: 0.8, when: () => AMBIENT_EVERYDAY() && !(W.weather.rain > 0) && !W.visitors.some(v => v.kind === 'shower' || v.kind === 'thunder'),
+  spawn: (dir) => ({ x: lerp(view.left + 40, ISLAND.x - ISLAND.rx - 60, rnd()), dir, t: 0, size: lerp(1.6, 2.4, rnd()), flash: 0, bolts: [], life: 50 }),
+  update(v, dt) {
+    v.t += dt; v.x += v.dir * 0.6 * dt; v.flash = Math.max(0, v.flash - dt * 3);
+    if (v.t > 5 && v.life > 5 && rnd() < dt * 0.5) {
+      v.flash = 1;
+      if (rnd() < 0.6) { const x0 = v.x + (rnd() - 0.5) * 14 * v.size, y0 = HORIZON - 14 * v.size + 6, pts = [{ x: x0, y: y0 }]; let x = x0; for (let y = y0; y < HORIZON; y += 2.2) { x += (rnd() - 0.5) * 3; pts.push({ x, y }); } v.bolts.push({ pts, life: 0.3 }); }
+    }
+    for (let i = v.bolts.length - 1; i >= 0; i--) if ((v.bolts[i].life -= dt) <= 0) v.bolts.splice(i, 1);
+  },
+  draw(ctx, C, v) {
+    const a = clamp(Math.min(v.t / 6, v.life / 6), 0, 1), cy = HORIZON - 14 * v.size;
+    drawRainCurtain(ctx, v.x, cy + 3 * v.size, 20 * v.size, HORIZON + 1, a * 0.9, -2);
+    // a dark anvil: a flat top spreading out above the heap
+    ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = night() ? '#262c3c' : '#5a6272';
+    ctx.beginPath(); ctx.ellipse(v.x + 4 * v.size, cy - 9 * v.size, 16 * v.size, 2.6 * v.size, 0, 0, TAU); ctx.fill(); ctx.restore();
+    drawRainCloud(ctx, v.x, cy, v.size * 1.1, a);
+    if (v.flash > 0) {
+      // the cloud lights up from inside
+      const g = ctx.createRadialGradient(v.x, cy, 0, v.x, cy, 16 * v.size);
+      g.addColorStop(0, `rgba(255,250,230,${0.6 * v.flash * a})`); g.addColorStop(1, 'rgba(255,250,230,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(v.x, cy, 16 * v.size, 0, TAU); ctx.fill();
+    }
+    for (const b of v.bolts) { ctx.strokeStyle = `rgba(255,255,240,${a})`; ctx.lineWidth = 0.4; ctx.beginPath(); b.pts.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.stroke(); }
+  }
+});
+
+/* ---------------------------------------------------------------- sea fog */
+const FOG_PUFFS = Array.from({ length: 34 }, (_, i) => ({ dx: (i * 37) % 240 - 120, dy: ((i * 53) % 44) - 10, r: 18 + (i * 7) % 22, ph: i * 1.3 }));
+function drawFog(ctx, v, front) {
+  const a = clamp(Math.min(v.t / 10, v.life / 10), 0, 1), n = night(), col = n ? '190,200,222' : '236,240,246';
+  for (const p of FOG_PUFFS) {
+    if ((p.dy > 16) !== front) continue;
+    const x = v.x + p.dx + Math.sin(W.t * 0.2 + p.ph) * 4, y = HORIZON + p.dy + Math.sin(W.t * 0.3 + p.ph) * 1.2;
+    // a soft elliptical puff: a round gradient, squashed
+    ctx.save(); ctx.translate(x, y); ctx.scale(1.8, 0.55);
+    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, p.r);
+    g.addColorStop(0, `rgba(${col},${(front ? 0.42 : 0.6) * a})`); g.addColorStop(0.6, `rgba(${col},${(front ? 0.2 : 0.3) * a})`); g.addColorStop(1, `rgba(${col},0)`);
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, p.r, 0, TAU); ctx.fill(); ctx.restore();
+  }
+}
+addVisitor({
+  kind: 'fog', weight: 0.7, front: true, when: () => AMBIENT_EVERYDAY() && !W.visitors.some(v => v.kind === 'fog'),
+  spawn: (dir) => ({ x: ISLAND.x - dir * 200, dir, vx: dir * 5, t: 0, life: 85, back: true }),
+  update(v, dt) { v.t += dt; v.x += v.vx * dt; },
+  draw(ctx, C, v) { drawFog(ctx, v, false); drawFog(ctx, v, true); }
+});
+
+/* ---------------------------------------------------------------- a mirage */
+addVisitor({
+  kind: 'mirage', weight: 0.6, night: false, when: () => AMBIENT_EVERYDAY() && !W.visitors.some(v => v.kind === 'mirage'),
+  spawn: (dir) => ({ x: lerp(view.left + 40, ISLAND.x - ISLAND.rx - 50, rnd()), dir, t: 0, life: 30 }),
+  update(v, dt) { v.t += dt; },
+  draw(ctx, C, v) {
+    const a = clamp(Math.min(v.t / 6, v.life / 6), 0, 1) * (0.55 + 0.25 * Math.sin(W.t * 1.7)), y0 = HORIZON;
+    // the shimmer: thin bright bands wobbling along the horizon
+    ctx.save();
+    for (let i = 0; i < 5; i++) { ctx.globalAlpha = a * 0.35; ctx.fillStyle = '#fff4d8'; ctx.fillRect(v.x - 40 + Math.sin(W.t * 3 + i) * 2, y0 - 1.2 + i * 0.5, 80, 0.25); }
+    // the phantom island, cut into strips that each wobble sideways
+    for (let s = 0; s < 14; s++) {
+      const top = y0 - 13 + s, off = Math.sin(W.t * 5 + s * 0.9) * 1.2 * (s / 14);
+      ctx.save(); ctx.beginPath(); ctx.rect(v.x - 30, top, 60, 1.02); ctx.clip(); ctx.translate(off, 0); ctx.globalAlpha = a * 0.6;
+      ctx.fillStyle = '#e8d8a8'; ctx.beginPath(); ctx.ellipse(v.x, y0, 14, 2, 0, Math.PI, TAU); ctx.fill();
+      ctx.strokeStyle = '#8a6a3a'; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.moveTo(v.x + 2, y0 - 1); ctx.quadraticCurveTo(v.x + 3.5, y0 - 6, v.x + 1.5, y0 - 11); ctx.stroke();
+      ctx.fillStyle = '#5a9a4a'; for (let f = 0; f < 5; f++) { const ang = -Math.PI + f * Math.PI / 4; ctx.beginPath(); ctx.ellipse(v.x + 1.5 + Math.cos(ang) * 3, y0 - 11 + Math.sin(ang) * 1.4 + 1, 3.4, 0.8, ang * 0.5, 0, TAU); ctx.fill(); }
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+});
+
+/* ---------------------------------------------------------------- shore birds */
+function drawWader(ctx, x, y, dir, run, fly, k = 1) {
+  const n = night(), body = n ? '#7a7468' : '#c8b498', belly = n ? '#a8a49c' : '#f4efe4';
+  inked(ctx, () => scaled(ctx, x, y, () => {
+    ctx.scale(dir, 1);
+    if (!fly) { const l = Math.sin(run) * 0.5; line(ctx, 0, -1.2, l, 0, 0.15, '#3a2a20'); line(ctx, 0, -1.2, -l, 0, 0.15, '#3a2a20'); }
+    ell(ctx, 0, -1.9, 1.3, 0.8, body); ell(ctx, 0.2, -1.6, 0.9, 0.45, belly);
+    ell(ctx, 1.1, -2.5, 0.5, 0.45, body); line(ctx, 1.5, -2.5, 2.4, -2.3, 0.15, '#2a1a10');
+    if (fly) { const w = Math.sin(W.t * 30) * 1.4; shape(ctx, body, c => { c.moveTo(0.3, -2.1); c.lineTo(-1.4, -3.6 - w); c.lineTo(-0.6, -2); c.closePath(); }); }
+    if (!INK) ell(ctx, 1.2, -2.6, 0.12, 0.12, '#1b1420');
+  }, k));
+}
+addVisitor({
+  kind: 'waders', weight: 1, night: false, front: true, when: () => AMBIENT_EVERYDAY() && !W.visitors.some(v => v.kind === 'waders'),
+  spawn(dir) {
+    const land = dir > 0 ? shoreEdge() + 8 : SAND_RIGHT - 6;
+    return { x: land, dir, t: 0, life: 45, gone: false, birds: Array.from({ length: 4 + Math.floor(rnd() * 3) }, (_, i) => ({ hx: land + (rnd() - 0.5) * 14, hy: GROUND + 5 + rnd() * 3, x: land - dir * 80 - i * 6, y: HORIZON - 20 - i * 2, run: rnd() * 6, dir, wait: rnd() * 2 })) };
+  },
+  update(v, dt) {
+    v.t += dt;
+    const g = W.wilson, scare = !v.gone && (v.life < 8 || v.birds.some(b => Math.abs(b.x - g.x) < 14 && b.landed));
+    if (scare) v.gone = true;
+    for (const b of v.birds) {
+      if (v.gone) { b.landed = false; b.x -= b.dir * 30 * dt; b.y -= 18 * dt; continue; }
+      if (!b.landed) { b.x += (b.hx - b.x) * Math.min(1, dt * 1.5); b.y += (b.hy - b.y) * Math.min(1, dt * 1.5); if (Math.hypot(b.hx - b.x, b.hy - b.y) < 0.6) b.landed = true; continue; }
+      // scurrying up and down the wet sand, stopping to peck
+      b.wait -= dt;
+      if (b.wait <= 0) { b.wait = 0.6 + rnd() * 1.6; b.to = clamp(b.hx + (rnd() - 0.5) * 16, shoreEdge() + 3, SAND_RIGHT); b.dir = b.to > b.x ? 1 : -1; }
+      if (b.to != null && Math.abs(b.to - b.x) > 0.3) { b.x += b.dir * 14 * dt; b.run += dt * 30; } else b.peck = Math.sin(W.t * 12 + b.hx) > 0.7;
+    }
+    if (v.gone && v.birds.every(b => b.y < view.top - 5)) v.life = 0;
+  },
+  draw(ctx, C, v) { for (const b of v.birds) drawWader(ctx, b.x, b.y + (b.peck && b.landed ? 0.4 : 0), b.dir, b.run, !b.landed, 1.5); }
+});
+
+/* ---------------------------------------------------------------- an octopus */
+addVisitor({
+  kind: 'octopus', weight: 0.8,
+  spawn: (dir) => { const depth = lerp(0.55, 0.85, rnd()); return { x: lerp(view.left + 30, shoreEdge() - 25, rnd()), water: seaY(depth), k: lerp(1.1, 1.5, depth), dir, t: 0, life: 12 }; },
+  update(v, dt) { v.t += dt; if (Math.abs(v.t - 0.2) < dt || Math.abs(v.t - 11.5) < dt) fx('splash', { x: v.x, y: v.water }); },
+  draw(ctx, C, v) {
+    const n = night(), col = n ? '#7a4a6a' : '#d0603e', t = v.t, k = v.k;
+    const up = Math.sin(clamp(t / 12, 0, 1) * Math.PI);
+    ctx.save(); ctx.beginPath(); ctx.rect(view.left, view.top, view.vw, v.water + 0.2 - view.top); ctx.clip();
+    // a tentacle curling up and waving, suckers along its inside
+    const pts = []; for (let i = 0; i <= 12; i++) { const s = i / 12, curl = s * s * 3.2 * (0.7 + 0.3 * Math.sin(t * 2)); pts.push({ x: v.x + v.dir * (Math.sin(curl) * 4 * s) * k, y: v.water + 2 * k - s * 10 * up * k + (1 - Math.cos(curl)) * 2 * s * k }); }
+    for (const [w, c] of [[1.7, '#1b1420'], [1.3, col]]) { ctx.strokeStyle = c; ctx.lineCap = 'round'; for (let i = 1; i < pts.length; i++) { ctx.lineWidth = w * k * (1 - i / 14); ctx.beginPath(); ctx.moveTo(pts[i - 1].x, pts[i - 1].y); ctx.lineTo(pts[i].x, pts[i].y); ctx.stroke(); } }
+    for (let i = 2; i < pts.length - 2; i += 2) ell(ctx, pts[i].x - v.dir * 0.4 * k, pts[i].y, 0.22 * k, 0.22 * k, '#f8d0c0');
+    // and halfway through, the head peeks up beside it with two big eyes
+    const peek = clamp(Math.sin(clamp((t - 3) / 6, 0, 1) * Math.PI) * 1.3, 0, 1);
+    if (peek > 0) inked(ctx, () => scaled(ctx, v.x - v.dir * 6 * k, v.water + (1 - peek) * 4 * k, () => {
+      ell(ctx, 0, -1, 2.6, 2.4, col);
+      if (!INK) { ell(ctx, -0.9, -1.4, 0.6, 0.7, '#ffffff'); ell(ctx, 0.9, -1.4, 0.6, 0.7, '#ffffff'); ell(ctx, -0.8 + v.dir * 0.2, -1.3, 0.3, 0.35, '#1b1420'); ell(ctx, 1 + v.dir * 0.2, -1.3, 0.3, 0.35, '#1b1420'); }
+    }, k));
+    ctx.restore();
+    ctx.globalAlpha = 0.5 * up; ell(ctx, v.x, v.water + 0.2, 4 * k, 0.6 * k, C.foam); ctx.globalAlpha = 1;
+  }
+});
+
+/* ================================================================= story props */
+W.animals.pelican = { kind: 'pelican', visible: false, x: 0, y: 0, dir: 1, phase: 0, stand: false, full: false };
+W.animals.hermit = { kind: 'hermit', visible: false, x: 0, y: 0, dir: 1, shell: 'whelk', hide: 0, shed: false, walk: 0, oldx: 0, oldy: 0 };
+W.props.blownhat = { kind: 'blownhat', state: 'hidden', x: 0, y: 0, rot: 0, hatKind: null, ride: null };
+REST_HEIGHT.blownhat = 0.3;
+let lastHat = 'sunhat';
+
+function resetWildlife2() {
+  Object.assign(W.animals.pelican, { visible: false, stand: false, full: false });
+  Object.assign(W.animals.hermit, { visible: false, shell: 'whelk', hide: 0, shed: false, shedAt: false });
+  Object.assign(W.props.blownhat, { state: 'hidden', rot: 0, hatKind: null, ride: null });
+  W.wilson.rehat = false;
+}
+function updateWildlife2(dt) {
+  const P = W.props, A = W.animals, g = W.wilson;
+  const bh = P.blownhat;
+  if (W.hat && W.hat !== 'hair' && bh.state === 'hidden') lastHat = W.hat;
+  if (bh.state !== 'hidden' && !bh.hatKind) bh.hatKind = lastHat;
+  if (bh.water || bh.state === 'float') bh.rot = Math.sin(W.t * 2) * 0.2;             // bobbing, right way up
+  else if (bh.state === 'moving' || bh.state === 'fly') bh.rot += dt * 5;
+  else if (bh.state === 'rest' && !bh.ride) bh.rot *= Math.max(0, 1 - dt * 8);        // settles flat
+  if (bh.ride === 'hermit' && A.hermit.visible) { bh.x = A.hermit.x; bh.y = A.hermit.y - 1.8 + Math.abs(Math.sin(A.hermit.walk)) * 0.3; bh.rot = Math.sin(A.hermit.walk) * 0.06; }
+  if (g.rehat) { g.rehat = false; if (bh.hatKind) W.hat = bh.hatKind; bh.state = 'hidden'; bh.ride = null; }
+  const pe = A.pelican; pe.phase += dt * (pe.stand ? 2 : 7);
+  if (P.fish.state === 'pelican') { P.fish.state = 'hidden'; pe.full = true; }
+  const h = A.hermit;
+  // shedding: the old whelk stays lying where it was, the crab comes out without one
+  if (h.shed && !h.shedAt) { h.shedAt = true; h.oldx = h.x; h.oldy = h.y; if (h.shell === 'whelk') h.shell = 'none'; }
+  if (!h.shed) h.shedAt = false;
+  const moved = Math.abs(h.x - (h.lastX ?? h.x)); h.lastX = h.x;
+  if (moved > 0.001) h.walk += dt * 14;
+  // a hermit crab next to the coconut shell lying on the sand: it can move in (tweak shell "coconut")
+  if (h.shell === 'coconut' && P.shell.state === 'rest' && Math.abs(P.shell.x - h.x) < 8) P.shell.state = 'hidden';
+}
+
+/* ---------------------------------------------------------------- drawing */
+// A brown pelican: grey-brown body, white head and neck, a long bill with a pouch.
+function drawPelican(ctx, C, a) {
+  if (!a.visible) return;
+  const n = night(), body = n ? '#5e5650' : '#8a7a6a', dark = n ? '#3e3834' : '#5a4c40', head = n ? '#c8c4bc' : '#f6f0e0', bill = n ? '#a08050' : '#e8b048', pouch = n ? '#8a6a48' : '#d89058';
+  const d = a.dir || 1, k = 1.7, stand = a.stand, w = stand ? 0 : Math.sin(a.phase);
+  inked(ctx, () => scaled(ctx, a.x, a.y, () => {
+    ctx.scale(d, 1);
+    if (stand) { line(ctx, -0.4, -1, -0.6, 2.2, 0.3, '#4a3a2a'); line(ctx, 0.6, -1, 0.7, 2.2, 0.3, '#4a3a2a'); ell(ctx, -0.6, 2.3, 0.9, 0.3, '#4a3a2a'); ell(ctx, 0.7, 2.3, 0.9, 0.3, '#4a3a2a'); }
+    // far wing (flying), body, neck, head, bill and pouch, near wing
+    if (!stand) shape(ctx, dark, c => { c.moveTo(0.5, -2); c.quadraticCurveTo(-2, -4 - w * 4, -7, -3 - w * 6); c.quadraticCurveTo(-3, -1.5, -0.5, -1.2); c.closePath(); });
+    ell(ctx, 0, -2, 3.6, 2, body, stand ? -0.5 : 0);
+    shape(ctx, head, c => { if (stand) { c.moveTo(1.6, -3.4); c.quadraticCurveTo(3.4, -5, 2.2, -7.4); c.lineTo(3, -7.8); c.quadraticCurveTo(4.6, -5, 2.6, -2.8); } else { c.moveTo(2.8, -2.6); c.quadraticCurveTo(4.4, -3.4, 4.8, -2.6); c.lineTo(4.8, -1.6); c.quadraticCurveTo(3.8, -1.6, 2.8, -1.4); } c.closePath(); });
+    const hx = stand ? 2.6 : 5.2, hy = stand ? -7.8 : -2.4;
+    ell(ctx, hx, hy, 1.2, 1, head);
+    const full = a.full ? 1.6 : 0.5;
+    shape(ctx, pouch, c => { c.moveTo(hx + 0.6, hy + 0.4); c.quadraticCurveTo(hx + 3, hy + 0.8 + full * 1.6, hx + 5.8, hy + 0.8); c.lineTo(hx + 0.8, hy + 0.9); c.closePath(); });
+    shape(ctx, bill, c => { c.moveTo(hx + 0.6, hy - 0.3); c.lineTo(hx + 6.2, hy + 0.4); c.lineTo(hx + 6.4, hy + 0.9); c.lineTo(hx + 0.8, hy + 0.5); c.closePath(); });
+    if (a.full && !INK) { shape(ctx, '#9ab4c8', c => { c.moveTo(hx + 5.6, hy + 0.9); c.lineTo(hx + 6.8, hy + 0.2); c.lineTo(hx + 6.8, hy + 1.8); c.closePath(); }); }
+    if (!stand) shape(ctx, body, c => { c.moveTo(1, -2.2); c.quadraticCurveTo(-1.5, -4.5 - w * 5, -8, -3.6 - w * 7); c.quadraticCurveTo(-3, -1.2, 0, -1.1); c.closePath(); });
+    else shape(ctx, dark, c => { c.moveTo(1.4, -3); c.quadraticCurveTo(-1, -3.6, -3.8, -0.4); c.quadraticCurveTo(-1, -0.6, 1.6, -1.6); c.closePath(); });
+    if (!INK) { ell(ctx, hx + 0.3, hy - 0.2, 0.25, 0.25, '#1b1420'); ell(ctx, hx - 0.3, hy - 0.6, 0.9, 0.25, '#f4d070'); }
+  }, k));
+}
+function drawHermitStory(ctx, C) {
+  const h = W.animals.hermit;
+  if (h.shed && h.shedAt) drawHermitShellOnly(ctx, h.oldx, h.oldy, 1.7);   // stays after the crab has gone
+  if (!h.visible) return;
+  if (h.shell === 'whelk') drawHermit(ctx, C, h.x, h.y, h.dir, h.walk, h.hide, 1.7);
+  else drawNakedHermit(ctx, C, h, h.shell === 'coconut');
+}
+function drawHermitShellOnly(ctx, x, y, k) {
+  const n = night(), shell = n ? '#8a7a8e' : '#e8c6a0', band = n ? '#5e5266' : '#c0805a';
+  inked(ctx, () => scaled(ctx, x, y, () => {
+    ctx.rotate(0.5); ell(ctx, -0.4, -1.4, 2, 1.5, shell, -0.2);
+    shape(ctx, shell, c => { c.moveTo(-2.2, -2.3); c.quadraticCurveTo(-3.6, -3.4, -3.4, -1.4); c.quadraticCurveTo(-2.6, -1.2, -2.2, -2.3); });
+    if (!INK) curve(ctx, 0.3, band, c => { c.ellipse(-0.6, -1.5, 1.2, 0.85, -0.2, 0.3, TAU - 0.6); });
+  }, k));
+}
+// Out of its shell: a soft pink curl of a body with legs and claws, shivering. With "coconut", the
+// half coconut on its back like a dome.
+function drawNakedHermit(ctx, C, h, coconut) {
+  const red = night() ? '#8a3a3a' : '#e0563a', soft = night() ? '#a07070' : '#f0b0a0', shiver = coconut ? 0 : Math.sin(W.t * 40) * 0.15;
+  inked(ctx, () => scaled(ctx, h.x + shiver, h.y, () => {
+    ctx.scale(h.dir, 1);
+    for (let i = 0; i < 3; i++) { const a = Math.sin(h.walk + i * 2.1) * 0.5; line(ctx, 1.2, -0.7, 2.6 + i * 0.3 + a * 0.4, 0, 0.25, red); }
+    ell(ctx, 2.6, -1.2, 0.75, 0.55, red);
+    line(ctx, 1.9, -1.6, 2.4, -3, 0.15, red); ell(ctx, 2.4, -3.1, 0.22, 0.22, '#1b1420');
+    if (coconut) {
+      shape(ctx, C.coconut || '#7a4c26', c => { c.arc(-0.2, -0.4, 2.8, Math.PI, TAU); c.closePath(); });
+      if (!INK) ell(ctx, -0.8, -2.2, 1, 0.4, 'rgba(255,255,255,0.25)');
+    } else {
+      ell(ctx, -0.6, -1, 1.8, 0.9, soft, 0.2);
+      if (!INK) curve(ctx, 0.2, red, c => { c.moveTo(-2, -0.8); c.quadraticCurveTo(-1, -1.8, 0.6, -1.2); });
+    }
+  }, 1.7));
+}
+// His hat, loose: whatever he had on.
+function drawBlownHat(ctx, C) {
+  const p = W.props.blownhat; if (p.state === 'hidden') return;
+  const kind = p.hatKind || lastHat, n = night(), N = c => n ? mixHex(c, '#0c1840', 0.35) : c;
+  const wet = p.state === 'float' || p.water;
+  if (wet) { ctx.save(); ctx.beginPath(); ctx.rect(view.left, view.top, view.vw, p.y + 0.6 - view.top); ctx.clip(); }
+  if (kind === 'captain' && CHAR && CHAR.captainHat && CHAR.captainHat.img) {
+    const H = CHAR.captainHat, u = CHAR.u * 1.05;
+    ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot || 0); ctx.scale(u, u);
+    ctx.drawImage(n ? tinted(H.img, `brightness(${CHAR_NIGHT})`) : H.img, -H.w / 2, -H.h * 0.75); ctx.restore();
+  } else inked(ctx, () => scaled(ctx, p.x, p.y, () => {
+    ctx.rotate(p.rot || 0);
+    if (kind === 'sunhat') { ell(ctx, 0, 0, 4.4, 0.9, N('#f4f0e4')); shape(ctx, N('#f4f0e4'), c => { c.ellipse(0, -0.2, 2.2, 1.9, 0, Math.PI, TAU); c.closePath(); }); if (!INK) rect(ctx, -2.2, -0.9, 4.4, 0.6, N('#3a6ab0')); }
+    else if (kind === 'coconut') { shape(ctx, N('#7a4c26'), c => { c.ellipse(0, 0, 2.6, 2.2, 0, Math.PI, TAU); c.closePath(); }); if (!INK) ell(ctx, -0.8, -1.3, 0.9, 0.35, 'rgba(255,255,255,0.25)'); }
+    else if (kind === 'santa') { shape(ctx, N('#d42a22'), c => { c.moveTo(-2.4, 0); c.quadraticCurveTo(-0.5, -4, 2.8, -3.6); c.lineTo(2.4, 0); c.closePath(); }); ell(ctx, 0, 0, 2.6, 0.6, '#ffffff'); ell(ctx, 2.9, -3.6, 0.7, 0.7, '#ffffff'); }
+    else if (kind === 'headband') { curve(ctx, 0.7, N('#cf2a22'), c => { c.ellipse(0, 0, 2.2, 0.8, 0, 0, TAU); }); line(ctx, 2, 0, 3.2, 0.8, 0.5, N('#cf2a22')); }
+    else { shape(ctx, N(kind === 'firehelmet' ? '#c8201a' : '#e8e0d0'), c => { c.ellipse(0, 0, 2.4, 2, 0, Math.PI, TAU); c.closePath(); }); }
+  }));
+  if (wet) { ctx.restore(); ctx.globalAlpha = 0.6; ell(ctx, p.x, p.y + 0.5, 4.5, 0.8, C.foam); ctx.globalAlpha = 1; }
+}
+// Called from wildlife.js: mid layer (on the sand, behind Wilson) and front layer.
+function drawWildlife2Mid(ctx, C) { drawHermitStory(ctx, C); }
+function drawWildlife2Front(ctx, C) { drawBlownHat(ctx, C); drawPelican(ctx, C, W.animals.pelican); }
+
+/* ---------------------------------------------------------------- the hat as a fact */
+FACT_KEYS.push('hat');
+{ const f0 = facts; facts = function () { return Object.assign(f0(), { hat: W.hat }); }; }

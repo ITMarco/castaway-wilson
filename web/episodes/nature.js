@@ -459,3 +459,216 @@ castawayEpisode({
     { "do": "anim", "anim": "stare", "for": 2.5 }
   ]
 });
+
+// Gone with the Wind: a gust takes his hat. Either it lands in the sea, drifts off, and the next
+// wave hands it back soaked ("sea"), or it lands on the sand on top of a hermit crab, which walks
+// off with it ("crab") until Wilson pounces. Bareheaded (hair or headband) he puts on his sun hat first.
+castawayEpisode({
+  "id": "gone-with-the-wind",
+  "title": "Gone with the Wind",
+  "time": "day",
+  "weight": 1,
+  "scene": { "props": { "anvil": { "x": 206 } } },
+  "script": [
+    { "if": { "hat": ["hair", "headband"] }, "then": [ { "do": "hat", "kind": "sunhat" } ] },
+    { "do": "rise" },
+    { "do": "walk", "to": 134 },
+    { "do": "face", "dir": "camera" },
+    { "do": "anim", "anim": "stretch", "for": 2.2 },
+    { "do": "weather", "wind": 0.4, "for": 1.5 },
+    { "do": "anim", "anim": "idle", "for": 1 },
+    { "comment": "here it comes" },
+    { "do": "weather", "wind": 1, "for": 0.4 },
+    { "do": "show", "what": "blownhat", "at": "wilson.head" },
+    { "do": "hat", "kind": "hair" },
+    {
+      "if": { "variant": "crab", "chance": 0.45 },
+      "then": [
+        { "together": [
+          { "do": "move", "who": "blownhat", "path": [{ "at": "wilson.head" }, { "at": "wilson", "dx": -6, "dy": -34 }, { "at": "wilson", "dx": -18, "dy": -16 }, [112, 133]], "time": 2.2 },
+          { "then": [ { "do": "anim", "anim": "eek", "for": 1.2 }, { "do": "face", "dir": "left" }, { "do": "anim", "anim": "stare", "for": 1 } ] }
+        ] },
+        { "do": "weather", "wind": 0.2, "for": 1.5 },
+        { "do": "move", "who": "hermit", "path": [[112, 133.4], [112, 133.4]], "time": 0.05 },
+        { "do": "tweak", "what": "blownhat", "ride": "hermit" },
+        { "do": "walk", "to": 118 },
+        { "together": [
+          { "do": "anim", "anim": "pickUp", "for": 0.8 },
+          { "then": [ { "do": "wait", "for": 0.3 }, { "do": "move", "who": "hermit", "path": [[112, 133.4], [104, 134]], "time": 1.4 } ] }
+        ] },
+        { "do": "anim", "anim": "stare", "for": 1 },
+        { "do": "face", "dir": "camera" },
+        { "do": "think", "icon": "?", "for": 1.4 },
+        { "do": "face", "dir": "left" },
+        { "together": [
+          { "do": "walk", "to": 110 },
+          { "do": "move", "who": "hermit", "path": [[104, 134], [96, 134.5]], "time": 1.6 }
+        ] },
+        { "do": "anim", "anim": "stare", "for": 0.6 },
+        { "together": [
+          { "do": "run", "to": 102 },
+          { "do": "move", "who": "hermit", "path": [[96, 134.5], [91, 135]], "time": 1 }
+        ] },
+        { "comment": "got you" },
+        { "together": [
+          { "do": "anim", "anim": "pounce", "for": 1 },
+          { "then": [ { "do": "wait", "for": 0.5 }, { "do": "tweak", "what": "blownhat", "ride": null } ] }
+        ] },
+        { "do": "move", "who": "hermit", "path": [[91, 135], [86, 137], [80, 139]], "time": 1.4, "exit": true },
+        { "do": "anim", "anim": "pickUp", "for": 0.6 },
+        { "do": "tweak", "what": "wilson", "rehat": true },
+        { "do": "anim", "anim": "hatOn", "for": 1 },
+        { "do": "face", "dir": "camera" },
+        { "together": [ { "do": "anim", "anim": "triumph", "for": 1.6 }, { "do": "say", "text": "Mine.", "for": 1.4 } ] }
+      ],
+      "else": [
+        { "together": [
+          { "do": "move", "who": "blownhat", "path": [{ "at": "wilson.head" }, { "at": "wilson", "dx": -10, "dy": -38 }, { "at": "wilson", "dx": -30, "dy": -26 }, { "at": "shore", "dx": -24, "dy": 5, "sea": true }], "time": 2.8, "float": true },
+          { "then": [ { "do": "anim", "anim": "eek", "for": 1.2 }, { "do": "face", "dir": "left" } ] }
+        ] },
+        { "do": "fx", "kind": "splash", "at": "blownhat" },
+        { "do": "run", "to": "shore", "offset": 4 },
+        { "together": [ { "do": "anim", "anim": "panic", "for": 1.6 }, { "do": "say", "kind": "grawlix", "for": 1.4 } ] },
+        { "do": "weather", "wind": 0, "for": 2 },
+        { "together": [
+          { "do": "move", "who": "blownhat", "path": [{ "at": "blownhat" }, { "at": "shore", "dx": -44, "dy": 7, "sea": true }], "time": 5, "float": true },
+          { "then": [ { "do": "anim", "anim": "stare", "for": 2.5 }, { "do": "anim", "anim": "sigh", "for": 2.5 } ] }
+        ] },
+        { "do": "face", "dir": "camera" },
+        { "do": "anim", "anim": "shrug", "for": 1.4 },
+        { "do": "face", "dir": "right" },
+        { "do": "walk", "to": "R+12" },
+        { "comment": "the sea gives it back" },
+        { "do": "move", "who": "blownhat", "path": [{ "at": "blownhat" }, { "at": "shore", "dx": -14, "dy": 5, "sea": true }, { "at": "shore", "dx": 3, "dy": 0 }], "time": 3.5 },
+        { "do": "fx", "kind": "splash", "at": "blownhat" },
+        { "do": "face", "dir": "left" },
+        { "do": "anim", "anim": "startle", "for": 0.6 },
+        { "do": "walk", "to": "blownhat", "offset": 5 },
+        { "do": "anim", "anim": "pickUp", "for": 0.6 },
+        { "do": "tweak", "what": "wilson", "rehat": true },
+        { "do": "anim", "anim": "hatOn", "for": 1 },
+        { "do": "face", "dir": "camera" },
+        { "together": [ { "do": "anim", "anim": "shake", "for": 1.4 }, { "do": "fx", "kind": "splash", "at": "wilson.head", "small": true } ] },
+        { "together": [ { "do": "anim", "anim": "stare", "for": 1.6 }, { "do": "say", "text": "Soggy.", "for": 1.4 } ] }
+      ]
+    }
+  ]
+});
+
+// The Pelican Brief: he lands a fish, and a pelican swoops in and takes it out of his hand. It
+// stands on the sand looking pleased with itself. Then it either gulps it down and flies off
+// ("snatch", the island's fish count goes back down) or drops it on his head on the way out ("bonk").
+castawayEpisode({
+  "id": "pelican-brief",
+  "title": "The Pelican Brief",
+  "kind": "everyday",
+  "time": "day",
+  "weight": 0.8,
+  "script": [
+    { "do": "fish", "catch": "fish", "for": [3, 5] },
+    { "do": "walk", "to": 148 },
+    { "do": "face", "dir": "left" },
+    { "do": "anim", "anim": "idle", "for": 0.6 },
+    { "comment": "incoming" },
+    { "together": [
+      { "do": "move", "who": "pelican", "path": [{ "at": "wilson", "dx": -90, "dy": -50 }, { "at": "wilson", "dx": -30, "dy": -20 }, { "at": "wilson.hand" }, { "at": "wilson", "dx": 14, "dy": -12 }, { "at": "wilson", "dx": 20, "dy": -4 }], "time": 2.6, "grab": "fish", "grabAt": 2 },
+      { "then": [ { "do": "wait", "for": 1.3 }, { "do": "anim", "anim": "startle", "for": 0.7 } ] }
+    ] },
+    { "do": "tweak", "what": "pelican", "stand": true, "dir": -1 },
+    { "do": "face", "dir": "right" },
+    { "do": "anim", "anim": "stare", "for": 1.4 },
+    { "together": [ { "do": "anim", "anim": "growl", "for": 1.8 }, { "do": "say", "kind": "grawlix", "for": 1.6 } ] },
+    { "do": "anim", "anim": "stare", "for": 1 },
+    {
+      "if": { "variant": "bonk", "chance": 0.4 },
+      "then": [
+        { "do": "tweak", "what": "pelican", "stand": false },
+        { "together": [
+          { "do": "move", "who": "pelican", "path": [{ "at": "pelican" }, { "at": "wilson", "dx": 2, "dy": -26 }, { "at": "wilson", "dx": -40, "dy": -45 }, { "at": "wilson", "dx": -130, "dy": -70 }], "time": 3, "exit": true },
+          { "then": [
+            { "do": "wait", "for": 0.8 },
+            { "do": "tweak", "what": "pelican", "full": false },
+            { "do": "drop", "what": "fish", "from": { "at": "wilson", "dx": 2, "dy": -26 }, "onto": "wilson.head", "time": 0.6, "bounce": 12 }
+          ] }
+        ] },
+        { "do": "fx", "kind": "bonk", "at": "wilson.head" },
+        { "do": "set", "values": { "bonks": { "add": 1 } } },
+        { "do": "anim", "anim": "dazed", "for": 2 },
+        { "do": "pickup", "what": "fish" },
+        { "do": "face", "dir": "camera" },
+        { "together": [ { "do": "anim", "anim": "stare", "for": 1.8 }, { "do": "say", "text": "Thanks. I think.", "for": 1.8 } ] }
+      ],
+      "else": [
+        { "comment": "gulp" },
+        { "do": "tweak", "what": "pelican", "full": false },
+        { "do": "anim", "anim": "stare", "for": 0.8 },
+        { "do": "tweak", "what": "pelican", "stand": false },
+        { "do": "move", "who": "pelican", "path": [{ "at": "pelican" }, { "at": "wilson", "dx": 40, "dy": -30 }, { "at": "wilson", "dx": 160, "dy": -60 }], "time": 2.6, "exit": true },
+        { "do": "set", "values": { "fish": { "add": -1 } } },
+        { "do": "face", "dir": "camera" },
+        { "together": [ { "do": "anim", "anim": "sad", "for": 2.4 }, { "do": "say", "text": "That was MY fish.", "for": 2 } ] }
+      ]
+    }
+  ]
+});
+
+// Shell Game: a hermit crab crawls out of a whelk shell that has got too tight and sits there
+// shivering. Wilson offers it his half coconut. It moves in and struts off ("move"), or tries it on
+// and goes back to the old whelk after all ("reject"). Either way he gets to listen to a shell.
+castawayEpisode({
+  "id": "shell-game",
+  "title": "Shell Game",
+  "kind": "everyday",
+  "time": "day",
+  "weight": 0.8,
+  "script": [
+    { "do": "show", "what": "shell", "at": [142, 133] },
+    { "do": "rise" },
+    { "do": "walk", "to": 112 },
+    { "do": "face", "dir": "left" },
+    { "do": "move", "who": "hermit", "path": [[84, 138], [90, 136], [96, 134.8]], "time": 4 },
+    { "do": "anim", "anim": "stare", "for": 1 },
+    { "comment": "too tight" },
+    { "do": "tweak", "what": "hermit", "shed": true },
+    { "do": "move", "who": "hermit", "path": [[96, 134.8], [99, 134.6]], "time": 1.4 },
+    { "do": "anim", "anim": "stare", "for": 1.2 },
+    { "do": "face", "dir": "camera" },
+    { "do": "think", "icon": "?", "for": 1.4 },
+    { "together": [ { "do": "anim", "anim": "nod", "for": 1 }, { "do": "say", "text": "Hang on.", "for": 1.2 } ] },
+    { "do": "pickup", "what": "shell" },
+    { "do": "walk", "to": 113 },
+    { "do": "face", "dir": "left" },
+    { "do": "anim", "anim": "pickUp", "for": 0.5 },
+    { "do": "drop", "what": "shell", "from": "wilson.hand", "onto": [102.5, 134.2], "time": 0.5 },
+    { "do": "anim", "anim": "stare", "for": 1.2 },
+    { "do": "move", "who": "hermit", "path": [[99, 134.6], [102, 134.4]], "time": 1.2 },
+    { "do": "tweak", "what": "hermit", "shell": "coconut" },
+    { "do": "anim", "anim": "stare", "for": 1 },
+    {
+      "if": { "variant": "reject", "chance": 0.35 },
+      "then": [
+        { "do": "move", "who": "hermit", "path": [[102, 134.4], [98.5, 134.6]], "time": 1.2 },
+        { "do": "tweak", "what": "hermit", "shell": "none" },
+        { "do": "show", "what": "shell", "at": [101.5, 134.4] },
+        { "do": "move", "who": "hermit", "path": [[98.5, 134.6], [96, 134.8]], "time": 1.4 },
+        { "do": "tweak", "what": "hermit", "shed": false, "shell": "whelk" },
+        { "do": "move", "who": "hermit", "path": [[96, 134.8], [90, 136.5], [84, 139.5]], "time": 4, "exit": true },
+        { "do": "face", "dir": "camera" },
+        { "together": [ { "do": "anim", "anim": "shrug", "for": 1.6 }, { "do": "say", "text": "Suit yourself.", "for": 1.6 } ] },
+        { "do": "pickup", "what": "shell" },
+        { "do": "anim", "anim": "pocket", "for": 1 },
+        { "do": "hide", "what": "shell" }
+      ],
+      "else": [
+        { "do": "move", "who": "hermit", "path": [[102, 134.4], [95, 136], [89, 138], [83, 140]], "time": 6, "exit": true },
+        { "together": [ { "do": "anim", "anim": "cheer", "for": 1.6 }, { "do": "expression", "is": "happy", "for": 2.5 } ] },
+        { "do": "walk", "to": 103 },
+        { "do": "face", "dir": "left" },
+        { "do": "anim", "anim": "pickUp", "for": 0.6 },
+        { "do": "tweak", "what": "hermit", "shed": false },
+        { "do": "face", "dir": "camera" },
+        { "together": [ { "do": "anim", "anim": "phone", "for": 2.4 }, { "do": "think", "text": "...woooosh", "for": 2.2 } ] }
+      ]
+    }
+  ]
+});

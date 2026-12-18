@@ -455,6 +455,7 @@ function resetWildlife() {
   P.shell.honey = 0;
   // once found, the hive stays in the palm, with a few bees about it
   if (W.state && W.state.hive) Object.assign(P.hive, { state: 'palm', buzz: 0.6 });
+  if (typeof resetWildlife2 === 'function') resetWildlife2();   // wildlife2.js
 }
 
 // Where the hive hangs: under a frond just left of the coconuts, swaying with the palm.
@@ -463,6 +464,7 @@ function hiveSpot() { const a = art(); return a.nut ? palmXf({ x: a.nut.x - 6.5,
 function updateWildlife(dt) {
   const P = W.props, A = W.animals, g = W.wilson;
   updateWildDots(dt);
+  if (typeof updateWildlife2 === 'function') updateWildlife2(dt);
   // his stung behind fades of its own accord, over a few minutes
   if (g.swell > 0 && !(current && current.id === 'honey-trap')) g.swell = Math.max(0, g.swell - dt / 400);
   const h = P.hive;
@@ -628,6 +630,7 @@ function drawWildlifeMid(ctx, C) {
   drawNest(ctx, C);
   drawTurtle(ctx, C, W.animals.turtle);
   drawHatchlings(ctx, C);
+  if (typeof drawWildlife2Mid === 'function') drawWildlife2Mid(ctx, C);
 }
 // In front of Wilson: bees, butterflies, fireflies, honey, the rain cloud, his sore behind.
 function drawWildlifeFront(ctx, C) {
@@ -647,6 +650,7 @@ function drawWildlifeFront(ctx, C) {
   }
   const rc = A.raincloud;
   if (rc.visible) { if (rc.rain > 0) drawRainCurtain(ctx, rc.x + 1.5 * rc.size, rc.y + 4 * rc.size, 22 * rc.size, GROUND + 3, rc.rain, -1); drawRainCloud(ctx, rc.x, rc.y, rc.size); }
+  if (typeof drawWildlife2Front === 'function') drawWildlife2Front(ctx, C);
   drawWildDots(ctx, C, false);
 }
 function drawVisitorsFront(ctx, C) { for (const v of W.visitors) if (v.def && v.def.front) v.def.draw(ctx, C, v); }
