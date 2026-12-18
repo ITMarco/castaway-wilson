@@ -10,6 +10,10 @@
               tweak: zoom (0..1), page ("pizza", "sos", "return"), fine (0..1 a magnifier over the
               small print), ink (0..1 the SOS written out stroke by stroke), stamp (0..1 a rubber stamp
               coming down hard).
+   Help Wanted / Deja Vu (bottle-help, bottle-deja-vu): the same bottle with "empty": true (nothing
+              inside, so he has to write the letter himself), and the letter's page "help": HELP!, a
+              map of the island with the sea round it, an X out in the ocean ("mark" 0..1 draws the X
+              after the rest, two strokes) and his signature, which "fine" puts under the magnifier.
    Dark and Stormy (storm-night):
      weather  "wind" (0..1, on the weather block) slants the rain and bends the palm.
      fx bolt  a lightning strike from the sky (or "from" a point, such as a little cloud) to "at".
@@ -28,7 +32,7 @@
               push (true: it slides along in front of him, for walk with "anim": "push"). */
 
 W.props.bottle = { kind: 'bottle', state: 'hidden', x: 0, y: 0, rot: 0, cork: 0, scroll: 0, tilt: 0, water: null };
-W.props.letter = { kind: 'letter', state: 'hidden', x: 0, y: 0, rot: 0, zoom: 0, page: 'pizza', fine: 0, ink: 0, stamp: 0 };
+W.props.letter = { kind: 'letter', state: 'hidden', x: 0, y: 0, rot: 0, zoom: 0, page: 'pizza', fine: 0, ink: 0, stamp: 0, mark: 0 };
 W.props.leaf = { kind: 'leaf', state: 'hidden', x: 0, y: 0, rot: 0, flip: 0 };
 W.props.swag = { kind: 'swag', state: 'hidden', x: 0, y: 0, rot: 0 };
 W.props.trap = { kind: 'trap', state: 'hidden', x: 0, y: 0, rot: 0, prop: 0, string: false, lift: 0, over: false, rattle: 0 };
@@ -41,8 +45,8 @@ const BOLTS = [];
 
 function resetAdventures() {
   const P = W.props;
-  Object.assign(P.bottle, { state: 'hidden', rot: 0, cork: 0, scroll: 0, tilt: 0, water: null });
-  Object.assign(P.letter, { state: 'hidden', zoom: 0, page: 'pizza', fine: 0, ink: 0, stamp: 0 });
+  Object.assign(P.bottle, { state: 'hidden', rot: 0, cork: 0, scroll: 0, tilt: 0, water: null, empty: false });
+  Object.assign(P.letter, { state: 'hidden', zoom: 0, page: 'pizza', fine: 0, ink: 0, stamp: 0, mark: 0 });
   Object.assign(P.leaf, { state: 'hidden', rot: 0, flip: 0 });
   Object.assign(P.swag, { state: 'hidden', rot: 0 });
   Object.assign(P.trap, { state: 'hidden', rot: 0, prop: 0, string: false, lift: 0, over: false, rattle: 0, push: false });
@@ -132,13 +136,13 @@ function drawBottleAt(ctx, C, x, y, rot, p, k = PROP_SCALE) {
     ctx.rotate(rot);
     // the letter sliding out of the neck
     const sc = clamp(p.scroll || 0, 0, 1);
-    if (sc > 0.01) shape(ctx, paper, c => { c.rect(1.4 + sc * 3.6, -0.32, 2.4, 0.64); });
+    if (sc > 0.01 && !p.empty) shape(ctx, paper, c => { c.rect(1.4 + sc * 3.6, -0.32, 2.4, 0.64); });
     if ((p.cork || 0) < 0.5) shape(ctx, night ? '#7a5a3a' : '#b58650', c => { c.moveTo(2.95, -0.48); c.lineTo(3.75, -0.42); c.lineTo(3.75, 0.42); c.lineTo(2.95, 0.48); c.closePath(); });
     if (INK) { shape(ctx, glass, bottleShape); return; }
     ctx.globalAlpha = 0.82; shape(ctx, lin(ctx, 0, -1.1, 0, 1.1, [[0, lit(glass, 0.35)], [0.45, glass], [1, dim(glass, 0.35)]]), bottleShape); ctx.globalAlpha = 1;
     within(ctx, bottleShape, () => {
       // the rolled letter inside, tied with a red ribbon
-      if (sc < 0.99) { ctx.globalAlpha = 0.85; rect(ctx, -2.3 + sc * 3.6, -0.55, 3.2, 1.1, paper); ctx.globalAlpha = 1; rect(ctx, -0.9 + sc * 3.6, -0.55, 0.35, 1.1, night ? '#803030' : '#d23a3a'); }
+      if (sc < 0.99 && !p.empty) { ctx.globalAlpha = 0.85; rect(ctx, -2.3 + sc * 3.6, -0.55, 3.2, 1.1, paper); ctx.globalAlpha = 1; rect(ctx, -0.9 + sc * 3.6, -0.55, 0.35, 1.1, night ? '#803030' : '#d23a3a'); }
       // a little sand and seawater in the bottom, shine along the top
       ell(ctx, -1.2, 0.95, 2.2, 0.35, 'rgba(230,210,150,0.55)');
       curve(ctx, 0.28, 'rgba(255,255,255,0.75)', c => { c.moveTo(-2.6, -0.65); c.lineTo(1.1, -0.65); });
@@ -211,7 +215,7 @@ function drawLetterPaper(ctx, p) {
   for (const s of [-1, 1]) { const y = s * (h / 2 - 1.2); ctx.fillStyle = s < 0 ? 'rgba(255,255,255,0.35)' : 'rgba(120,90,40,0.25)'; ctx.fillRect(-w / 2, y - 1.2, w, 2.4); }
   // a water stain
   ctx.fillStyle = night ? 'rgba(110,90,60,0.25)' : 'rgba(190,150,80,0.22)'; ctx.beginPath(); ctx.ellipse(w * 0.3, h * 0.22, 6, 4, 0.4, 0, TAU); ctx.fill();
-  if (p.page === 'pizza') letterPizza(ctx, p, w, h); else letterSos(ctx, p, w, h);
+  if (p.page === 'pizza') letterPizza(ctx, p, w, h); else if (p.page === 'help') letterHelp(ctx, p, w, h); else letterSos(ctx, p, w, h);
   ctx.restore();
   ctx.beginPath(); sheet(ctx); ctx.strokeStyle = edge; ctx.lineWidth = 0.6; ctx.stroke();
   if (p.page === 'return') letterStamp(ctx, p);
@@ -271,6 +275,52 @@ function letterSos(ctx, p, w, h) {
   const wv = Math.sin(W.t * 8) * 0.6; ctx.moveTo(-3, -3.6); ctx.lineTo(-5, -6 + wv); ctx.moveTo(-3, -3.6); ctx.lineTo(-1, -6 - wv); ctx.stroke();
   ctx.restore();
   ctx.restore();
+}
+// His own cry for help, on a clean sheet from the briefcase: HELP! in charcoal, a map of the island
+// (palm, waves, a little man), an X out in the ocean (mark 0..1, after the rest) and his signature,
+// which a magnifier finds (fine 0..1) when the letter comes back to him.
+function letterHelp(ctx, p, w, h) {
+  const ink = clamp(p.ink || 0, 0, 1), col = '#2b2622', hand = '"Comic Sans MS", "Segoe Print", cursive';
+  ctx.save(); ctx.beginPath(); ctx.rect(-w / 2, -h / 2 - 2, w * ink, h + 4); ctx.clip();
+  ctx.save(); ctx.translate(-13, -8); ctx.rotate(-0.08);
+  ltText(ctx, 'HELP!', 0, 0, 9, col, hand, 'center', 'bold ');
+  ctx.restore();
+  ctx.strokeStyle = col; ctx.lineWidth = 0.6; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(-25, 0.6); ctx.quadraticCurveTo(-14, 0, -3, -1.6); ctx.stroke();
+  ltText(ctx, '\u2014 Wilson', -16, 12, 4.2, col, hand);
+  // the map: a frame, the sea in waves, the island with its palm, a compass arrow
+  ctx.save(); ctx.translate(13, 1); ctx.lineWidth = 0.45;
+  ctx.setLineDash([1.2, 0.8]); rrect(ctx, -14, -15, 28, 30, 1.5); ctx.stroke(); ctx.setLineDash([]);
+  for (const [x, y] of [[-9, -10], [-1, -12], [-10, 9], [3, 12], [9, 1], [-4, 12.5]]) { ctx.beginPath(); ctx.moveTo(x - 1.6, y); ctx.quadraticCurveTo(x - 0.8, y - 0.9, x, y); ctx.quadraticCurveTo(x + 0.8, y + 0.9, x + 1.6, y); ctx.stroke(); }
+  ctx.beginPath(); ctx.ellipse(-2, 4, 7, 2.6, 0, 0, TAU); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-0.5, 3.4); ctx.quadraticCurveTo(0.4, -1, -1, -4.6); ctx.stroke();
+  for (const a of [-2.7, -2, -1.2, -0.4]) { ctx.beginPath(); ctx.moveTo(-1, -4.6); ctx.quadraticCurveTo(-1 + Math.cos(a) * 2.4, -5.6 + Math.sin(a) * 2.4, -1 + Math.cos(a) * 4.2, -4.6 + Math.sin(a) * 3.2 + 1.4); ctx.stroke(); }
+  ctx.beginPath(); ctx.arc(-4.4, 1, 0.6, 0, TAU); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-4.4, 1.6); ctx.lineTo(-4.4, 3.4); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(10, 12); ctx.lineTo(10, 8); ctx.lineTo(9.2, 9.2); ctx.moveTo(10, 8); ctx.lineTo(10.8, 9.2); ctx.stroke();
+  ltText(ctx, 'N', 10, 6.4, 2.2, col, 'Arial, sans-serif', 'center', 'bold ');
+  ctx.restore();
+  ctx.restore();
+  // the X, out in the ocean, with a flourish: two strokes, a ring round it
+  const m = clamp(p.mark || 0, 0, 1);
+  if (m > 0) {
+    const x = 18.5, y = -7, s1 = clamp(m * 2.4, 0, 1), s2 = clamp(m * 2.4 - 1, 0, 1), s3 = clamp(m * 2.4 - 1.6, 0, 0.8) / 0.8;
+    ctx.strokeStyle = '#b8241c'; ctx.lineWidth = 1.1; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(x - 2.4, y - 2.4); ctx.lineTo(x - 2.4 + 4.8 * s1, y - 2.4 + 4.8 * s1); ctx.stroke();
+    if (s2 > 0) { ctx.beginPath(); ctx.moveTo(x + 2.4, y - 2.4); ctx.lineTo(x + 2.4 - 4.8 * s2, y - 2.4 + 4.8 * s2); ctx.stroke(); }
+    if (s3 > 0) { ctx.lineWidth = 0.45; ctx.beginPath(); ctx.ellipse(x, y, 4.2, 3.6, 0, -1.4, -1.4 + TAU * s3); ctx.stroke(); }
+  }
+  // the magnifier over the signature
+  const f = ease(clamp(p.fine || 0, 0, 1));
+  if (f > 0.02) {
+    const mx = lerp(-w / 2 - 12, -15, f), my = lerp(h / 2 + 10, 11.5, f), R = 8.5;
+    ctx.save(); ctx.beginPath(); ctx.arc(mx, my, R, 0, TAU); ctx.fillStyle = '#fbf3dc'; ctx.fill(); ctx.clip();
+    ltText(ctx, 'Wilson', mx, my + 0.4, 5.4, col, hand, 'center', 'bold ');
+    ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.beginPath(); ctx.ellipse(mx - 4, my - 4, 3.5, 1.6, -0.7, 0, TAU); ctx.fill();
+    ctx.restore();
+    ctx.strokeStyle = '#3a2a1a'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(mx, my, R, 0, TAU); ctx.stroke();
+    ctx.strokeStyle = '#8a5a2a'; ctx.lineWidth = 2.4; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(mx + R * 0.72, my + R * 0.72); ctx.lineTo(mx + R * 1.5, my + R * 1.5); ctx.stroke();
+  }
 }
 // RETURN TO SENDER, in red, slammed on at an angle (stamp 0..1: it comes down from big and faint).
 function letterStamp(ctx, p) {

@@ -27,7 +27,8 @@ const STATE_DEFAULTS = {
   bonks: 0,                    // things that have landed on Wilson's head
   pinches: 0,                  // times a crab has hung from him (nose or seat)
   forest_met: false,           // Forest has washed up and has a face (washed-up.js)
-  mummy_gull: false            // the gull Wilson taped up is out there, drifting (doctor-on-call.js)
+  mummy_gull: false,           // the gull Wilson taped up is out there, drifting (doctor-on-call.js)
+  help_sent: false             // his HELP! letter is out at sea in a bottle (bottle-help.js, bottle-deja-vu.js)
 };
 const STATE_KEY = 'state';
 
