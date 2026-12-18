@@ -672,3 +672,109 @@ castawayEpisode({
     }
   ]
 });
+
+// Full House: a flock of migrating swallows stops off in the palm. Wilson whistles at them, and four
+// of them come down and settle on him: his head, both shoulders and his hand. He stands stock still.
+// Then either he sneezes and they all scatter ("sneeze"), or he lifts the one on his hand up to
+// his face for a good look, and they leave in their own time ("hand").
+castawayEpisode({
+  "id": "full-house",
+  "title": "Full House",
+  "kind": "everyday",
+  "time": "day",
+  "weight": 0.8,
+  "script": [
+    { "do": "rise" },
+    { "do": "walk", "to": "palm", "offset": -12 },
+    { "do": "face", "dir": "camera" },
+    { "do": "anim", "anim": "stretch", "for": 1.6 },
+    { "do": "tweak", "what": "migrants", "play": "come" },
+    { "do": "anim", "anim": "idle", "for": 4 },
+    { "do": "anim", "anim": "lookUp", "for": 2.4 },
+    { "together": [ { "do": "anim", "anim": "happy", "for": 1.6 }, { "do": "say", "text": "♪ fweet fweet ♪", "for": 1.6 } ] },
+    { "do": "tweak", "what": "migrants", "play": "wilson" },
+    { "together": [ { "do": "anim", "anim": "palmUp", "for": 4.5 }, { "do": "expression", "is": "happy", "for": 4.5 } ] },
+    { "comment": "don't. move." },
+    { "together": [ { "do": "anim", "anim": "palmUp", "for": 2.5 }, { "do": "think", "icon": "!", "for": 2 } ] },
+    {
+      "if": { "variant": "sneeze", "chance": 0.5 },
+      "then": [
+        { "do": "anim", "anim": "palmUp", "for": 1 },
+        { "together": [
+          { "do": "anim", "anim": "sneeze", "for": 1.6 },
+          { "then": [ { "do": "wait", "for": 0.9 }, { "do": "tweak", "what": "migrants", "play": "go" } ] }
+        ] },
+        { "do": "anim", "anim": "stare", "for": 1.4 },
+        { "do": "anim", "anim": "sigh", "for": 2 }
+      ],
+      "else": [
+        { "do": "anim", "anim": "palmUp", "for": 2 },
+        { "together": [ { "do": "anim", "anim": "happy", "for": 1.4 }, { "do": "say", "text": "Hello, you.", "for": 1.4 } ] },
+        { "do": "tweak", "what": "migrants", "play": "go" },
+        { "do": "anim", "anim": "wave", "for": 3 },
+        { "do": "anim", "anim": "stare", "for": 1.5 }
+      ]
+    }
+  ]
+});
+
+// Turtle Taxi: a big sea turtle swims up to the beach and waits. Wilson wades out, climbs on and
+// rides her round the bay, waving. Then she either dives with him still on board and he swims
+// back, spluttering ("dive"), or she drops him back at the beach like a proper taxi ("home").
+castawayEpisode({
+  "id": "turtle-taxi",
+  "title": "Turtle Taxi",
+  "time": "day",
+  "weight": 0.9,
+  "scene": { "props": { "anvil": { "x": 206 } } },
+  "script": [
+    { "do": "rise" },
+    { "do": "walk", "to": "shore", "offset": 10 },
+    { "do": "face", "dir": "left" },
+    { "do": "anim", "anim": "stretch", "for": 2 },
+    { "do": "show", "what": "seaturtle", "at": [-140, 136] },
+    { "do": "move", "who": "seaturtle", "path": [[-140, 136], [-40, 135.5], [30, 135], [72, 135]], "time": 10, "float": true },
+    { "do": "anim", "anim": "startle", "for": 0.6 },
+    { "do": "think", "icon": "turtle", "for": 1.6 },
+    { "together": [ { "do": "anim", "anim": "cheer", "for": 1.4 }, { "do": "expression", "is": "happy", "for": 2 } ] },
+    { "do": "walk", "to": 76 },
+    { "do": "board", "what": "seaturtle" },
+    { "do": "anim", "anim": "sitIdle", "for": 1 },
+    { "comment": "giddy-up" },
+    { "together": [
+      { "do": "move", "who": "seaturtle", "path": [[72, 135], [30, 135.3], [-30, 135.6], [-80, 136]], "time": 9, "float": true },
+      { "then": [ { "do": "anim", "anim": "sitIdle", "for": 2.5 }, { "together": [ { "do": "anim", "anim": "sitIdle", "for": 2.5 }, { "do": "say", "text": "Yee-haw!", "for": 1.8 } ] }, { "do": "anim", "anim": "sitIdle", "for": 3 } ] }
+    ] },
+    { "do": "move", "who": "seaturtle", "path": [[-80, 136], [-96, 136.5], [-84, 137], [-50, 136.5]], "time": 4.5, "float": true },
+    {
+      "if": { "variant": "dive", "chance": 0.5 },
+      "then": [
+        { "do": "anim", "anim": "sitIdle", "for": 0.8 },
+        { "do": "tweak", "what": "seaturtle", "sink": 1, "for": 1.4 },
+        { "do": "fx", "kind": "splash", "at": "seaturtle" },
+        { "do": "hide", "what": "seaturtle" },
+        { "do": "board" },
+        { "do": "anim", "anim": "swim", "for": 0.1 },
+        { "together": [ { "do": "anim", "anim": "swim", "for": 1.6 }, { "do": "say", "kind": "grawlix", "for": 1.4 } ] },
+        { "do": "walk", "to": 84, "anim": "swim", "speed": 4.6 },
+        { "do": "walk", "to": 98 },
+        { "do": "face", "dir": "camera" },
+        { "do": "anim", "anim": "shake", "for": 1.4 },
+        { "together": [ { "do": "anim", "anim": "stare", "for": 2 }, { "do": "say", "text": "One star.", "for": 1.8 } ] }
+      ],
+      "else": [
+        { "do": "move", "who": "seaturtle", "path": [[-50, 136.5], [10, 135.5], [72, 135]], "time": 8, "float": true },
+        { "do": "board" },
+        { "do": "walk", "to": 96 },
+        { "do": "face", "dir": "left" },
+        { "together": [
+          { "do": "anim", "anim": "wave", "for": 3 },
+          { "do": "move", "who": "seaturtle", "path": [[72, 135], [30, 135.5], [-40, 136.5], [-110, 137]], "time": 7, "float": true }
+        ] },
+        { "do": "hide", "what": "seaturtle" },
+        { "do": "face", "dir": "camera" },
+        { "together": [ { "do": "anim", "anim": "happy", "for": 2 }, { "do": "say", "text": "Same time tomorrow?", "for": 2 } ] }
+      ]
+    }
+  ]
+});

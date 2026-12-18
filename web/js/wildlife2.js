@@ -332,3 +332,157 @@ function drawWildlife2Front(ctx, C) { drawBlownHat(ctx, C); drawPelican(ctx, C, 
 /* ---------------------------------------------------------------- the hat as a fact */
 FACT_KEYS.push('hat');
 { const f0 = facts; facts = function () { return Object.assign(f0(), { hat: W.hat }); }; }
+
+/* ================================================================= batch 3 */
+/* ---------------------------------------------------------------- a waterspout far out */
+// A dark cloud with a twisting funnel down to the sea and spray where it touches.
+addVisitor({
+  kind: 'waterspout', weight: 0.5, when: () => AMBIENT_EVERYDAY() && !(W.weather.rain > 0) && !W.visitors.some(v => v.kind === 'waterspout' || v.kind === 'thunder'),
+  spawn: (dir) => ({ x: lerp(view.left + 40, ISLAND.x - ISLAND.rx - 50, rnd()), dir, t: 0, life: 36, k: lerp(1.2, 1.6, rnd()) }),
+  update(v, dt) {
+    v.t += dt; v.x += v.dir * 1.2 * dt;
+    const reach = clamp(Math.min((v.t - 2) / 5, (v.life - 2) / 5), 0, 1);
+    if (reach > 0.95 && rnd() < dt * 14) wildDots.push({ k: 'spout', x: v.x + Math.sin(v.t * 1.3 + 2.4) * 3 * v.k + (rnd() - 0.5) * 3, y: HORIZON + 1, vx: (rnd() - 0.5) * 8, vy: -3 - rnd() * 6, g: 6, drag: 1, life: 1.2, max: 1.2, r: 0.4 + rnd() * 0.4, grow: 1.5 });
+  },
+  draw(ctx, C, v) {
+    const a = clamp(Math.min(v.t / 5, v.life / 5), 0, 1), n = night(), k = v.k, top = HORIZON - 30 * k, base = HORIZON + 1;
+    // how far down the funnel reaches: it lowers itself in, and lifts off again at the end
+    const reach = clamp(Math.min((v.t - 2) / 5, (v.life - 2) / 5), 0, 1);
+    drawRainCloud(ctx, v.x, top, 1.6 * k, a);
+    if (reach <= 0) return;
+    const bottom = lerp(top + 4, base, reach), col = n ? '120,130,150' : '170,178,190';
+    ctx.save(); ctx.globalAlpha = a;
+    const edge = (s, sgn) => { const y = lerp(top + 3, bottom, s), w = lerp(5 * k, 0.6 * k, Math.pow(s, 0.6)), sx = v.x + Math.sin(v.t * 1.3 + s * 2.4) * 3 * k * s; return [sx + sgn * w, y]; };
+    ctx.beginPath();
+    for (let i = 0; i <= 20; i++) { const [x, y] = edge(i / 20, -1); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+    for (let i = 20; i >= 0; i--) { const [x, y] = edge(i / 20, 1); ctx.lineTo(x, y); }
+    ctx.closePath();
+    const g = ctx.createLinearGradient(v.x - 5 * k, 0, v.x + 5 * k, 0);
+    g.addColorStop(0, `rgba(${col},0.35)`); g.addColorStop(0.5, `rgba(${col},0.8)`); g.addColorStop(1, `rgba(${col},0.35)`);
+    ctx.fillStyle = g; ctx.fill();
+    // the twist: a few bands spiralling down it
+    ctx.strokeStyle = n ? 'rgba(60,66,80,0.5)' : 'rgba(110,118,130,0.5)'; ctx.lineWidth = 0.3;
+    for (let b = 0; b < 6; b++) {
+      const s = ((b / 6 + v.t * 0.4) % 1), y = lerp(top + 3, bottom, s), w = lerp(5 * k, 0.6 * k, Math.pow(s, 0.6)), sx = v.x + Math.sin(v.t * 1.3 + s * 2.4) * 3 * k * s;
+      ctx.beginPath(); ctx.moveTo(sx - w, y); ctx.quadraticCurveTo(sx, y + 1.2 * k, sx + w, y + 0.4 * k); ctx.stroke();
+    }
+    // spray where it touches the sea
+    if (reach > 0.95) { ctx.globalAlpha = a * 0.6; ell(ctx, v.x + Math.sin(v.t * 1.3 + 2.4) * 3 * k, base, 4 * k, 1 * k, C.foam); }
+    ctx.restore();
+  }
+});
+
+/* ---------------------------------------------------------------- migrating birds */
+// Little songbirds on their way somewhere better stop off in the palm: they fly in, sit along the
+// fronds and chirp, and all take off together. In a story (W.animals.migrants) tweak "play":
+// "come" brings them in, "wilson" sends a few onto Wilson (head, shoulders, hand), "go" scatters them.
+const MIGRANT_PERCH = [[-22, -13], [-15, -20], [-7, -25], [1, -27], [9, -25], [16, -20], [23, -13], [29, -6], [-28, -7], [-11, -23]];
+function drawSongbird(ctx, x, y, dir, fly, k, t, chirp) {
+  const n = night(), body = n ? '#262a3a' : '#2a3458', belly = n ? '#9a98a0' : '#f6f0e4', wing = n ? '#1c2030' : '#1e2644', throat = n ? '#7a4a3a' : '#d8582a';
+  inked(ctx, () => scaled(ctx, x, y, () => {
+    ctx.scale(dir, 1);
+    if (!fly) { line(ctx, -0.1, -0.3, -0.2, 0.3, 0.12, '#3a2a20'); line(ctx, 0.3, -0.3, 0.3, 0.3, 0.12, '#3a2a20'); }
+    shape(ctx, wing, c => { c.moveTo(-0.6, -1); c.lineTo(-2, -1.4); c.lineTo(-1.8, -0.7); c.closePath(); });   // tail
+    ell(ctx, 0, -0.9, 1, 0.7, body); ell(ctx, 0.25, -0.7, 0.6, 0.4, belly);
+    ell(ctx, 0.85, -1.45, 0.48, 0.45, body); ell(ctx, 1.0, -1.15, 0.32, 0.22, throat);
+    shape(ctx, '#e8a030', c => { c.moveTo(1.25, -1.5); c.lineTo(1.7 + (chirp ? 0.1 : 0), chirp ? -1.7 : -1.45); c.lineTo(1.25, -1.3); c.closePath(); });
+    if (fly) { const w = Math.sin(t * 28) * 1.6; shape(ctx, wing, c => { c.moveTo(0.3, -1.1); c.lineTo(-0.9, -2.6 - w); c.lineTo(-0.8, -0.9); c.closePath(); }); }
+    else shape(ctx, wing, c => { c.moveTo(0.4, -1.1); c.quadraticCurveTo(-0.6, -1.4, -1.2, -0.8); c.quadraticCurveTo(-0.2, -0.6, 0.4, -0.8); c.closePath(); });
+    if (!INK) ell(ctx, 0.95, -1.55, 0.1, 0.1, '#1b1420');
+  }, k));
+}
+function newMigrants(n, dir) {
+  const top = palmTop();
+  return Array.from({ length: n }, (_, i) => {
+    const p = MIGRANT_PERCH[i % MIGRANT_PERCH.length];
+    return { x: top.x - dir * (140 + i * 7), y: top.y - 40 - rnd() * 20, px: p[0], py: p[1], landed: false, delay: i * 0.25, dir, chirp: 0, hop: rnd() * 9, on: null };
+  });
+}
+// Where a bird is headed: its spot on a frond, or on Wilson.
+function migrantTarget(b) {
+  if (b.on) { const a = anchor(b.on.at); return { x: a.x + b.on.dx, y: a.y + b.on.dy }; }
+  const top = palmTop(), sway = (W.palm.sway || 0) * 6;
+  return { x: top.x + b.px + sway * (1 + b.py / 10), y: top.y + b.py + Math.abs(b.px) * 0.05 };
+}
+function updateMigrants(m, dt) {
+  m.t = (m.t || 0) + dt;
+  for (const b of m.birds) {
+    if (m.gone) { b.landed = false; b.x += b.dir * 40 * dt; b.y -= (14 + b.delay * 6) * dt; continue; }
+    if ((b.delay -= dt) > 0) continue;
+    const to = migrantTarget(b);
+    if (!b.landed) {
+      const dx = to.x - b.x, dy = to.y - b.y, d = Math.hypot(dx, dy), sp = Math.min(d, 45 * dt);
+      if (d > 0.01) { b.x += dx / d * sp; b.y += dy / d * sp - Math.sin(Math.min(1, d / 60) * Math.PI) * 4 * dt; b.dir = dx >= 0 ? 1 : -1; }
+      if (d < 0.5) b.landed = true;
+    } else {
+      b.x = to.x; b.y = to.y;
+      if (rnd() < dt * 0.5) b.chirp = 0.3;
+      if (rnd() < dt * 0.15) b.dir = -b.dir;
+    }
+    b.chirp = Math.max(0, b.chirp - dt);
+  }
+}
+function drawMigrants(ctx, m) { for (const b of m.birds) drawSongbird(ctx, b.x, b.y, b.dir, !b.landed, 1.7, W.t + b.hop, b.chirp > 0); }
+addVisitor({
+  kind: 'migrants', weight: 0.8, front: true,
+  when: () => AMBIENT_EVERYDAY() && !W.palm.gone && !(W.palm.fall > 0) && !W.animals.migrants.on && !W.visitors.some(v => v.kind === 'migrants'),
+  spawn: (dir) => ({ dir, birds: newMigrants(6 + Math.floor(rnd() * 4), dir), life: 34, gone: false }),
+  update(v, dt) {
+    if (!v.gone && (v.life < 7 || W.palm.shake > 0.1)) v.gone = true;
+    updateMigrants(v, dt);
+    if (v.gone && v.birds.every(b => b.y < view.top - 5)) v.life = 0;
+  },
+  draw(ctx, C, v) { drawMigrants(ctx, v); }
+});
+W.animals.migrants = { kind: 'migrants', visible: false, x: 0, y: 0, play: null, on: false, m: null };
+
+/* ---------------------------------------------------------------- a sea turtle to ride */
+// "seaturtle": a big sea turtle as a prop, so Wilson can "board" it. Move it with "float": true
+// along the waterline (y about 135); tweak "sink" (0..1) to take it under. "deck" is where he sits.
+W.props.seaturtle = { kind: 'seaturtle', state: 'hidden', x: 0, y: 0, rot: 0, sink: 0, deck: 6.4, dir: -1, lastX: 0, phase: 0 };
+REST_HEIGHT.seaturtle = 0;
+function drawSeaTurtle(ctx, C) {
+  const p = W.props.seaturtle; if (p.state === 'hidden') return;
+  const sink = p.sink || 0;
+  // drawn half again as big as the nesting turtle: a big old one, big enough to sit on
+  ctx.save(); ctx.translate(p.x, p.y); ctx.scale(1.8, 1.8); ctx.translate(-p.x, -p.y);
+  drawTurtle(ctx, C, { visible: true, x: p.x, y: p.y + 2.5 + sink * 6, water: p.y, dir: p.dir, crawl: true, phase: p.phase, sink: 0 });
+  ctx.restore();
+  // a wake behind her when she swims
+  if (p.moving) { ctx.globalAlpha = 0.5; ell(ctx, p.x - p.dir * 9, p.y + 0.4, 4, 0.6, C.foam); ctx.globalAlpha = 1; }
+}
+
+/* ---------------------------------------------------------------- hooks for batch 3 */
+{
+  const reset2 = resetWildlife2, update2 = updateWildlife2, mid2 = drawWildlife2Mid, front2 = drawWildlife2Front;
+  resetWildlife2 = function () {
+    reset2();
+    Object.assign(W.animals.migrants, { play: null, on: false, m: null });
+    Object.assign(W.props.seaturtle, { state: 'hidden', sink: 0, rot: 0 });
+  };
+  updateWildlife2 = function (dt) {
+    update2(dt);
+    // the story flock
+    const mg = W.animals.migrants;
+    if (mg.play) {
+      const play = mg.play; mg.play = null;
+      if (play === 'come') { mg.on = true; mg.m = { birds: newMigrants(9, -1), gone: false }; }
+      if (play === 'wilson' && mg.m) {
+        const spots = [{ at: 'wilson.head', dx: 0.5, dy: -3.6 }, { at: 'wilson.head', dx: -4.5, dy: 4.5 }, { at: 'wilson.head', dx: 4.5, dy: 4.5 }, { at: 'wilson.hand', dx: 0, dy: -0.8 }];
+        mg.m.birds.slice(0, spots.length).forEach((b, i) => { b.on = spots[i]; b.landed = false; b.delay = i * 0.7; });
+      }
+      if (play === 'go' && mg.m) mg.m.gone = true;
+    }
+    if (mg.m) { updateMigrants(mg.m, dt); if (mg.m.gone && mg.m.birds.every(b => b.y < view.top - 5)) { mg.m = null; mg.on = false; } }
+    // the turtle: rowing when she moves, facing the way she goes
+    const tu = W.props.seaturtle;
+    if (tu.state !== 'hidden') {
+      const dx = tu.x - tu.lastX; tu.lastX = tu.x; tu.moving = Math.abs(dx) > 0.002;
+      if (tu.moving) { tu.dir = dx > 0 ? 1 : -1; tu.phase += dt * 4; }
+      if (W.wilson.ride === 'seaturtle') W.wilson.dir = tu.dir;   // he faces the way she swims
+      tu.rot = 0;
+    }
+  };
+  drawWildlife2Mid = function (ctx, C) { mid2(ctx, C); drawSeaTurtle(ctx, C); };
+  drawWildlife2Front = function (ctx, C) { front2(ctx, C); if (W.animals.migrants.m) drawMigrants(ctx, W.animals.migrants.m); };
+}
