@@ -190,6 +190,14 @@ git push origin v1.1.0
 
 The release carries two assets: `CastawayWilson-<version>-win-x64.zip` (what the auto-updater downloads; keep that name) and `CastawayWilson-<version>-setup.exe` (the installer for first-time users). `./build.ps1 -Version 1.1.0 -Zip -Installer` builds both locally.
 
+### Code signing
+
+Unsigned, Windows SmartScreen warns on the first download ("Windows protected your PC"). Signing is optional and off by default; nothing changes until it is configured.
+
+- **Locally:** `./build.ps1 -Installer -Sign` signs `CastawayWilson.exe`, `.scr` and the setup.exe with `signtool` (Windows SDK). Give it a certificate in your store (`-CertificateThumbprint`, also for certificates on a token or in a cloud HSM that shows up in the store), a `.pfx` (`-PfxPath`, password in `$env:CASTAWAY_SIGN_PFX_PASSWORD`; fine for a self-signed test certificate), or Azure Artifact Signing (`-ArtifactSigningMetadata signing.json -ArtifactSigningDlib <path>\Azure.CodeSigning.Dlib.dll`, signed in with `az login`). The same settings can come from `CASTAWAY_SIGN_*` environment variables. `-SkipBuild` packages what is already in `dist`, so files can be signed between the build and the packaging.
+- **Releases:** `release.yml` builds, signs the exe and scr with `azure/artifact-signing-action`, packages the zip and installer with `-SkipBuild`, then signs the installer. The signing steps run only when the repository variable `ARTIFACT_SIGNING_ACCOUNT` is set; the workflow file lists the variables and secrets it needs (OIDC sign-in, no password stored).
+- A signature does not buy instant SmartScreen trust: reputation builds up over releases signed with the same identity. EV certificates no longer skip that either.
+
 ### The installer
 
 `installer/CastawayWilson.iss` is an [Inno Setup 6](https://jrsoftware.org/isinfo.php) script. `./build.ps1 -Installer` compiles it after publishing; if `ISCC.exe` is not found it installs Inno Setup with `winget install JRSoftware.InnoSetup` first. The `windows-latest` runner has Inno Setup preinstalled, and `.github/workflows/installer-check.yml` builds the installer on every push to `test` that touches `host/`, `installer/` or `build.ps1` (download it from the run's Artifacts).

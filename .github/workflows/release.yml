@@ -9,8 +9,17 @@ on:
     tags:
       - 'v*.*'
 
+# Code signing is optional and off until it is configured. To sign with Azure Artifact Signing
+# (formerly Trusted Signing), add these in Settings > Secrets and variables > Actions:
+#   variables: ARTIFACT_SIGNING_ENDPOINT (e.g. https://weu.codesigning.azure.net/),
+#              ARTIFACT_SIGNING_ACCOUNT, ARTIFACT_SIGNING_PROFILE
+#   secrets:   AZURE_CLIENT_ID, AZURE_TENANT_ID, AZURE_SUBSCRIPTION_ID (an app registration with a
+#              federated credential for this repository, given the Certificate Profile Signer role
+#              on the signing account)
+# Without ARTIFACT_SIGNING_ACCOUNT the signing steps are skipped and the release is unsigned, as before.
 permissions:
   contents: write
+  id-token: write   # only used to sign in to Azure for signing
 
 jobs:
   release:
@@ -22,9 +31,47 @@ jobs:
         with:
           dotnet-version: '10.0.x'
 
-      - name: Build and package
+      - name: Build
         shell: pwsh
-        run: ./build.ps1 -Version '${{ github.ref_name }}' -Zip -Installer
+        run: ./build.ps1 -Version '${{ github.ref_name }}'
+
+      - name: Sign in to Azure (code signing)
+        if: ${{ vars.ARTIFACT_SIGNING_ACCOUNT != '' }}
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Sign the screensaver (exe and scr)
+        if: ${{ vars.ARTIFACT_SIGNING_ACCOUNT != '' }}
+        uses: azure/artifact-signing-action@v2
+        with:
+          endpoint: ${{ vars.ARTIFACT_SIGNING_ENDPOINT }}
+          signing-account-name: ${{ vars.ARTIFACT_SIGNING_ACCOUNT }}
+          certificate-profile-name: ${{ vars.ARTIFACT_SIGNING_PROFILE }}
+          files-folder: ${{ github.workspace }}\dist
+          files-folder-filter: exe,scr
+          file-digest: SHA256
+          timestamp-rfc3161: http://timestamp.acs.microsoft.com
+          timestamp-digest: SHA256
+
+      - name: Package (zip and installer)
+        shell: pwsh
+        run: ./build.ps1 -Version '${{ github.ref_name }}' -SkipBuild -Zip -Installer
+
+      - name: Sign the installer
+        if: ${{ vars.ARTIFACT_SIGNING_ACCOUNT != '' }}
+        uses: azure/artifact-signing-action@v2
+        with:
+          endpoint: ${{ vars.ARTIFACT_SIGNING_ENDPOINT }}
+          signing-account-name: ${{ vars.ARTIFACT_SIGNING_ACCOUNT }}
+          certificate-profile-name: ${{ vars.ARTIFACT_SIGNING_PROFILE }}
+          files-folder: ${{ github.workspace }}\dist
+          files-folder-filter: exe
+          file-digest: SHA256
+          timestamp-rfc3161: http://timestamp.acs.microsoft.com
+          timestamp-digest: SHA256
 
       - name: Publish release
         shell: pwsh
