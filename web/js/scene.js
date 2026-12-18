@@ -66,6 +66,7 @@ function bubbleAnchor(who) {
     const sh = who === 'ship2' ? W.ship2 : W.ship, k = sh.near ? 2.6 : 1, d = sh.dir || 1;
     return { x: sh.x - 2.6 * k * d, y: HORIZON + 9 * (sh.near || 0) - 6.5 * k, d };
   }
+  if (who === 'goldfish' || who === 'mermaid' || who === 'gull') return fishBubbleAnchor(who);
   if (who === 'ranger') { const r = W.animals.ranger; return { x: r.x + (r.dir || 1) * 1, y: r.y - 40 * RANGER_K, d: r.dir || 1 }; }
   const r = W.wilson.rig; return { x: r.head.x, y: r.head.y - 4 * WILSON_SCALE, d: r.front ? 1 : r.d };
 }
@@ -209,10 +210,18 @@ function drawBubbles(ctx, C, t, skin) {
         ctx.fillStyle = '#d42a22'; ctx.fillRect(-0.9, -2.7, 1.8, 5.4); ctx.fillRect(-2.7, -0.9, 5.4, 1.8);
       }
       else if (drawXmasIcon(ctx, b, t)) { /* xmas.js */ }
+      else if (drawGoldfishIcon(ctx, b, t)) { /* goldfish.js */ }
       else if (b.icon === 'x') { line(ctx, -2.5, -2.5, 2.5, 2.5, 1.4, C.grawlix); line(ctx, -2.5, 2.5, 2.5, -2.5, 1.4, C.grawlix); }
       else { const w = (b.icon || '?').length; text(ctx, b.icon || '?', 0, 0.5, w > 3 ? Math.max(3.5, 26 / w) : 8, C.ink, skin.font); }   // a word shrinks to fit the cloud
     } else {
-      // speech bubble: grawlix or text
+      // speech bubble: a picture (goldfish.js: air bubbles, for talking under water), grawlix or text
+      if (b.icon && b.kind === 'speech') {
+        shape(ctx, C.ink, c => { c.moveTo(-d * 4, 3.5); c.lineTo(-d * 8, 9); c.lineTo(-d * 1, 3.5); });
+        ell(ctx, 0, 0, 11.5, 5.8, C.ink); ell(ctx, 0, 0, 10.8, 5.1, C.bubble);
+        shape(ctx, C.bubble, c => { c.moveTo(-d * 3.6, 3.2); c.lineTo(-d * 7, 7.6); c.lineTo(-d * 1.6, 3.2); });
+        drawSpeechIcon(ctx, b, t, C);
+        ctx.restore(); continue;
+      }
       let txt = b.text || '...';
       if (b.kind === 'grawlix') { const n = Math.floor(b.t * 5); txt = ''; for (let i = 0; i < 4; i++) txt += GRAWLIX[(n * 3 + i * 5) % GRAWLIX.length]; }
       // a longer line gets a wider bubble, in smaller letters; "\n" breaks it into lines and the bubble grows taller
@@ -239,7 +248,8 @@ function fx(kind, at) {
   } else if (kind === 'dust') {
     for (let i = 0; i < 7; i++) P.push({ k: 'dust', x: at.x + (rnd() - 0.5) * 12, y: at.y, vx: (rnd() - 0.5) * 40, vy: -14 - rnd() * 24, g: 50, life: 0.6, max: 0.6 });
   } else if (kind === 'feathers') {
-    for (let i = 0; i < 4; i++) P.push({ k: 'feather', x: at.x, y: at.y, vx: (rnd() - 0.5) * 18, vy: -8 - rnd() * 8, g: 10, life: 2.2, max: 2.2, ph: rnd() * 6 });
+    // a proper puff of them: plenty, spread wide, drifting down slowly before they fade
+    for (let i = 0; i < 11; i++) { const life = 2.4 + rnd() * 1.4; P.push({ k: 'feather', x: at.x + (rnd() - 0.5) * 3, y: at.y + (rnd() - 0.5) * 2, vx: (rnd() - 0.5) * 26, vy: -6 - rnd() * 12, g: 8, drag: 0.9, life, max: life, ph: rnd() * 6 }); }
   } else if (kind === 'sand') {
     P.push({ k: 'sand', x: at.x, y: at.y, vx: at.vx * 1.3, vy: -48 - rnd() * 26, g: G, life: 0.8, max: 0.8 });
   } else if (kind === 'z') {
@@ -291,6 +301,34 @@ function updateParts(dt) {
     if (p.drag) { const f = Math.max(0, 1 - p.drag * dt); p.vx *= f; p.vy *= f; }
   }
 }
+// A loose gull feather, see-sawing as it drifts down: a curved quill, a soft vane wider on one
+// side, a grey tip, the barbs showing and a split or two in the vane.
+function drawFeather(ctx, p, K, C) {
+  const night = W.time === 'night', L = 1.8 * K, a = p.ph + Math.sin(W.t * 4 + p.ph) * 0.6, flip = 0.85 + 0.15 * Math.cos(W.t * 3 + p.ph);
+  ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(a); ctx.scale(1, flip * (p.ph > 3 ? 1 : -1));
+  // the shaft: a gentle curve, bare at the quill end
+  const sh = u => ({ x: lerp(-1.25, 1, u) * L, y: -Math.sin(u * Math.PI) * 0.22 * L + u * 0.05 * L });
+  // the vane hugs the shaft from a third of the way along to the tip: broad on the outside of the
+  // curve, narrow inside, ragged where the barbs have parted
+  const vane = c => {
+    const top = [], bot = [];
+    for (let i = 0; i <= 10; i++) { const u = 0.3 + 0.7 * i / 10, q = sh(u), w = Math.sin(Math.min(1, (u - 0.3) / 0.62) * Math.PI * 0.5) * (u > 0.92 ? Math.cos((u - 0.92) / 0.08 * Math.PI * 0.5) : 1);
+      const notch = (i === 4 || i === 7) ? 0.6 : 1;
+      top.push([q.x, q.y - w * 0.34 * L * notch]); bot.push([q.x, q.y + w * 0.2 * L]); }
+    c.moveTo(top[0][0], top[0][1]); for (const [x, y] of top) c.lineTo(x, y); for (let i = bot.length - 1; i >= 0; i--) c.lineTo(bot[i][0], bot[i][1]); c.closePath();
+  };
+  const white = C.gull || '#f4f4f0', ink = night ? '#1a1c2a' : '#4a4e5c';
+  ctx.beginPath(); vane(ctx); ctx.fillStyle = white; ctx.fill();
+  ctx.save(); ctx.beginPath(); vane(ctx); ctx.clip();
+  ctx.fillStyle = night ? 'rgba(70,80,110,0.35)' : 'rgba(150,160,180,0.35)'; const t0 = sh(0.88); ctx.beginPath(); ctx.arc(t0.x + 0.3 * L, t0.y, 0.45 * L, 0, TAU); ctx.fill();   // a grey tip
+  ctx.strokeStyle = night ? 'rgba(60,70,95,0.4)' : 'rgba(130,138,155,0.5)'; ctx.lineWidth = 0.04 * K;
+  for (let i = 0; i < 8; i++) { const q = sh(0.34 + i * 0.08); ctx.beginPath(); ctx.moveTo(q.x, q.y); ctx.lineTo(q.x + 0.22 * L, q.y - 0.4 * L); ctx.moveTo(q.x, q.y); ctx.lineTo(q.x + 0.16 * L, q.y + 0.25 * L); ctx.stroke(); }
+  ctx.restore();
+  ctx.beginPath(); vane(ctx); ctx.strokeStyle = ink; ctx.lineWidth = 0.07 * K; ctx.lineJoin = 'round'; ctx.stroke();
+  ctx.beginPath(); for (let i = 0; i <= 12; i++) { const q = sh(i / 12); i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y); }
+  ctx.strokeStyle = night ? '#4a4e5e' : '#6e685a'; ctx.lineWidth = 0.1 * K; ctx.lineCap = 'round'; ctx.stroke();
+  ctx.restore();
+}
 function drawParts(ctx, C, skin) {
   const K = PROP_SCALE;
   for (const p of W.parts) {
@@ -299,7 +337,7 @@ function drawParts(ctx, C, skin) {
     if (p.k === 'flash') star(ctx, p.x, p.y, 7 * K * (1.4 - k), C.bubble);
     else if (p.k === 'star') inked(ctx, () => star(ctx, p.x, p.y, 2.2 * K * (0.4 + k), C.star));
     else if (p.k === 'dust' || p.k === 'sand') ell(ctx, p.x, p.y, 1.1 * K, 0.9 * K, C.sandDark);
-    else if (p.k === 'feather') line(ctx, p.x - 1.2 * K, p.y, p.x + 1.2 * K, p.y - 0.6 * K, 0.8 * K, C.gull);
+    else if (p.k === 'feather') drawFeather(ctx, p, K, C);
     else if (p.k === 'rain') line(ctx, p.x, p.y - 1.6, p.x, p.y, 0.35, '#7fb6e8');
     else if (p.k === 'pour') line(ctx, p.x + 0.7, p.y - 3.6, p.x, p.y, 0.3, W.time === 'night' ? '#9fb2d6' : '#c9ddf0');
     else if (p.k === 'burst') line(ctx, p.x + 0.3, p.y - 4.5, p.x, p.y, 0.5, W.time === 'night' ? '#8fb0e0' : '#9ccaf2');

@@ -92,6 +92,8 @@ function outfitHeadwear(ctx, kind, s) {
     ctx.beginPath(); ctx.ellipse(cx, cy, 68, 50, 0, Math.PI, TAU); ctx.closePath(); outline(col);
     ell(ctx, cx - 18, cy - 32, 22, 8, 'rgba(255,255,255,0.3)', -0.25);
     ell(ctx, cx, cy - 50, 6, 4, mixHex(col, '#000000', 0.3));
+  } else if (kind === 'huntercap') {
+    hunterCap(ctx, s);
   } else if (kind === 'bandage') {
     // a head bandage after a knock: wound round the forehead, knotted at the back, a plaster on top
     const f = { x: s.cx - s.rx - 2, y: s.cy - 2 }, bk = { x: s.cx + s.rx + 2, y: s.cy - 4 };
@@ -162,6 +164,8 @@ function drawOutfitExtra(ctx, r) {
     ell(ctx, end.x, end.y, 0.75 * S, 0.75 * S, '#140c08'); ell(ctx, end.x, end.y, 0.55 * S, 0.55 * S, nc('#c9d2d8'));
   } else if (o.extra === 'badge') {
     const b = at(1.8, 1.8); star(ctx, b.x, b.y, 0.9 * S, nc('#e8c040'));
+  } else if (o.extra === 'vest') {
+    hunterVest(ctx, r, at);
   } else if (o.extra === 'apron') {
     const a = at(-1.6, 2.2), b = at(1.8, 2.2), c = at(2.2, 7.6), e = at(-2.0, 7.6);
     ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.lineTo(c.x, c.y); ctx.lineTo(e.x, e.y); ctx.closePath();

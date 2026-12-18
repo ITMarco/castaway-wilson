@@ -108,9 +108,13 @@ function drawHog(ctx, C, h) {
 /* -------------------------------------------------- the bird, the spit roast */
 // A plucked bird ready for the fire: pale, goose-pimpled, little drumsticks in the air; it turns
 // golden as it cooks (cooked 0..1).
-function drawBird(ctx, C) {
+function drawBird(ctx, C, fromSpit) {
   const p = W.props.bird;
-  if (p.state === 'hidden' || !drawNow(p)) return;
+  if (p.state === 'hidden') return;
+  // on the spit it roasts behind Wilson: drawSpit draws it, the front pass leaves it out
+  const sp = W.props.spit, onSpit = p.state === 'rest' && sp.state !== 'hidden' && Math.abs(p.x - sp.x) < 12 * PROP_SCALE && p.y < sp.y - 4;
+  if (onSpit !== !!fromSpit) return;
+  if (!drawNow(p)) return;
   const held = p.state === 'held', a = held ? heldFood(p) : p, n = p.bites || 0;
   const skin = mixHex('#f3d7c4', '#c8792e', p.cooked || 0);
   inked(ctx, () => scaled(ctx, a.x, a.y, () => {
@@ -121,7 +125,8 @@ function drawBird(ctx, C) {
     }
     bitten(ctx, biteRow(n, -3.6, 1.4, -0.3, 0.6), 1.2, () => {
     const leg = (x0, y0, x1, y1) => { line(ctx, x0, y0, x1, y1, 1.3, dim(skin, 0.1)); line(ctx, x1, y1, x1 + (x1 - x0) * 0.35, y1 + (y1 - y0) * 0.35, 0.45, '#f6eee0'); };
-    leg(1.4, 0.6, 3.2, 1.8); leg(-1.2, 0.9, -2.6, 2.2);
+    if (!p.torn) leg(1.4, 0.6, 3.2, 1.8);   // torn: that drumstick has been pulled off (the goldfish's share)
+    leg(-1.2, 0.9, -2.6, 2.2);
     shape(ctx, lin(ctx, 0, -2.4, 0, 1.6, [[0, lit(skin, 0.3)], [0.55, skin], [1, dim(skin, 0.25)]]), c => blob(c, [[-3.4, 0.4], [-3, -1.4], [-0.6, -2.4], [2.4, -2.1], [3.6, -0.4], [2.2, 1.4], [-1.6, 1.6]]));
     if (INK) return;
     curve(ctx, 0.2, dim(skin, 0.3), c => { c.moveTo(-1.6, -0.6); c.quadraticCurveTo(0.2, 0.4, 1.8, -0.4); });
@@ -141,7 +146,9 @@ function drawSpit(ctx, C) {
     for (const sx of [-10, 10]) { line(ctx, x + sx * k, y, x + sx * k, top, 0.9, wood); line(ctx, x + sx * k, top + 1.2, x + (sx - 1.4) * k, top - 1.4, 0.7, wood); line(ctx, x + sx * k, top + 1.2, x + (sx + 1.4) * k, top - 1.4, 0.7, wood); }
   });
   const eaten = p.eaten || 0, meat = mixHex('#e7a48e', '#8a4418', p.cooked || 0), turn = Math.sin(W.t * 1.6) * 0.15;
-  if (eaten < 1) inked(ctx, () => scaled(ctx, x, top + 1.6 * k, () => {
+  // "bare": true is the spit without the hog, for something else to roast on it
+  if (p.bare) { /* nothing on it but the pole */ }
+  else if (eaten < 1) inked(ctx, () => scaled(ctx, x, top + 1.6 * k, () => {
     const sc = 1 - eaten * 0.75; ctx.scale(sc, sc);
     shape(ctx, lin(ctx, 0, -3.5 + turn, 0, 3.5, [[0, lit(meat, 0.3)], [0.5, meat], [1, dim(meat, 0.3)]]), c => blob(c, [[-7, 0.4], [-6, -2.6], [-1, -3.6], [4.4, -3], [7.2, -1], [7.4, 1.2], [4, 2.8], [-4.6, 2.6]]));
     line(ctx, -3.4, 2.2, -4.2, 4, 0.9, dim(meat, 0.15)); line(ctx, 3.2, 2.4, 4, 4.2, 0.9, dim(meat, 0.15));
@@ -155,6 +162,7 @@ function drawSpit(ctx, C) {
     inked(ctx, () => scaled(ctx, x, top + 1.6 * k, () => { for (let i = 0; i < 4; i++) curve(ctx, 0.35, '#efe6d4', c => { const sx = -2.4 + i * 1.6; c.moveTo(sx, -1.6); c.quadraticCurveTo(sx + 0.8, 0, sx, 1.6); }); }));
   }
   line(ctx, x - 12 * k, top + 1.2, x + 12 * k, top + 1.2, 0.45, '#5a4632');
+  drawBird(ctx, C, true);   // anything roasting on it
 }
 
 /* ------------------------------------------------------------ the lifeboat */

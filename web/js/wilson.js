@@ -335,6 +335,7 @@ function rig(g) {
   // a rod or stick in his hand runs across his fist: the wrist turns to it (see sheetRig's arm)
   const ca = g === W.wilson ? carryAxis(g, p, d) : null;   // a shaft he carries (stash.js)
   if (ca && !p.gripR) p.gripR = ca;
+  if (!p.gripR && p.gear === 'net') { const a = p.net != null ? p.net : 1; p.gripR = { x: d * Math.cos(a), y: -Math.sin(a) }; }
   if (!p.gripR && W.props.rod.state === 'held') { const a = p.rod != null ? p.rod : 0.95; p.gripR = { x: d * Math.cos(a), y: -Math.sin(a) }; }
   if (sheetWilson()) sheetRig(r, p, fat, planted ? fy : null, g.popped);
   if (r.tool) r.tool.wet = !!g.scoopWet;
@@ -602,6 +603,8 @@ function sheetRig(r, p, fat = 0, ground, popped) {
     if (to === 'tool' && r.tool) T = a === r.armL ? r.tool.gripL : r.tool.gripR;
     if (to === 'stash' || to === 'pocket' || to === 'grab' || to === 'bookLow' || to === 'bookHigh') { const m = stashReach(r, p, to); T = { x: lerp(m.x, T.x, away || 0), y: lerp(m.y, T.y, away || 0) }; }
     if (to === 'mouth') { const m = { x: r.mouth.x + d * 1.4 * WILSON_SCALE, y: r.mouth.y + 0.5 }; T = { x: lerp(m.x, T.x, away || 0), y: lerp(m.y, T.y, away || 0) }; }
+    // the goldfish stories' reaches: the bowl's rim, a reed at his lips, his hat, cupped hands (goldfish.js)
+    if (to && typeof fishReach === 'function') { const m = fishReach(r, p, to); if (m) T = { x: lerp(m.x, T.x, away || 0), y: lerp(m.y, T.y, away || 0) }; }
     const solve = (T, extra) => {
       let vx = T.x - S0.x, vy = T.y - S0.y; const len = Math.hypot(vx, vy) || 1; vx /= len; vy /= len;
       const D = Math.max(Math.abs(L1 - L2) + 0.5, Math.min(len, (L1 + L2) * 0.985));
@@ -856,6 +859,7 @@ function drawHeldProps(ctx, C) {
     drawRod(ctx, C); drawStick(ctx, C); drawSmallProps(ctx, C); drawPhone(ctx, C); drawSandwich(ctx, C); drawBird(ctx, C);
     for (const key of ['coconut', 'shell']) { const p = W.props[key]; if (p.state === 'held') drawCoconut(ctx, C, p.x, p.y, p.rot, p.kind); }
     if (W.props.forest.state === 'held') drawForest(ctx, C);
+    drawFishTalesHeld(ctx, C);
   } finally { HELD_PASS = false; }
 }
 function drawWilson(ctx, C) {
@@ -874,6 +878,7 @@ function drawWilson(ctx, C) {
     drawXf(ctx, A.upper, null, outfitImg(A.upper.part.img, fit)); drawXf(ctx, A.cap, null, outfitImg(A.cap.part.img, fit)); drawXf(ctx, A.fore, null, outfitImg(A.fore.part.img, fit));
     elbowJoint(ctx, A);
     if (gear === 'shovel' && !dark) drawShovel(ctx, r);
+    if (gear === 'net' && !dark) drawNetGear(ctx, r);
     if (gear === 'bucket' && !dark) drawBucket(ctx, other, A, r.d);
     if (!dark) { const keep = TINT; TINT = null; drawHeldProps(ctx, C); TINT = keep; }
     drawXf(ctx, A.hand);
