@@ -108,9 +108,13 @@ function drawHog(ctx, C, h) {
 /* -------------------------------------------------- the bird, the spit roast */
 // A plucked bird ready for the fire: pale, goose-pimpled, little drumsticks in the air; it turns
 // golden as it cooks (cooked 0..1).
-function drawBird(ctx, C) {
+function drawBird(ctx, C, fromSpit) {
   const p = W.props.bird;
-  if (p.state === 'hidden' || !drawNow(p)) return;
+  if (p.state === 'hidden') return;
+  // on the spit it roasts behind Wilson: drawSpit draws it, the front pass leaves it out
+  const sp = W.props.spit, onSpit = p.state === 'rest' && sp.state !== 'hidden' && Math.abs(p.x - sp.x) < 12 * PROP_SCALE && p.y < sp.y - 4;
+  if (onSpit !== !!fromSpit) return;
+  if (!drawNow(p)) return;
   const held = p.state === 'held', a = held ? heldFood(p) : p, n = p.bites || 0;
   const skin = mixHex('#f3d7c4', '#c8792e', p.cooked || 0);
   inked(ctx, () => scaled(ctx, a.x, a.y, () => {
@@ -157,6 +161,7 @@ function drawSpit(ctx, C) {
     inked(ctx, () => scaled(ctx, x, top + 1.6 * k, () => { for (let i = 0; i < 4; i++) curve(ctx, 0.35, '#efe6d4', c => { const sx = -2.4 + i * 1.6; c.moveTo(sx, -1.6); c.quadraticCurveTo(sx + 0.8, 0, sx, 1.6); }); }));
   }
   line(ctx, x - 12 * k, top + 1.2, x + 12 * k, top + 1.2, 0.45, '#5a4632');
+  drawBird(ctx, C, true);   // anything roasting on it
 }
 
 /* ------------------------------------------------------------ the lifeboat */
