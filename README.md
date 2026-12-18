@@ -94,11 +94,13 @@ On top of all that, the island lives its own life: day and night follow the cloc
 
 You need Windows 10 or 11 (64-bit). You only do this once: after that the screensaver keeps itself up to date.
 
+> **Code signing:** this project uses the [SignPath Foundation](https://signpath.org) for code signing. Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org). Until the first signed release is out, Windows SmartScreen still warns (see below). Details: [Code signing policy](#code-signing-policy).
+
 ### The easy way: the installer
 
 1. Open the [latest release](https://github.com/ITMarco/castaway-wilson/releases/latest) and click `CastawayWilson-<version>-setup.exe` under **Assets**.
 2. Run it. If SmartScreen says *Windows protected your PC*, click **More info** and then **Run anyway** (nobody signed it, see below). No admin rights needed: it installs just for you.
-3. If it says the **.NET 10 Desktop Runtime** is missing, let it open the download page, install **.NET Desktop Runtime 10.0.x (x64)**, and carry on.
+3. If the **.NET 10 Desktop Runtime** is missing, setup downloads it from Microsoft and installs it for you. Windows asks once for permission (an admin "Yes"), because that runtime is shared by the whole PC. Say no and setup offers the download page instead, and Wilson still installs.
 4. Leave **Make Castaway Wilson my screensaver** ticked on the last page. *Screen Saver Settings* opens with Wilson chosen: set **Wait**, click **OK**.
 
 You also get **Castaway Wilson story picker** and **Castaway Wilson settings** in the Start menu. To uninstall: *Settings > Apps > Installed apps > Castaway Wilson > Uninstall*. It asks whether the island should forget everything too.
