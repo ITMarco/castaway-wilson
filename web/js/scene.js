@@ -62,6 +62,7 @@ function bubbleAnchor(who) {
   if (who === 'poseidon') { const p = W.animals.poseidon; return { x: p.x + (p.dir || 1) * 4, y: GROUND + 3 - 112 * POSEIDON_K, d: p.dir || 1 }; }
   if (who === 'santa') { const s = W.props.sleigh, d = s.dir || 1; return { x: s.x + d * 5.8 * SLEIGH_K, y: s.y - 17 * SLEIGH_K, d }; }
   if (who === 'claus') { const c = W.animals.claus, d = c.dir || 1; return { x: c.x + d * 2 * CLAUS_K, y: c.y - 27 * CLAUS_K, d }; }
+  if (who === 'galleon') { const gp = W.props.galleon, q = galPt(gp, -12, -36); return { x: q.x, y: q.y, d: gp.dir || 1 }; }   // over her mizzen top
   if (who === 'ship' || who === 'ship2') {   // its funnel: a horn blast
     const sh = who === 'ship2' ? W.ship2 : W.ship, k = sh.near ? 2.6 : 1, d = sh.dir || 1;
     return { x: sh.x - 2.6 * k * d, y: HORIZON + 9 * (sh.near || 0) - 6.5 * k, d };

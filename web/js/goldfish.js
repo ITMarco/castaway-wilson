@@ -227,15 +227,18 @@ function fishbowl(ctx, x, y, held) {
   // its shadow on the sand
   if (!held && !INK) { ctx.fillStyle = night ? 'rgba(8,12,30,0.3)' : 'rgba(110,70,30,0.25)'; ctx.beginPath(); ctx.ellipse(x + 0.8, y + 0.2, R * 0.9, 0.9, 0, 0, TAU); ctx.fill(); }
   const glass = c => { c.arc(x, cy, R, -Math.PI * 0.3, Math.PI * 1.3); c.closePath(); };
-  inked(ctx, () => shape(ctx, night ? 'rgba(120,150,190,0.30)' : 'rgba(200,232,248,0.30)', glass));
   if (INK) return;
+  // see-through: what is behind it shows, bent by the water (bowlLens); the outline is a ring, not a
+  // filled ink disc, so it hides nothing
+  bowlLens(ctx, x, cy, R, bowlWaterLine(p, cy), t);
+  shape(ctx, night ? 'rgba(120,150,190,0.22)' : 'rgba(200,232,248,0.22)', glass);
   const sl = (p.slosh || 0) * Math.sin(t * 6) * 0.45;   // the water's tilt when it rocks
   const wl = bowlWaterLine(p, cy) + Math.sin(t * 2.4) * 0.12;
   within(ctx, c => c.arc(x, cy, R - 0.25, 0, TAU), () => {
     // the water, its surface tilting when it sloshes
     const water = c => { c.moveTo(x - R, wl + sl * R); c.lineTo(x + R, wl - sl * R); c.lineTo(x + R, cy + R); c.lineTo(x - R, cy + R); c.closePath(); };
     ctx.beginPath(); water(ctx);
-    ctx.fillStyle = lin(ctx, 0, wl, 0, cy + R, night ? [[0, 'rgba(50,100,170,0.5)'], [1, 'rgba(20,50,110,0.7)']] : [[0, 'rgba(90,175,235,0.45)'], [1, 'rgba(40,120,200,0.62)']]);
+    ctx.fillStyle = lin(ctx, 0, wl, 0, cy + R, night ? [[0, 'rgba(50,100,170,0.38)'], [1, 'rgba(20,50,110,0.6)']] : [[0, 'rgba(90,175,235,0.3)'], [1, 'rgba(40,120,200,0.5)']]);
     ctx.fill();
     // light rippling on the water
     if (!night) { ctx.save(); ctx.beginPath(); water(ctx); ctx.clip(); ctx.strokeStyle = 'rgba(255,255,255,0.18)'; ctx.lineWidth = 0.18; for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.ellipse(x - 1 + i * 1.4, cy + 1.2 + i * 0.6, 1.2 + Math.sin(t * 2 + i) * 0.3, 0.35, 0.2, 0, TAU); ctx.stroke(); } ctx.restore(); }
@@ -269,12 +272,65 @@ function fishbowl(ctx, x, y, held) {
     // drops flicked off it
     if (Math.random() < 0.15) W.parts.push({ k: 'drop', x: fx0, y: fy0 - 2, vx: (Math.random() - 0.5) * 8, vy: -6, g: G * 0.5, life: 0.8, max: 0.8, floor: GROUND + 0.5, big: false });
   }
+  // the outline of the glass, a ring in the ink colour (where the cartoon look has outlines)
+  if (INK_W > 0) { ctx.save(); ctx.strokeStyle = INK_COL; ctx.lineWidth = INK_W; ctx.lineJoin = 'round'; ctx.beginPath(); glass(ctx); ctx.stroke(); ctx.restore(); }
   // the rim, the curve of the glass and its shine
   ctx.strokeStyle = night ? 'rgba(170,200,235,0.75)' : 'rgba(225,245,255,0.9)'; ctx.lineWidth = 0.45;
   ctx.beginPath(); ctx.ellipse(x, rimY + 0.1, R * 0.82 * 0.62, 0.5, 0, 0, TAU); ctx.stroke();
   curve(ctx, 0.6, 'rgba(255,255,255,0.8)', c => c.arc(x, cy, R - 0.9, Math.PI * 1.04, Math.PI * 1.36));
   curve(ctx, 0.3, 'rgba(255,255,255,0.45)', c => c.arc(x, cy, R - 0.7, Math.PI * 0.15, Math.PI * 0.32));
   ell(ctx, x + R * 0.45, cy + R * 0.38, 0.45, 0.45, 'rgba(255,255,255,0.55)');
+}
+
+// What is behind the bowl seen through it (Marco, 12-19: Forest behind the bowl must show through it).
+// A round bowl of water is a lens: under the water line the scene behind is magnified and flipped
+// left to right, bulging most in the middle and squeezed at the sides, with a slow wobble from the
+// water; above it (air in the glass) it is only nudged by the curve of the glass. The water's own
+// colour is painted over it afterwards, so it is tinted too. Copied from the picture drawn so far,
+// so everything behind the bowl (Forest, Wilson, the palm, the sea) shows, in the pixel look too.
+const BOWL_MAG = 1.5, BOWL_MAG_Y = 1.12;
+function bowlLens(ctx, x, cy, R, wl, t) {
+  const m = ctx.getTransform(), cv = ctx.canvas, k = m.a;
+  if (!(k > 0) || m.b || m.c) return;
+  const px = m.a * x + m.e, py = m.d * cy + m.f, pr = (R - 0.25) * k, pwl = m.d * wl + m.f;
+  if (px + pr < 0 || px - pr > cv.width || py + pr < 0 || py - pr > cv.height) return;
+  const n = clamp(Math.round(pr * 2), 6, 72), w = (2 * pr) / n;
+  ctx.save();
+  ctx.beginPath(); ctx.arc(x, cy, R - 0.25, 0, TAU); ctx.clip();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.imageSmoothingEnabled = !(SKINS[skinId] && SKINS[skinId].lowRes);
+  // a copy first: the slices are drawn from the picture as it was, not from each other
+  const sx0 = Math.max(0, Math.floor(px - pr * 1.1)), sy0 = Math.max(0, Math.floor(py - pr * 1.25));
+  const sw = Math.min(cv.width - sx0, Math.ceil(pr * 2.2)), sh = Math.min(cv.height - sy0, Math.ceil(pr * 2.5));
+  if (sw < 2 || sh < 2) { ctx.restore(); return; }
+  const tmp = bowlLens.tmp || (bowlLens.tmp = document.createElement('canvas'));
+  if (tmp.width < sw || tmp.height < sh) { tmp.width = Math.max(tmp.width, sw); tmp.height = Math.max(tmp.height, sh); }
+  const tc = tmp.getContext('2d'); tc.clearRect(0, 0, sw, sh); tc.drawImage(cv, sx0, sy0, sw, sh, 0, 0, sw, sh);
+  // under the water: magnified and flipped, in vertical slices that bulge and wobble
+  const top = Math.max(py - pr, pwl), bot = py + pr;
+  if (bot > top) {
+    ctx.save(); ctx.beginPath(); ctx.rect(px - pr, top, pr * 2, bot - top); ctx.clip();
+    for (let i = 0; i < n; i++) {
+      const dx = px - pr + i * w, u = (dx + w / 2 - px) / pr;             // -1 .. 1 across the bowl
+      const edge = Math.sqrt(Math.max(0, 1 - u * u));                     // the glass is thinner at the sides
+      const mag = lerp(1.05, BOWL_MAG, edge);
+      const srcX = px - u * pr / mag + Math.sin(t * 1.7 + u * 4) * 0.35 * k; // flipped (minus), with a wobble
+      const magY = lerp(1, BOWL_MAG_Y, edge), hh = pr / magY;
+      const srcY = py - hh + Math.sin(t * 2.1 + u * 3) * 0.25 * k;
+      ctx.drawImage(tmp, srcX - w / (2 * mag) - sx0, srcY - sy0, w / mag, hh * 2, dx, py - pr, w + 0.5, pr * 2);
+    }
+    ctx.restore();
+  }
+  // above the water: the glass only bends it a little, outwards at the sides
+  if (pwl > py - pr) {
+    ctx.save(); ctx.beginPath(); ctx.rect(px - pr, py - pr, pr * 2, pwl - (py - pr)); ctx.clip();
+    for (let i = 0; i < n; i++) {
+      const dx = px - pr + i * w, u = (dx + w / 2 - px) / pr, srcX = px + u * pr * 0.9;
+      ctx.drawImage(tmp, srcX - w * 0.45 - sx0, py - pr - sy0, w * 0.9, pr * 2, dx, py - pr, w + 0.5, pr * 2);
+    }
+    ctx.restore();
+  }
+  ctx.restore();
 }
 
 /* ------------------------------------------------------------ the goldfish out of the bowl */

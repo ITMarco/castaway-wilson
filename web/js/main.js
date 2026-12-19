@@ -38,10 +38,10 @@ function layoutView() {
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v / 16 - 0.47) * 22);
 const luts = {};
 function lut() {
-  const key = W.time;
+  const gal = galleonPaletteOn(), key = W.time + (gal ? '-galleon' : '');   // the ghost galleon brings its greens
   if (luts[key]) return luts[key];
-  const dim = h => key === 'night' ? '#' + [1, 3, 5].map(i => Math.round(parseInt(h.slice(i, i + 2), 16) * CHAR_NIGHT).toString(16).padStart(2, '0')).join('') : h;
-  const hex = [...new Set([...(art().palette || []), ...((CHAR && CHAR.palette) || []).map(dim), ...Object.values(COLORS[key]).filter(c => c[0] === '#')])];
+  const dim = h => W.time === 'night' ? '#' + [1, 3, 5].map(i => Math.round(parseInt(h.slice(i, i + 2), 16) * CHAR_NIGHT).toString(16).padStart(2, '0')).join('') : h;
+  const hex = [...new Set([...(art().palette || []), ...((CHAR && CHAR.palette) || []).map(dim), ...Object.values(COLORS[W.time]).filter(c => c[0] === '#'), ...(gal ? GAL_PALETTE : [])])];
   const pal = hex.map(h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]);
   const L = new Uint32Array(32768);
   for (let i = 0; i < 32768; i++) {
@@ -94,6 +94,7 @@ function render() {
   drawLowTide(ctx, at);
   drawSnowCover(ctx);   // snow lying on the sand (holidays.js)
   drawShip(ctx, C); drawShip(ctx, C, W.ship2);
+  drawGalleon(ctx, C);   // the pirate galleon (galleon.js)
   drawMermaidsWorld(ctx);
   drawVisitors(ctx, C);
   drawGlints(ctx, C, at, sk);
@@ -138,7 +139,7 @@ function render() {
   drawPalace(ctx, C);   // the goldfish's luxury porthole (goldfish2.js)
   drawSack(ctx, C, false);
   const g = W.wilson, wet = wilsonWet();
-  if (!wet && !g.away) shadow(ctx, C, sk, g.x + g.pose.dx * WILSON_SCALE, GROUND + 0.5, 11 - Math.min(4, g.pose.lift * 1.5));
+  if (!wet && !g.away) shadow(ctx, C, sk, g.x + g.pose.dx * WILSON_SCALE, GROUND + 0.5 - (g.climb || 0), 11 - Math.min(4, g.pose.lift * 1.5));
   // in the sea only the part of him above the water shows, in a ring of foam
   // (standing on the grand raft he is clear of the water, and as far off, and as small, as it is)
   if (wet) { ctx.save(); ctx.beginPath(); ctx.rect(v.left, v.top, v.vw, (g.ride === 'ark' ? v.bottom : SEA_Y) - v.top); ctx.clip(); }
@@ -197,6 +198,7 @@ function render() {
   drawSnowfall(ctx);
   if (QA_MASK) drawLandOverlay(ctx);   // ?qa=mask
   drawWeatherTint(ctx);
+  drawGalleonGlow(ctx);   // the cursed galleon's green glow, fog and gloom (galleon.js)
   drawFlung(ctx);
   drawBinoView(ctx);
   drawSky(ctx, C);

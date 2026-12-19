@@ -113,6 +113,19 @@ function drawShip(ctx, C, s = W.ship) {
 // of lichen, with a pebble beside it. On a shrunken island the sea can take it: it sinks (sunk 0..1).
 const ROCK = [[-7.2, 3.1], [-7, 0.8], [-6, -1.4], [-3.8, -2.9], [-0.9, -3.4], [2.2, -3.2], [4.8, -2.2], [6.6, -0.2], [7.3, 2], [6.6, 3.6], [2.6, 4], [-3.6, 3.9]];
 const ROCK_DOTS = Array.from({ length: 34 }, (_, i) => ({ x: -6.5 + seeded(i) * 13, y: -3 + seeded(i + 50) * 6.6, r: 0.1 + seeded(i + 99) * 0.22, light: seeded(i + 7) > 0.6 }));
+// How high the top of the stone stands above the sand at world x (0 off it): the upper edge of ROCK,
+// drawn 1.1 big at W.anvil, less whatever the sea has sunk of it. Wilson steps up onto it (wilson.js).
+const ROCK_TOP = ROCK.slice(0, 9);
+function rockHeight(x) {
+  const an = W.anvil; if (!an || (an.sunk || 0) > 0) return 0;
+  const u = (x - an.x) / 1.1;
+  if (u <= ROCK_TOP[0][0] || u >= ROCK_TOP[ROCK_TOP.length - 1][0]) return 0;
+  for (let i = 1; i < ROCK_TOP.length; i++) {
+    const [x0, y0] = ROCK_TOP[i - 1], [x1, y1] = ROCK_TOP[i];
+    if (u <= x1) return Math.max(0, GROUND - (an.y + 1.1 * lerp(y0, y1, (u - x0) / (x1 - x0))));
+  }
+  return 0;
+}
 function drawAnvil(ctx, C) {
   const an = W.anvil, sunk = an.sunk || 0;
   if (sunk >= 1) return;

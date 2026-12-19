@@ -50,8 +50,9 @@ function qaWatchStep(s) {
       if (d > QA_REACH) qaFind('snap', `${s.what} jumps ${d.toFixed(0)} units into his hand`);
     } else qaFind('snap', `${s.what} appears in his hand from nowhere`);
   }
-  // (a raft still inside its building cloud, or flotsam not yet washed in or all used up, can't be seen)
-  const unseen = p => p && (p.building || (p.kind === 'flotsam' && (p.wash <= 0 || p.take >= 1)));
+  // (a raft still inside its building cloud, flotsam not yet washed in or all used up, or the ghost
+  // galleon melted away into the fog, can't be seen)
+  const unseen = p => p && (p.building || (p.kind === 'flotsam' && (p.wash <= 0 || p.take >= 1)) || (p.kind === 'galleon' && p.fade >= 0.99));
   if ((s.do === 'show' || s.do === 'hide') && s.what && !unseen(W.props[s.what])) {
     const p = W.props[s.what], a = W.animals[s.what];
     if (s.do === 'show' && p && p.state === 'hidden') {

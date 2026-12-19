@@ -432,7 +432,7 @@ W.props.rainbow = { kind: 'rainbow', state: 'hidden', x: 0, y: 0, rot: 0, show: 
 W.animals.pod = { kind: 'pod', visible: false, x: 0, y: 0, dir: 1, play: null, v: null };
 W.animals.whale = { kind: 'whale', visible: false, x: 0, y: 0, dir: 1, t: 0, k: 0.8, play: null };
 W.animals.turtle = { kind: 'turtle', visible: false, x: 0, y: 0, dir: 1, dig: 0, sink: 0, crawl: false, water: null, phase: 0 };
-W.props.nest = { kind: 'nest', state: 'hidden', x: 0, y: 0, rot: 0, eggs: 0, cover: 0, mound: 0, hatch: 0 };
+W.props.nest = { kind: 'nest', state: 'hidden', x: 0, y: 0, rot: 0, eggs: 0, cover: 0, mound: 0, hatch: 0, hole: 0 };
 W.props.hatchlings = { kind: 'hatchlings', state: 'hidden', x: 0, y: 0, rot: 0, go: 0 };
 W.props.flies = { kind: 'flies', state: 'hidden', x: 0, y: 0, rot: 0, caught: 0 };
 Object.assign(REST_HEIGHT, { hive: 0, rainbow: 0, nest: 0, hatchlings: 0, flies: 0 });
@@ -450,8 +450,8 @@ function resetWildlife() {
   Object.assign(P.rainbow, { state: 'hidden', show: 0 });
   Object.assign(A.whale, { visible: false, t: 0, play: null });
   Object.assign(A.pod, { visible: false, play: null, v: null });
-  Object.assign(A.turtle, { visible: false, dig: 0, sink: 0, crawl: false, water: null });
-  Object.assign(P.nest, { state: 'hidden', eggs: 0, cover: 0, mound: 0, hatch: 0 });
+  Object.assign(A.turtle, { visible: false, dig: 0, sink: 0, crawl: false, water: null, pose: null, tear: false });
+  Object.assign(P.nest, { state: 'hidden', eggs: 0, cover: 0, mound: 0, hatch: 0, hole: 0 });
   Object.assign(P.hatchlings, { state: 'hidden', go: 0 });
   Object.assign(P.flies, { state: 'hidden', caught: 0 });
   P.shell.honey = 0;
@@ -504,16 +504,7 @@ function updateWildlife(dt) {
     pd.v = POD_DEF.spawn(pd.play === 'come' ? 1 : -1, pd.play === 'come' ? Math.max(view.left - 10, edge - 120) : null, 0.5); pd.visible = true; pd.play = 'on'; }
   if (pd.v) { pd.v.life -= dt; POD_DEF.update(pd.v, dt); pd.x = pd.v.x; pd.y = pd.v.water; if (pd.v.life <= 0) { pd.v = null; pd.visible = false; } }
   const tu = A.turtle; tu.phase += dt * (tu.crawl ? 5 : 2);
-  // digging: each backstroke of the front flippers flings a spray of sand up and back over her shell,
-  // the way a nesting turtle digs her body pit (see turtleDig for the stroke)
-  if (tu.visible && tu.dig > 0) {
-    const st = turtleDig(tu), was = tu.lastStroke ?? st; tu.lastStroke = st;
-    // a fine spray of grains (not clods), from both front flippers, landing all round her
-    if (st > 0.45 && st < 0.95) for (let i = 0; i < Math.round(90 * dt * 10 * tu.dig); i++) {
-      const side = i % 2 ? 1 : -1;
-      wildDots.push({ k: 'grit', x: tu.x + tu.dir * (2.2 + side * 0.8) * 1.5 + (rnd() - 0.5) * 2, y: tu.y - 0.8, vx: -tu.dir * lerp(6, 32, rnd()) + side * rnd() * 6, vy: -lerp(22, 46, rnd()), g: 70, life: 1.6, max: 1.6, floor: tu.y + rnd() * 2 });
-    }
-  } else tu.lastStroke = null;
+  updateTurtleRig(tu, dt);   // stride and flung sand (turtle.js)
   const fl = P.flies;
   if (fl.state !== 'hidden') { if (!fl.on) { fl.on = true; storyFlies = newFlies(16, fl.x, fl.y, 22, 9); } moveFireflies(storyFlies, dt, fl.x, fl.y, 22, 9); } else fl.on = false;
 }
@@ -551,10 +542,12 @@ function drawHive(ctx, C) {
 }
 function drawNest(ctx, C) {
   const p = W.props.nest; if (p.state === 'hidden') return;
-  const sand = night() ? '#7d7466' : '#e2c48a', dark = night() ? '#5e5648' : '#c4a066';
+  const sand = night() ? '#c4b28a' : '#e6cc94', dark = night() ? '#7a6a52' : '#b8935e';
   if (p.mound > 0) ell(ctx, p.x, p.y - 0.3, 5 * p.mound, 1.3 * p.mound, sand);
-  if (p.eggs > 0 && p.cover < 1) {
-    ell(ctx, p.x, p.y, 4.6, 1.3, dark);
+  if ((p.eggs > 0 || p.hole > 0) && p.cover < 1) {
+    const hs = p.eggs > 0 ? 1 : clamp(p.hole, 0, 1);
+    ell(ctx, p.x, p.y + 0.2, 5.4 * hs, 1.6 * hs, sand);   // the lip of thrown-out sand
+    ell(ctx, p.x, p.y, 4.6 * hs, 1.3 * hs, dark);
     const n = Math.round(p.eggs * 9);
     for (let i = 0; i < n; i++) ell(ctx, p.x - 3 + (i % 5) * 1.5, p.y - 0.4 - Math.floor(i / 5) * 0.7, 0.65, 0.6, night() ? '#d8d4c8' : '#fbf6e6');
     if (p.cover > 0) { ctx.globalAlpha = clamp(p.cover, 0, 1); ell(ctx, p.x, p.y - 0.4, 4.8, 1.5, sand); ctx.globalAlpha = 1; }
@@ -585,44 +578,7 @@ function drawHatchlings(ctx, C) {
     if (wet) ctx.restore();
   }
 }
-// Where a digging turtle is in her stroke: 0 flippers forward .. 1 swept back (about 1.1 strokes a second).
-function turtleDig(a) { return 0.5 - 0.5 * Math.cos(W.t * 7); }
-// A sea turtle coming ashore: side on, a domed shell, a beaked head, flippers that row as she crawls.
-function drawTurtle(ctx, C, a) {
-  if (!a.visible) return;
-  const n = night(), shell = n ? '#4a5640' : '#7a8a42', plate = n ? '#3a4432' : '#5e6c32', skin = n ? '#6a7a6a' : '#9ab88a', d = a.dir || 1;
-  const wet = a.water != null && a.y >= a.water - 1;
-  if (wet) { ctx.save(); ctx.beginPath(); ctx.rect(view.left, view.top, view.vw, a.water + 0.4 - view.top); ctx.clip(); }
-  const f = a.crawl ? Math.sin(a.phase) : 0, k = 1.5, dg = a.dig > 0 ? turtleDig(a) * 2 - 1 : null;   // -1 reaching forward .. 1 swept back
-  inked(ctx, () => scaled(ctx, a.x, a.y + (a.sink || 0) * 2.2, () => {
-    ctx.scale(d, 1);
-    // far flippers, the shell, the head, near flippers
-    if (dg != null) ctx.rotate(Math.sin(W.t * 7) * 0.025 * a.dig);   // she rocks with the effort
-    // digging: big sweeps of the front flippers, forward and down then back and up, out to the side
-    const fx1 = dg != null ? 3.4 - dg * 2.2 : 3.2 + f * 0.8, fr1 = dg != null ? -0.2 - dg * 0.9 : -0.4 - f * 0.4;
-    ell(ctx, fx1, -0.6 - (dg != null ? Math.max(0, dg) * 1.2 : 0), 2.6, 0.75, dim(skin, 0.2), fr1);
-    shape(ctx, shell, c => { c.moveTo(-5.4, -0.6); c.quadraticCurveTo(-4.6, -4.8, 0.4, -4.9); c.quadraticCurveTo(4.6, -4.6, 5.2, -0.8); c.quadraticCurveTo(0, 0.4, -5.4, -0.6); c.closePath(); });
-    ell(ctx, 6.8, -1.9, 1.7, 1.2, skin, -0.2);
-    shape(ctx, skin, c => { c.moveTo(5, -1); c.quadraticCurveTo(6, -2.6, 6.4, -1.4); c.lineTo(5.6, -0.2); c.closePath(); });
-    if (dg != null) {
-      // the near front flipper: a long paddle, raised as it sweeps back, with a fan of sand off its tip
-      const ang = 0.4 + dg * 1.3, px = 3.4 - dg * 2.8, py = 0.2 - Math.max(0, dg) * 2.2;
-      ell(ctx, px, py, 3.4, 1, skin, ang);
-      if (!INK) for (let i = 0; i < 4; i++) ell(ctx, px - Math.cos(ang) * 2.8 + (i - 1.5) * 0.5, py - Math.sin(ang) * 2.8 + Math.abs(i - 1.5) * 0.3, 0.3, 0.22, C.sandDark || '#c8a878');
-      // rear flipper braced and shuffling
-      ell(ctx, -4.6, 0.1, 1.7, 0.6, skin, -0.2 - 0.5 * Math.max(0, Math.sin(W.t * 7 + 1)));
-    } else {
-      ell(ctx, 3 - f * 0.8, 0.1, 2.6, 0.8, skin, 0.35 + f * 0.4);
-      ell(ctx, -4.6 + f * 0.5, 0, 1.6, 0.6, skin, -0.2);
-    }
-    if (INK) return;
-    for (const [x, y, w] of [[-2.6, -2.6, 1.6], [0.2, -3.4, 1.8], [2.8, -2.6, 1.5], [-1.2, -1.2, 1.4], [1.6, -1.2, 1.4]]) ell(ctx, x, y, w, 0.75, plate);
-    ell(ctx, -0.6, -4, 2.4, 0.4, 'rgba(255,255,255,0.22)');
-    ell(ctx, 7.4, -2.3, 0.28, 0.28, '#1b1420'); ell(ctx, 7.35, -2.4, 0.09, 0.09, '#ffffff');
-    if (a.tear) ell(ctx, 7.2, -1.6 + ((W.t * 0.6) % 1) * 1.2, 0.18, 0.28, '#9fd3f2');   // turtles do cry as they lay
-  }, k));
-  if (wet) { ctx.restore(); ctx.globalAlpha = 0.6; ell(ctx, a.x, a.water + 0.3, 7, 0.9, C.foam); ctx.globalAlpha = 1; }
-}
+// drawTurtle: see turtle.js (the rigged turtle).
 // The shell as a honey pot: drawn over the shell prop wherever it is.
 function drawHoney(ctx) {
   const p = W.props.shell; if (p.state === 'hidden' || !(p.honey > 0)) return;
@@ -681,6 +637,37 @@ function drawWildlifeFront(ctx, C) {
 function drawVisitorsFront(ctx, C) { for (const v of W.visitors) if (v.def && v.def.front) v.def.draw(ctx, C, v); }
 
 /* ---------------------------------------------------------------- thought pictures */
+// Turtle soup: a steaming iron pot, the turtle sitting in the broth with her head and a flipper
+// sticking out, looking worried. "nosoup" crosses it out: he thinks better of it.
+function drawTurtleSoup(ctx, t, no) {
+  const shell = '#6f7a3c', skin = '#a9b58a', iron = '#34343e', broth = '#d9893a';
+  ctx.save(); ctx.translate(0, 0.6); ctx.scale(1.2, 1.2);
+  // steam
+  for (let i = 0; i < 3; i++) curve(ctx, 0.35, 'rgba(140,150,170,0.8)', c => { const x0 = -2 + i * 2, ph = t * 2.2 + i * 1.7; c.moveTo(x0, -1.6); c.bezierCurveTo(x0 + Math.sin(ph) * 0.9, -2.8, x0 - Math.sin(ph + 1) * 0.9, -4, x0 + Math.sin(ph + 2) * 0.6, -5.2); });
+  // the far rim and the broth
+  ell(ctx, 0, -0.6, 4.5, 1.15, '#1b1420'); ell(ctx, 0, -0.6, 4.2, 0.95, '#22222a'); ell(ctx, 0, -0.55, 3.8, 0.75, broth);
+  // her shell in the broth, her head on its neck, a flipper over the rim
+  shape(ctx, '#1b1420', c => { c.ellipse(-0.6, -0.5, 2.6, 1.9, 0, Math.PI, TAU); c.closePath(); });
+  shape(ctx, shell, c => { c.ellipse(-0.6, -0.55, 2.3, 1.6, 0, Math.PI, TAU); c.closePath(); });
+  curve(ctx, 0.12, '#3c4520', c => { c.moveTo(-2.4, -1.0); c.quadraticCurveTo(-0.6, -1.6, 1.2, -1.0); c.moveTo(-1.4, -0.6); c.lineTo(-1.2, -1.75); c.moveTo(0.2, -0.6); c.lineTo(0.1, -1.8); });
+  ell(ctx, -1.2, -1.75, 0.6, 0.22, 'rgba(255,255,255,0.3)');
+  line(ctx, 1.4, -0.8, 2.6, -2.7, 1.25, '#1b1420'); line(ctx, 1.4, -0.8, 2.6, -2.7, 0.85, skin);
+  ell(ctx, 2.9, -3.1, 1.25, 0.95, '#1b1420', -0.2); ell(ctx, 2.9, -3.1, 1.05, 0.78, skin, -0.2);
+  shape(ctx, '#8a7a52', c => { c.moveTo(3.7, -3.2); c.quadraticCurveTo(4.3, -3.1, 4.2, -2.6); c.lineTo(3.7, -2.75); c.closePath(); });
+  ell(ctx, 3.05, -3.35, 0.32, 0.36, '#ffffff'); ell(ctx, 3.12, -3.32, 0.17, 0.2, '#1b1420');
+  line(ctx, 2.7, -3.85, 3.35, -3.65, 0.16, '#1b1420');                                  // a worried brow
+  ell(ctx, 2.65, -2.8, 0.13, 0.2, '#9fd3f2');                                             // a bead of sweat
+  line(ctx, -2.8, -0.9, -4.7, -2.4, 1.1, '#1b1420'); line(ctx, -2.8, -0.9, -4.7, -2.4, 0.75, skin);
+  // a carrot slice and herbs
+  ell(ctx, 1.9, -0.45, 0.45, 0.2, '#f08a2a'); ell(ctx, -3.0, -0.4, 0.35, 0.14, '#5aa040'); ell(ctx, 0.9, -0.3, 0.3, 0.12, '#5aa040');
+  // the pot: round-bellied iron with two handles and a highlight
+  for (const sx of [-1, 1]) curve(ctx, 0.45, '#1b1420', c => { c.ellipse(sx * 4.75, 0.35, 0.75, 0.55, 0, 0, TAU); });
+  shape(ctx, '#1b1420', c => { c.moveTo(-4.7, -0.7); c.quadraticCurveTo(-4.9, 3.3, 0, 3.4); c.quadraticCurveTo(4.9, 3.3, 4.7, -0.7); c.quadraticCurveTo(0, 0.9, -4.7, -0.7); c.closePath(); });
+  shape(ctx, iron, c => { c.moveTo(-4.4, -0.45); c.quadraticCurveTo(-4.6, 3.0, 0, 3.05); c.quadraticCurveTo(4.6, 3.0, 4.4, -0.45); c.quadraticCurveTo(0, 1.0, -4.4, -0.45); c.closePath(); });
+  curve(ctx, 0.35, 'rgba(255,255,255,0.22)', c => { c.moveTo(-3.6, 0.6); c.quadraticCurveTo(-3.4, 2.1, -2.0, 2.5); });
+  if (no) { line(ctx, -4.6, -4.4, 4.6, 3.2, 0.9, '#d42a22'); line(ctx, 4.6, -4.4, -4.6, 3.2, 0.9, '#d42a22'); }
+  ctx.restore();
+}
 function drawWildlifeIcon(ctx, b, t) {
   if (b.icon === 'honey') {
     // a honey pot with a dipper, a bee circling it
@@ -693,6 +680,7 @@ function drawWildlifeIcon(ctx, b, t) {
   }
   if (b.icon === 'butterfly') { drawButterfly(ctx, 0, 0.5, 1.9, t * 6, BUTTERFLY_COLS[0]); return true; }
   if (b.icon === 'turtle') { drawHatchling(ctx, 0, 2, 1, 2.6, t * 8); return true; }
+  if (b.icon === 'soup' || b.icon === 'nosoup') { drawTurtleSoup(ctx, t, b.icon === 'nosoup'); return true; }
   if (b.icon === 'firefly') {
     // a firefly, its tail lit up
     const glow = 0.6 + 0.4 * Math.sin(t * 4), g = ctx.createRadialGradient(-1.6, 1, 0, -1.6, 1, 5);

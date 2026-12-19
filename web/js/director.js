@@ -26,6 +26,18 @@ function anchor(name) {
     }
   }
 }
+// A spot in a story's script that lands on the stone (scripts were written as if it weren't there):
+// he stops beside it instead, on the side he comes from, so he doesn't stand on top of it to work.
+// He still steps up and over it on the way somewhere else (wilson.js). "rock": true on a walk keeps
+// the spot, for standing on it on purpose.
+function offRock(tx, from) {
+  const an = W.anvil; if (typeof rockHeight !== 'function' || !an || (an.sunk || 0) > 0) return tx;
+  let on = false; for (let k = -3; k <= 3; k++) if (rockHeight(tx + k) > 1) on = true;
+  if (!on) return tx;
+  const lo = an.x - 7.2 * 1.1 - 3.5, hi = an.x + 7.3 * 1.1 + 3.5;
+  if (from <= lo) return lo; if (from >= hi) return hi;
+  return tx - lo < hi - tx ? lo : hi;
+}
 function resolveX(x) {
   if (typeof x === 'number') return islandX(x);
   // { "random": [100, 190] }: somewhere in that stretch, picked when the block starts
@@ -84,8 +96,16 @@ function build(s) {
     case 'set': return once(() => setState(s.values));
     case 'reset': return once(resetWorld);
     case 'place': return once(() => {
-      g.x = islandX(s.x); g.dir = DIRS[s.face] ?? -1; setAnim(g, s.anim || 'idle', true);
-      if (isSitting(g)) { const l = palmBackSpot(g, g.dir); if (l) g.x = l.x; }   // sat by the palm: against it
+      g.x = islandX(s.x); if (!s.rock) g.x = offRock(g.x, g.x); g.dir = DIRS[s.face] ?? -1; setAnim(g, s.anim || 'idle', true);
+      if (isSitting(g)) {   // sat by the palm: against it (and from the open sand too, Forest coming along)
+        const l = palmBackSpot(g, g.dir), ctx = !l && openSit(g);
+        if (l) g.x = l.x;
+        else if (ctx) {
+          const fo = W.props.forest, x = PALM_BASE.x - PALM_LEAN;
+          if (ctx === 'forest') fo.x = x + (fo.x - g.x);
+          g.x = x;
+        }
+      }
       updateWilson(0);
     });
     case 'face': return once(() => {
@@ -96,9 +116,18 @@ function build(s) {
       // sitting down by the palm: his back goes against the trunk. A step or two off, he shuffles
       // back onto it; facing the trunk, he walks round to its other side first and sits there.
       if (s.anim === 'sitDown' && !s.here) {
-        const spot = palmBackSpot(g, g.dir);
-        if (spot && spot.walk) return sequence([{ do: 'walk', to: 'palm', offset: spot.x - PALM_BASE.x },
-          { do: 'face', dir: g.dir < 0 ? 'left' : 'right' }, Object.assign({}, s, { here: true })]);
+        const spot = palmBackSpot(g, g.dir), pre = [];
+        let dir = g.dir;
+        if (spot && spot.walk) pre.push({ do: 'walk', to: 'palm', offset: spot.x - PALM_BASE.x }, { do: 'face', dir: g.dir < 0 ? 'left' : 'right' });
+        else {
+          // a quiet sit somewhere on the open sand: he goes and sits against the palm instead, and if
+          // Forest was keeping him company he brings Forest along and puts him down in the same place
+          const move = sitAtPalm(g);
+          if (move) { pre.push(...move, { do: 'face', dir: 'left' }); dir = -1; }
+        }
+        // Forest in his hands: put down beside him, in front, before he sits
+        if (W.props.forest.state === 'held') pre.push({ do: 'show', what: 'forest', at: { at: 'wilson', dx: dir * 14, dy: -restHeight(W.props.forest) } });
+        if (pre.length) return sequence([...pre, Object.assign({}, s, { here: true })]);
       }
       let x0, lean = null;
       return timed(() => { setAnim(g, s.anim); x0 = g.x; if (s.anim === 'sitDown') { const sp = palmBackSpot(g, g.dir); lean = sp && !sp.walk ? sp.x : null; } },
@@ -122,7 +151,7 @@ function build(s) {
             started = true;
             if (s.to === 'coconut' || (typeof s.to === 'string' && W.props[s.to])) {
               const c = anchor(s.to); const side = Math.sign(g.x - c.x) || 1; tx = c.x + side * (s.offset || 0);
-            } else tx = resolveX(s.to) + (s.offset || 0);
+            } else { tx = resolveX(s.to) + (s.offset || 0); if (!s.rock && (typeof s.to === 'number' || (s.to && s.to.random))) tx = offRock(tx, g.x); }
             if (Math.abs(tx - g.x) < 0.01) return true;
             g.dir = tx > g.x ? 1 : -1;
             setAnim(g, s.anim || s.do);
@@ -582,6 +611,35 @@ function palmBackSpot(g, dir) {
   if (Math.abs(g.x - x) < 0.3) return null;
   const across = Math.sign(d || -dir) !== Math.sign(x - PALM_BASE.x);
   return { x, walk: across || Math.abs(g.x - x) > 9 };
+}
+// Sitting down out on the open sand, facing left, with nothing there to sit by: he sits against the
+// palm instead (Marco: "he should lean against the tree every time"). Returns 'free', 'forest' (Forest
+// is right there with him: he comes along) or null when the spot is meant: something else is there
+// (the fire, the goldfish bowl, a crate, a lantern, an animal...), he is at the water's edge
+// (OPEN_SIT: too far from the palm, watching the sea) or wet, or not facing out to sea.
+const OPEN_SIT = 62;
+function openSit(g) {
+  if (g.dir !== -1 || g.ride || g.away || wilsonWet() || !palmStanding()) return null;
+  const d = PALM_BASE.x - g.x;
+  if (d <= PALM_NEAR || d > OPEN_SIT) return null;
+  let forest = false;
+  for (const k in W.props) {
+    const p = W.props[k];
+    if (!p || !p.state || p.state === 'hidden' || p.state === 'palm' || Math.abs(p.x - g.x) > 24) continue;
+    if (k === 'forest' && p.state === 'held') continue;   // in his hands: he brings him anyway
+    if (k === 'forest' && p.state === 'rest' && !p.water) { forest = true; continue; }
+    return null;
+  }
+  for (const k in W.animals) { const a = W.animals[k]; if (a.visible && Math.abs(a.x - g.x) < 32 && Math.abs(a.y - GROUND) < 20) return null; }
+  return forest ? 'forest' : 'free';
+}
+// The blocks that take him (and Forest) from an open-sand sit to the palm, or null.
+function sitAtPalm(g) {
+  const ctx = openSit(g); if (!ctx) return null;
+  const walk = { do: 'walk', to: 'palm', offset: -PALM_LEAN };
+  if (ctx === 'free') return [walk];
+  const fo = W.props.forest, off = fo.x - g.x;   // keep Forest where he was relative to Wilson
+  return [{ do: 'pickup', what: 'forest' }, walk, { do: 'show', what: 'forest', at: { at: 'palm', dx: -PALM_LEAN + off, dy: -restHeight(fo) } }];
 }
 // Old scripts walk to a number near the palm (150, 156, 157...) and sit down facing left: that left
 // him sitting a step or two in front of the trunk, not against it. Such a walk is pointed at the
