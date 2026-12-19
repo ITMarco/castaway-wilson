@@ -55,7 +55,8 @@ function bowlSpot(ep) {
   if (first) return resolvePt(first.at);
   const fo = W.props.forest;
   if (fo.state !== 'rest') return resolvePt(BOWL_HOME);
-  return { x: onSand(fo.x + (fo.x > 150 ? -9 : 8)), y: GROUND };
+  // (12 apart: side by side, the bowl's glass just clear of him)
+  return { x: onSand(fo.x + (fo.x > 150 ? -12 : 12)), y: GROUND };
 }
 
 let current = null, director = null, firstScene = true;
