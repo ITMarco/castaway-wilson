@@ -395,6 +395,10 @@ King's Day (`web/js/kingsday.js`, used by `kings-day`, `"requires": { "holiday":
 
 More seasonal days (story.js `seasonalHoliday`): the `holiday` fact is also `sinterklaas` (20 Nov to 5 Dec), `easter` (Good Friday to Easter Monday, Gregorian computus in `easterSunday`), `carnival` (Easter minus 50 to minus 47 days), `valentine` (10 to 14 Feb), `aprilfools` (1 Apr), `midsummer` (20 to 24 Jun) and `leapday` (29 Feb). Christmas, New Year (31 Dec, 1 Jan), Halloween and King's Day win over these. The `season` fact covers whole months (Dec to Feb winter, and so on), used by `heatwave` (summer) and `autumn-storm` (autumn).
 
+Second batch: the `holiday` fact is also `pancake` (Shrove Tuesday, which takes the last carnival day), `stmaarten` (10 and 11 Nov), `liberation` (5 May), `mothersday` and `fathersday` (the Friday to the Sunday ending on the 2nd Sunday of May or the 3rd Sunday of June, via `nthSunday`; Father's Day wins over midsummer), `spring` (20 and 21 Mar), `school` (weekdays 1 to 7 Sep) and `friday13`. Leap day wins over Pancake Day.
+
+More props (`web/js/seasons2.js`): `paperlantern` (held on a stick, `lit` 0..1), `pancake` (a stone on the fire: `cook` 0..1, `flip` 0..1 tosses it onto `land` `stone`, `head`, `gull` or `sand`, `h` the height), `gifttie` (held tie). In seasons.js: `foresthat` `hat: "tie"`, and `sandheart` `text` with `heart: false` for words alone, written letter by letter. kingsday.js: `nlflag` `wimpel: false` drops the orange pennant.
+
 Shared seasonal props (`web/js/seasons.js`):
 
 - Headwear `party` (striped cone with a pompom) and `flowers` (a crown of flowers), via the `hat` block or an outfit's `hat`.

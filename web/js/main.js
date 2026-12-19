@@ -127,6 +127,7 @@ function render() {
       drawForest(ctx, C);
     }
   }
+  drawSeasons2Props(ctx, C);   // a pancake on its stone, a paper lantern, a tie (seasons2.js)
   drawSeasonsProps(ctx, C);   // a valentine card, a coconut cup, Forest's hat
   drawSpit(ctx, C);
   const hog = W.animals.hog; if (hog.visible) drawHog(ctx, C, hog);
@@ -170,6 +171,7 @@ function render() {
   drawRangerBoat(ctx, C);
   drawSleigh(ctx, C);   // after Wilson, so he sits in it
   drawHalloweenFront(ctx, C);   // trick-or-treaters, a spider, bats
+  drawSeasons2Front(ctx, C);   // a pancake in the air or on his head
   drawSeasonsFront(ctx, C);   // a chick, confetti
   if (sk2.visible && sk2.front) drawShark(ctx, C, sk2);   // round the front of the boat, or leaping at it
   drawSandwich(ctx, C);

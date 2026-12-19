@@ -105,7 +105,8 @@ W.state = story.values;
 // Some keys are facts about the world rather than story state:
 //   "time": "day"/"night", "tide": "high"/"low", "season": "winter"/"spring"/"summer"/"autumn",
 //   "holiday": "christmas"/"newyear"/"halloween"/"valentine"/"kingsday"/"sinterklaas"/"easter"/
-//   "carnival"/"aprilfools"/"midsummer"/"leapday"/"none", "month": 1..12
+//   "carnival"/"pancake"/"aprilfools"/"midsummer"/"leapday"/"stmaarten"/"liberation"/"mothersday"/
+//   "fathersday"/"spring"/"school"/"friday13"/"none", "month": 1..12
 // And "chance": 0.3 passes that often (use it in "if" blocks for variety, not in "requires").
 // "variant": "name" labels an "if" for testing: with ?variant=name in the URL that branch is taken
 // (and every other labelled one skipped) whatever its chance; without it, "variant" is ignored.
@@ -126,17 +127,28 @@ function easterSunday(y) {
   const month = Math.floor((h + l - 7 * m + 114) / 31), day = ((h + l - 7 * m + 114) % 31) + 1;
   return new Date(y, month - 1, day);
 }
+// The nth Sunday of a month (n from 1), for Mother's Day (2nd Sunday of May) and Father's Day (3rd of June).
+function nthSunday(y, m, n) { const first = new Date(y, m - 1, 1), d = 1 + (7 - first.getDay()) % 7; return new Date(y, m - 1, d + 7 * (n - 1)); }
 function seasonalHoliday(d) {
   const m = d.getMonth() + 1, day = d.getDate(), y = d.getFullYear();
   const at = new Date(y, m - 1, day), days = o => Math.round((at - o) / 864e5);
   const e = days(easterSunday(y));
   if (e >= -2 && e <= 1) return 'easter';            // Good Friday to Easter Monday
-  if (e >= -50 && e <= -47) return 'carnival';       // Saturday to Shrove Tuesday
-  if ((m === 11 && day >= 20) || (m === 12 && day <= 5)) return 'sinterklaas';   // from the steamboat to pakjesavond
   if (m === 2 && day === 29) return 'leapday';
+  if (e === -47) return 'pancake';                   // Shrove Tuesday: pancakes (the last day of carnival)
+  if (e >= -50 && e <= -48) return 'carnival';       // Saturday to Monday before Ash Wednesday
+  if ((m === 11 && day >= 20) || (m === 12 && day <= 5)) return 'sinterklaas';   // from the steamboat to pakjesavond
   if (m === 2 && day >= 10 && day <= 14) return 'valentine';
   if (m === 4 && day === 1) return 'aprilfools';
+  if (m === 11 && (day === 10 || day === 11)) return 'stmaarten';               // Sint Maarten, the evening of the 11th
+  if (m === 5 && day === 5) return 'liberation';                                // Bevrijdingsdag
+  const mum = days(nthSunday(y, 5, 2)), dad = days(nthSunday(y, 6, 3));
+  if (mum >= -2 && mum <= 0) return 'mothersday';                               // the weekend up to the Sunday
+  if (dad >= -2 && dad <= 0) return 'fathersday';
   if (m === 6 && day >= 20 && day <= 24) return 'midsummer';
+  if (m === 3 && (day === 20 || day === 21)) return 'spring';                    // the first day of spring
+  if (m === 9 && day <= 7 && d.getDay() >= 1 && d.getDay() <= 5) return 'school';   // the first school week
+  if (day === 13 && d.getDay() === 5) return 'friday13';
   return 'none';
 }
 function facts() {

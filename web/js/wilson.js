@@ -867,6 +867,7 @@ function drawHeldProps(ctx, C) {
     drawHalloweenHeld(ctx, C);
     drawKingsdayHeld(ctx, C);
     drawSeasonsHeld(ctx, C);
+    drawSeasons2Held(ctx, C);
   } finally { HELD_PASS = false; }
 }
 function drawWilson(ctx, C) {

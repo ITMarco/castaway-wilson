@@ -32,6 +32,7 @@ param(
         'coconut-snack', 'exercise', 'stargazing', 'palm-shade', 'watch-the-waves', 'moonlit-doze',
         'christmas-day', 'new-years-eve', 'bottle-help', 'bottle-deja-vu', 'trick-or-treat', 'kings-day',
         'sinterklaas', 'easter-eggs', 'valentine', 'carnival', 'april-fools', 'midsummer', 'heatwave', 'autumn-storm', 'nye-evening',
+        'leap-day', 'st-maarten', 'liberation-day', 'pancake-day', 'mothers-day', 'fathers-day', 'friday-13', 'spring-cleaning', 'back-to-school',
         'honey-trap', 'butterfly', 'passing-shower', 'fireflies', 'whale-watching', 'turtle-night', 'turtle-dash', 'dolphin-volley', 'gone-with-the-wind', 'pelican-brief', 'shell-game', 'full-house', 'turtle-taxi')]
     [string]$Episode,
 

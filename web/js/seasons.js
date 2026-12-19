@@ -38,7 +38,7 @@ function resetSeasons() {
   Object.assign(P.foresthat, { state: 'hidden', hat: 'crown' });
   Object.assign(P.confetti, { state: 'hidden', on: 0 });
   Object.assign(P.eggs, { state: 'hidden', spots: [60, 92, 130, 196, 226], found: 0, hatch: 0, basket: false });
-  Object.assign(P.sandheart, { state: 'hidden', draw: 0, wash: 0 });
+  Object.assign(P.sandheart, { state: 'hidden', draw: 0, wash: 0, text: 'W + F', heart: true });
   Object.assign(P.card, { state: 'hidden', open: 0, rot: 0 });
   Object.assign(P.shoetreat, { state: 'hidden', stage: 'carrot' });
   Object.assign(P.cococup, { state: 'hidden', rot: 0 });
@@ -97,6 +97,15 @@ function drawForestHat(ctx, C) {
   const p = W.props.foresthat, f = W.props.forest;
   if (p.state === 'hidden' || f.state === 'hidden') return;
   const k = PROP_SCALE, x = f.x + 0.4 * k, y = f.y - 3.1 * k;
+  if (p.hat === 'tie') {
+    // a tie, knotted on under his face (Father's Day): blue with yellow stripes
+    inked(ctx, () => scaled(ctx, f.x + 0.3 * k, f.y - 1.7 * k, () => {
+      shape(ctx, '#2a4aa8', c => { c.moveTo(-0.45, 0.3); c.lineTo(-0.8, 2.2); c.lineTo(0, 2.9); c.lineTo(0.8, 2.2); c.lineTo(0.45, 0.3); c.closePath(); });
+      shape(ctx, '#1e3888', c => { c.moveTo(-0.6, -0.4); c.lineTo(0.6, -0.4); c.lineTo(0.45, 0.4); c.lineTo(-0.45, 0.4); c.closePath(); });
+      if (!INK) { ctx.fillStyle = '#f4c430'; for (let i = 0; i < 3; i++) ctx.fillRect(-0.6, 0.9 + i * 0.6, 1.2, 0.18); }
+    }, k));
+    return;
+  }
   inked(ctx, () => scaled(ctx, x, y, () => {
     ctx.rotate(0.12);
     if (p.hat === 'party') {
@@ -196,14 +205,19 @@ function drawSandHeart(ctx, C) {
   // traced in a groove: dark edge, light ridge
   const pts = []; for (let i = 0; i <= 60; i++) { const a = i / 60 * TAU; pts.push({ x: 16 * Math.pow(Math.sin(a), 3), y: -(13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)) }); }
   const n = Math.max(2, Math.round(pts.length * Math.min(1, d * 1.25)));
-  for (const [lw, col, dy] of [[2.6, 'rgba(110,75,35,0.75)', 0.6], [1.4, 'rgba(255,248,225,0.85)', -0.9]]) {
+  if (p.heart !== false) for (const [lw, col, dy] of [[2.6, 'rgba(110,75,35,0.75)', 0.6], [1.4, 'rgba(255,248,225,0.85)', -0.9]]) {
     ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.lineCap = 'round'; ctx.beginPath();
     for (let i = 0; i < n; i++) ctx[i ? 'lineTo' : 'moveTo'](pts[i].x * 0.9, pts[i].y * 0.9 + dy); ctx.stroke();
   }
-  if (d > 0.8) {
+  const txt = p.text || 'W + F', fs = p.heart === false ? 11 : 9;
+  if (p.heart === false) ctx.scale(1, 1.7);   // words alone: written bigger, less squashed
+  ctx.fillStyle = 'rgba(110,75,35,0.85)'; ctx.font = `bold ${fs}px "Comic Sans MS", "Segoe Print", cursive`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  if (p.heart === false) {
+    // just words, written letter by letter (and a little heart after them when "heart" is "small")
+    ctx.fillStyle = 'rgba(95,60,25,0.9)'; ctx.fillText(txt.slice(0, Math.ceil(txt.length * d)), 0, -1);
+  } else if (d > 0.8) {
     ctx.globalAlpha = (1 - w) * clamp((d - 0.8) / 0.2, 0, 1);
-    ctx.fillStyle = 'rgba(110,75,35,0.85)'; ctx.font = 'bold 9px "Comic Sans MS", "Segoe Print", cursive'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText('W + F', 0, -1);
+    ctx.fillText(txt, 0, -1);
   }
   ctx.restore();
   // the wave: a sheet of foam sliding up over it and back

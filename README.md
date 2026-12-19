@@ -84,6 +84,15 @@ These turn up often in their season, between the usual stories.
 | **Heatwave** (`heatwave`) | Summer days. The sun glares, the palm wilts and Wilson pants and fans himself. He tries sunbathing, falls asleep and goes lobster red, then runs into the sea, which hisses. SSSSSS. |
 | **Blown Away** (`autumn-storm`) | Autumn days. A gale gets up. Wilson walks into it and goes backwards, clings to the palm, and when the wind stops dead he falls flat on his face. |
 | **Last Night of the Year** (`nye-evening`) | 31 December, evening (once Forest has washed up). A party hat for him, a paper crown for Forest, a coconut cup and a toast: to the crab, to every ship that didn't stop, and to you, pal. He nods off well before the midnight countdown. |
+| **Leapfrog** (`leap-day`) | 29 February, once every four years. A whole free extra day, so Wilson plays leapfrog over Forest. Twice is fine. The third time he lands on the crab. |
+| **Pancake Day** (`pancake-day`) | Shrove Tuesday. A flat stone on the fire and a pancake on the stone. The first toss is perfect. The second lands on his head. The third goes to the gull. |
+| **Spring Cleaning** (`spring-cleaning`) | 20 and 21 March. He sweeps the whole island with a palm frond and polishes the rock. Spotless. Then the wind blows the sand back. |
+| **Freedom Day** (`liberation-day`) | 5 May. The Dutch flag goes up, no orange pennant today, and then the party starts: confetti and dancing. A party boat thumps past, and nobody on it can hear him shout for rescue. |
+| **Hi Mom** (`mothers-day`) | The Mother's Day weekend. HI MOM in big letters in the sand, a heart, and a wave at the sky, just in case. The sea takes it. Then he remembers what she'd say and puts his hat on. |
+| **Another Tie** (`fathers-day`) | The Father's Day weekend. A present washes up, and inside is a tie. He already has a tie, so he knots this one on Forest. Suits him. |
+| **Back to School** (`back-to-school`) | Weekdays in the first week of September. The island school opens: 1+1=? in the sand. Forest says nothing. The crab holds up two claws, which earns a gold star. Then the tide wipes the board. |
+| **Sinte Maarten** (`st-maarten`) | 10 and 11 November, nights. A paper lantern on a stick, and a song for the neighbours. The crab hands over half a coconut. The gull drops a fish on his head. Both count. |
+| **Friday the 13th** (`friday-13`) | Any Friday the 13th. He knocks on wood for luck, and the palm drops a coconut on him. He steps round a crack and onto the crab. He goes back to bed, and a ship sails past while he sleeps. |
 
 ### Everyday life
 
