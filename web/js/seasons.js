@@ -212,12 +212,20 @@ function drawSandHeart(ctx, C) {
   const txt = p.text || 'W + F', fs = p.heart === false ? 11 : 9;
   if (p.heart === false) ctx.scale(1, 1.7);   // words alone: written bigger, less squashed
   ctx.fillStyle = 'rgba(110,75,35,0.85)'; ctx.font = `bold ${fs}px "Comic Sans MS", "Segoe Print", cursive`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  // letters scratched into the sand: a light ridge thrown up behind each stroke, a dark groove, and
+  // the wet bottom of it, so they read in full sun and in the palm's shadow alike
+  const groove = (str) => {
+    ctx.lineJoin = 'round';
+    ctx.fillStyle = 'rgba(255,248,228,0.9)'; ctx.fillText(str, 0, -1.7);
+    ctx.strokeStyle = 'rgba(55,32,10,0.9)'; ctx.lineWidth = 0.5; ctx.strokeText(str, 0, -1);
+    ctx.fillStyle = 'rgba(92,58,24,1)'; ctx.fillText(str, 0, -1);
+  };
   if (p.heart === false) {
     // just words, written letter by letter (and a little heart after them when "heart" is "small")
-    ctx.fillStyle = 'rgba(95,60,25,0.9)'; ctx.fillText(txt.slice(0, Math.ceil(txt.length * d)), 0, -1);
+    groove(txt.slice(0, Math.ceil(txt.length * d)));
   } else if (d > 0.8) {
     ctx.globalAlpha = (1 - w) * clamp((d - 0.8) / 0.2, 0, 1);
-    ctx.fillText(txt, 0, -1);
+    groove(txt);
   }
   ctx.restore();
   // the wave: a sheet of foam sliding up over it and back

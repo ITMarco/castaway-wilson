@@ -371,7 +371,7 @@ The scheduler in `web/js/story.js` picks the next episode at random, by `weight`
 | `requires` | A condition that must hold |
 | `once` | Plays only once, ever |
 | `saga`, `part`, `sagaTitle` | A story told in order: part 2 waits for part 1, each part plays once, and two parts of one saga never play back to back |
-| `rest` | Sit out this many others of its kind after playing (default 2) |
+| `rest` | Sit out this many others of its kind after playing (default 2; at least `HOLIDAY_REST`, 6, for a story that requires a `holiday`, so a heavily weighted special-day story does not play every other time on its day) |
 | `kind` | `everyday` for a short everyday activity; anything else is a special |
 | `fade` | Always start after a fade through black |
 

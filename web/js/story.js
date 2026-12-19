@@ -266,6 +266,7 @@ function usesForest(ep) {
   if (!forestCast.has(ep)) forestCast.set(ep, JSON.stringify(ep.script || []).includes('"forest"'));
   return forestCast.get(ep);
 }
+const HOLIDAY_REST = 6;
 function whyNot(ep) {
   if (ep.calendar && holidayEpisode() !== ep) return 'only on its day (holidays.js)';
   if (ep.time && ep.time !== desiredTime()) return 'wrong time of day';
@@ -278,7 +279,9 @@ function whyNot(ep) {
     if (prev && prev.saga === ep.saga) return 'saga just played';
   }
   if (!conditionHolds(ep.requires)) return 'requirements not met';
-  const kind = kindOf(ep), rest = Math.min(ep.rest ?? 2, EPISODES.filter(o => kindOf(o) === kind).length - 1);
+  // a story for a special day comes back at most every HOLIDAY_REST stories, however heavily it is weighted
+  const minRest = ep.requires && ep.requires.holiday ? HOLIDAY_REST : 0;
+  const kind = kindOf(ep), rest = Math.min(Math.max(ep.rest ?? 2, minRest), EPISODES.filter(o => kindOf(o) === kind).length - 1);
   if (story.last[ep.id] != null && (story.kinds[kind] || 0) - story.last[ep.id] < rest) return 'resting';
   return null;
 }
