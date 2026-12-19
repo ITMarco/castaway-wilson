@@ -5,6 +5,7 @@ castawayEpisode({
   "id": "palm-shade",
   "title": "In the Shade",
   "kind": "everyday",
+  "quiet": true,
   "weight": 2.5,
   "script": [
     { "do": "rise" },
@@ -26,6 +27,7 @@ castawayEpisode({
   "id": "watch-the-waves",
   "title": "Watching the Waves",
   "kind": "everyday",
+  "quiet": true,
   "weight": 1.5,
   "script": [
     { "do": "rise" },
@@ -43,6 +45,7 @@ castawayEpisode({
   "id": "moonlit-doze",
   "title": "Dozing Off",
   "kind": "everyday",
+  "quiet": true,
   "weight": 2,
   "time": "night",
   "script": [
