@@ -637,6 +637,37 @@ function drawWildlifeFront(ctx, C) {
 function drawVisitorsFront(ctx, C) { for (const v of W.visitors) if (v.def && v.def.front) v.def.draw(ctx, C, v); }
 
 /* ---------------------------------------------------------------- thought pictures */
+// Turtle soup: a steaming iron pot, the turtle sitting in the broth with her head and a flipper
+// sticking out, looking worried. "nosoup" crosses it out: he thinks better of it.
+function drawTurtleSoup(ctx, t, no) {
+  const shell = '#6f7a3c', skin = '#a9b58a', iron = '#34343e', broth = '#d9893a';
+  ctx.save(); ctx.translate(0, 0.6); ctx.scale(1.2, 1.2);
+  // steam
+  for (let i = 0; i < 3; i++) curve(ctx, 0.35, 'rgba(140,150,170,0.8)', c => { const x0 = -2 + i * 2, ph = t * 2.2 + i * 1.7; c.moveTo(x0, -1.6); c.bezierCurveTo(x0 + Math.sin(ph) * 0.9, -2.8, x0 - Math.sin(ph + 1) * 0.9, -4, x0 + Math.sin(ph + 2) * 0.6, -5.2); });
+  // the far rim and the broth
+  ell(ctx, 0, -0.6, 4.5, 1.15, '#1b1420'); ell(ctx, 0, -0.6, 4.2, 0.95, '#22222a'); ell(ctx, 0, -0.55, 3.8, 0.75, broth);
+  // her shell in the broth, her head on its neck, a flipper over the rim
+  shape(ctx, '#1b1420', c => { c.ellipse(-0.6, -0.5, 2.6, 1.9, 0, Math.PI, TAU); c.closePath(); });
+  shape(ctx, shell, c => { c.ellipse(-0.6, -0.55, 2.3, 1.6, 0, Math.PI, TAU); c.closePath(); });
+  curve(ctx, 0.12, '#3c4520', c => { c.moveTo(-2.4, -1.0); c.quadraticCurveTo(-0.6, -1.6, 1.2, -1.0); c.moveTo(-1.4, -0.6); c.lineTo(-1.2, -1.75); c.moveTo(0.2, -0.6); c.lineTo(0.1, -1.8); });
+  ell(ctx, -1.2, -1.75, 0.6, 0.22, 'rgba(255,255,255,0.3)');
+  line(ctx, 1.4, -0.8, 2.6, -2.7, 1.25, '#1b1420'); line(ctx, 1.4, -0.8, 2.6, -2.7, 0.85, skin);
+  ell(ctx, 2.9, -3.1, 1.25, 0.95, '#1b1420', -0.2); ell(ctx, 2.9, -3.1, 1.05, 0.78, skin, -0.2);
+  shape(ctx, '#8a7a52', c => { c.moveTo(3.7, -3.2); c.quadraticCurveTo(4.3, -3.1, 4.2, -2.6); c.lineTo(3.7, -2.75); c.closePath(); });
+  ell(ctx, 3.05, -3.35, 0.32, 0.36, '#ffffff'); ell(ctx, 3.12, -3.32, 0.17, 0.2, '#1b1420');
+  line(ctx, 2.7, -3.85, 3.35, -3.65, 0.16, '#1b1420');                                  // a worried brow
+  ell(ctx, 2.65, -2.8, 0.13, 0.2, '#9fd3f2');                                             // a bead of sweat
+  line(ctx, -2.8, -0.9, -4.7, -2.4, 1.1, '#1b1420'); line(ctx, -2.8, -0.9, -4.7, -2.4, 0.75, skin);
+  // a carrot slice and herbs
+  ell(ctx, 1.9, -0.45, 0.45, 0.2, '#f08a2a'); ell(ctx, -3.0, -0.4, 0.35, 0.14, '#5aa040'); ell(ctx, 0.9, -0.3, 0.3, 0.12, '#5aa040');
+  // the pot: round-bellied iron with two handles and a highlight
+  for (const sx of [-1, 1]) curve(ctx, 0.45, '#1b1420', c => { c.ellipse(sx * 4.75, 0.35, 0.75, 0.55, 0, 0, TAU); });
+  shape(ctx, '#1b1420', c => { c.moveTo(-4.7, -0.7); c.quadraticCurveTo(-4.9, 3.3, 0, 3.4); c.quadraticCurveTo(4.9, 3.3, 4.7, -0.7); c.quadraticCurveTo(0, 0.9, -4.7, -0.7); c.closePath(); });
+  shape(ctx, iron, c => { c.moveTo(-4.4, -0.45); c.quadraticCurveTo(-4.6, 3.0, 0, 3.05); c.quadraticCurveTo(4.6, 3.0, 4.4, -0.45); c.quadraticCurveTo(0, 1.0, -4.4, -0.45); c.closePath(); });
+  curve(ctx, 0.35, 'rgba(255,255,255,0.22)', c => { c.moveTo(-3.6, 0.6); c.quadraticCurveTo(-3.4, 2.1, -2.0, 2.5); });
+  if (no) { line(ctx, -4.6, -4.4, 4.6, 3.2, 0.9, '#d42a22'); line(ctx, 4.6, -4.4, -4.6, 3.2, 0.9, '#d42a22'); }
+  ctx.restore();
+}
 function drawWildlifeIcon(ctx, b, t) {
   if (b.icon === 'honey') {
     // a honey pot with a dipper, a bee circling it
@@ -649,6 +680,7 @@ function drawWildlifeIcon(ctx, b, t) {
   }
   if (b.icon === 'butterfly') { drawButterfly(ctx, 0, 0.5, 1.9, t * 6, BUTTERFLY_COLS[0]); return true; }
   if (b.icon === 'turtle') { drawHatchling(ctx, 0, 2, 1, 2.6, t * 8); return true; }
+  if (b.icon === 'soup' || b.icon === 'nosoup') { drawTurtleSoup(ctx, t, b.icon === 'nosoup'); return true; }
   if (b.icon === 'firefly') {
     // a firefly, its tail lit up
     const glow = 0.6 + 0.4 * Math.sin(t * 4), g = ctx.createRadialGradient(-1.6, 1, 0, -1.6, 1, 5);
