@@ -262,7 +262,7 @@ function drawInfo() {
   const rows = Object.keys(v).map(k => `${k}: <b>${v[k]}</b>`).join('<br>');
   const eps = EPISODES.map(ep => { const w = whyNot(ep); return `${ep === current ? '&#9654; ' : ''}${ep.kind === 'everyday' ? '&middot; ' : ''}${ep.id} <i>${w || 'may play'}</i> (${story.played[ep.id] || 0}x)`; }).join('<br>');
   const f = facts(), world = Object.keys(f).map(k => `${k}: <b>${f[k]}</b>`).join(' · ');
-  info.innerHTML = `<b>Speed</b> ${FPS.fps.toFixed(0)} fps, a frame takes ${FPS.ms.toFixed(1)} ms to draw (${SKINS[skinId].label} look)<br><br><b>World</b><br>${world}<br>everyday run: ${sinceSpecial} of ${runLength || '?'} before a story, and ${Math.ceil(quietLeft() / 60)} more min of island life<br><br>` +
+  info.innerHTML = `<b>Speed</b> ${FPS.fps.toFixed(0)} fps, a frame takes ${FPS.ms.toFixed(1)} ms to draw (${SKINS[skinId].label} look)<br><br><b>World</b><br>${world}<br>next: ${smallLeft > 0 ? 'a little story (' + smallLeft + ' to go)' : 'a big story'} in ${Math.ceil(quietLeft())} s of island life<br><br>` +
     `<b>Island state</b> (${mode}, ${story.episodes} episodes)<br>${rows}<br><br><b>Episodes</b><br>${eps}`;
 }
 function toggleInfo() { info.classList.toggle('off'); drawInfo(); }
