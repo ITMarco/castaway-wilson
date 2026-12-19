@@ -9,7 +9,7 @@ castawayEpisode({
   "weight": 8,
   "rest": 2,
   "requires": { "holiday": "newyear", "month": 12, "forest_met": true },
-  "scene": { "props": { "forest": { "x": 112 } } },
+  "scene": { "props": { "forest": { "x": 104 } } },
   "script": [
     { "do": "place", "x": 150, "face": "left", "anim": "idle" },
     { "do": "anim", "anim": "lookUp", "for": 1.2 },

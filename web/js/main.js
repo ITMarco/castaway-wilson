@@ -139,7 +139,7 @@ function render() {
   drawPalace(ctx, C);   // the goldfish's luxury porthole (goldfish2.js)
   drawSack(ctx, C, false);
   const g = W.wilson, wet = wilsonWet();
-  if (!wet && !g.away) shadow(ctx, C, sk, g.x + g.pose.dx * WILSON_SCALE, GROUND + 0.5, 11 - Math.min(4, g.pose.lift * 1.5));
+  if (!wet && !g.away) shadow(ctx, C, sk, g.x + g.pose.dx * WILSON_SCALE, GROUND + 0.5 - (g.climb || 0), 11 - Math.min(4, g.pose.lift * 1.5));
   // in the sea only the part of him above the water shows, in a ring of foam
   // (standing on the grand raft he is clear of the water, and as far off, and as small, as it is)
   if (wet) { ctx.save(); ctx.beginPath(); ctx.rect(v.left, v.top, v.vw, (g.ride === 'ark' ? v.bottom : SEA_Y) - v.top); ctx.clip(); }

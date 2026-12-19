@@ -419,6 +419,7 @@ castawayEpisode({
   "weight": 1.2,
   "script": [
     { "do": "rise" },
+    { "do": "walk", "to": "forest", "offset": 7 },
     { "do": "pickup", "what": "forest" },
     { "do": "walk", "to": "shore", "offset": 12 },
     { "do": "face", "dir": "left" },

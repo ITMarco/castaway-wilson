@@ -213,6 +213,20 @@ const ANIMS = {
       mouth: breathe > 0.3 ? 'o' : 'flat', eyes: breathe > 0.3 ? 'open' : 'closed' }; }
 };
 
+// The stone on the beach: he never walks through it. Where his feet are over it he stands on its top,
+// stepping up a little ahead of the edge (his feet reach out about 2 units either way) and down off the
+// far side, quick up and a bit quicker down, so a walk or a run goes up and over. Not in the sea, on a
+// raft or a ride, while away, or in the air.
+function updateClimb(g, p, dt) {
+  let want = 0;
+  if (typeof rockHeight === 'function' && !g.away && !g.ride && !(g.depth > 0.5) && !(g.under > 0) && Math.abs(g.y - GROUND) < 0.5) {
+    for (let k = -2; k <= 2; k += 1) want = Math.max(want, rockHeight(g.x + k));   // where he stands, not a dance step's sway
+    if (want < 1.5) want = 0;   // a toe on the sloping foot of it: no hop up and down at the very edge
+  }
+  const c = g.climb || 0, rate = want > c ? 32 : 40;
+  g.climb = Math.abs(want - c) <= rate * dt ? want : c + Math.sign(want - c) * rate * dt;
+}
+
 function setAnim(g, name, hard) {
   if (hard) { g.from = null; g.blend = 1; }
   else if (name !== g.anim && g.pose) { g.from = Object.assign({}, g.pose); g.blend = 0; }
@@ -229,6 +243,7 @@ function updateWilson(dt) {
     for (const key in p) if (typeof p[key] === 'number' && typeof g.from[key] === 'number') p[key] = lerp(g.from[key], p[key], k);
   }
   finishPose(g, p, dt, W.t);
+  if (g === W.wilson) updateClimb(g, p, dt);
   g.pose = p; g.rig = rig(g);
   // each time the food reaches his mouth a bite comes out of whatever he holds
   if (g.anim === 'eat') {
@@ -305,7 +320,7 @@ function rig(g) {
   if (g.dir) g.face = g.dir;
   const p = g.pose, d = g.dir || g.face || -1, front = false, S = WILSON_SCALE;
   // in the sea he is lower by however far he has waded in, or right under
-  const fx = g.x + p.dx * S, fy = g.y - p.lift * S + (g.depth || 0) + (g.under || 0) * 34;
+  const fx = g.x + p.dx * S, fy = g.y - p.lift * S - (g.climb || 0) + (g.depth || 0) + (g.under || 0) * 34;
   const hip = { x: fx, y: fy - p.hip * S };
   // swimming: lying on the water, his back just above the waterline (deeper when he dives)
   if (p.afloat && (g.depth || 0) > 3) hip.y = Math.min(hip.y, SEA_Y + 0.9 + (g.under || 0) * 34);
@@ -332,7 +347,7 @@ function rig(g) {
   r.seat = { x: r.hip.x + up.x * 1.6 * S - fwd.x * (2.3 + fat * 2.6) * S, y: r.hip.y + up.y * 1.6 * S - fwd.y * (2.3 + fat * 2.6) * S };
   // standing poses are planted on the ground; sitting ones (low hip) and swimming are not
   const planted = p.plant !== false && p.hip >= 6;
-  r.ground = g.y + (g.depth || 0);   // the sand under him (the shovel's blade hides below it)
+  r.ground = g.y - (g.climb || 0) + (g.depth || 0);   // the sand under him (the shovel's blade hides below it)
   // a rod or stick in his hand runs across his fist: the wrist turns to it (see sheetRig's arm)
   const ca = g === W.wilson ? carryAxis(g, p, d) : null;   // a shaft he carries (stash.js)
   if (ca && !p.gripR) p.gripR = ca;

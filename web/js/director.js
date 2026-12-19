@@ -26,6 +26,18 @@ function anchor(name) {
     }
   }
 }
+// A spot in a story's script that lands on the stone (scripts were written as if it weren't there):
+// he stops beside it instead, on the side he comes from, so he doesn't stand on top of it to work.
+// He still steps up and over it on the way somewhere else (wilson.js). "rock": true on a walk keeps
+// the spot, for standing on it on purpose.
+function offRock(tx, from) {
+  const an = W.anvil; if (typeof rockHeight !== 'function' || !an || (an.sunk || 0) > 0) return tx;
+  let on = false; for (let k = -3; k <= 3; k++) if (rockHeight(tx + k) > 1) on = true;
+  if (!on) return tx;
+  const lo = an.x - 7.2 * 1.1 - 3.5, hi = an.x + 7.3 * 1.1 + 3.5;
+  if (from <= lo) return lo; if (from >= hi) return hi;
+  return tx - lo < hi - tx ? lo : hi;
+}
 function resolveX(x) {
   if (typeof x === 'number') return islandX(x);
   // { "random": [100, 190] }: somewhere in that stretch, picked when the block starts
@@ -84,7 +96,7 @@ function build(s) {
     case 'set': return once(() => setState(s.values));
     case 'reset': return once(resetWorld);
     case 'place': return once(() => {
-      g.x = islandX(s.x); g.dir = DIRS[s.face] ?? -1; setAnim(g, s.anim || 'idle', true);
+      g.x = islandX(s.x); if (!s.rock) g.x = offRock(g.x, g.x); g.dir = DIRS[s.face] ?? -1; setAnim(g, s.anim || 'idle', true);
       if (isSitting(g)) {   // sat by the palm: against it (and from the open sand too, Forest coming along)
         const l = palmBackSpot(g, g.dir), ctx = !l && openSit(g);
         if (l) g.x = l.x;
@@ -139,7 +151,7 @@ function build(s) {
             started = true;
             if (s.to === 'coconut' || (typeof s.to === 'string' && W.props[s.to])) {
               const c = anchor(s.to); const side = Math.sign(g.x - c.x) || 1; tx = c.x + side * (s.offset || 0);
-            } else tx = resolveX(s.to) + (s.offset || 0);
+            } else { tx = resolveX(s.to) + (s.offset || 0); if (!s.rock && (typeof s.to === 'number' || (s.to && s.to.random))) tx = offRock(tx, g.x); }
             if (Math.abs(tx - g.x) < 0.01) return true;
             g.dir = tx > g.x ? 1 : -1;
             setAnim(g, s.anim || s.do);
