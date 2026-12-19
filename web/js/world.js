@@ -59,6 +59,8 @@ function setupScene(ep) {
   resetWorld();
   W.hat = pickHat();
   applyScene(ep.scene);
+  // asleep or sitting by the palm when the scene opens (the very first one starts him asleep there)
+  const g = W.wilson, l = isSitting(g) && palmBackSpot(g, g.dir); if (l) g.x = l.x;
 }
 // After an everyday activity (or one cut short): put away what it left lying about.
 // Wilson stays where he is, and so does Forest.
