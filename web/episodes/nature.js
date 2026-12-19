@@ -308,7 +308,7 @@ castawayEpisode({
   "time": "night",
   "saga": "turtle", "part": 1, "sagaTitle": "Turtle Beach",
   "weight": 1.2,
-  "scene": { "props": { "anvil": { "x": 206 } } },
+  "scene": { "props": { "anvil": { "x": 206 }, "forest": { "x": 194 } } },
   "script": [
     { "do": "place", "x": 185, "face": "left", "anim": "idle" },
     { "do": "wait", "for": 1.5 },
@@ -356,7 +356,7 @@ castawayEpisode({
   "saga": "turtle", "part": 2, "sagaTitle": "Turtle Beach",
   "requires": { "turtle_nest": true },
   "weight": 1.2,
-  "scene": { "props": { "anvil": { "x": 206 } } },
+  "scene": { "props": { "anvil": { "x": 206 }, "forest": { "x": 194 } } },
   "script": [
     { "do": "place", "x": 157, "face": "left", "anim": "sleep" },
     { "do": "show", "what": "nest", "at": [116, 134.5] },
@@ -468,7 +468,7 @@ castawayEpisode({
   "title": "Gone with the Wind",
   "time": "day",
   "weight": 1,
-  "scene": { "props": { "anvil": { "x": 206 } } },
+  "scene": { "props": { "anvil": { "x": 206 }, "forest": { "x": 194 } } },
   "script": [
     { "if": { "hat": ["hair", "headband"] }, "then": [ { "do": "hat", "kind": "sunhat" } ] },
     { "do": "rise" },
@@ -624,6 +624,7 @@ castawayEpisode({
   "script": [
     { "do": "show", "what": "shell", "at": [142, 133] },
     { "do": "rise" },
+    { "do": "clear", "what": "forest", "from": [80, 124], "to": 157 },
     { "do": "walk", "to": 112 },
     { "do": "face", "dir": "left" },
     { "do": "move", "who": "hermit", "path": [[84, 138], [90, 136], [96, 134.8]], "time": 4 },
