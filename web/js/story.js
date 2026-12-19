@@ -41,7 +41,10 @@ const STATE_KEY = 'state';
 // One of the stories brings them (Washed Up, O Christmas Palm), and from then on they stay, in every
 // story, until the screensaver stops. So these keys are never saved or loaded, and once true they
 // stay true: an episode cut short does not take them away again (abandonEpisode).
+// Marco, 12-19 later: a run may also START with them already there (no waiting for those stories),
+// at the odds below. A run that starts without one stays without until its arrival story has played.
 const ARRIVALS = ['forest_met', 'goldfish'];
+const ARRIVAL_ODDS = { forest_met: 0.6, goldfish: 0.5 };   // chance a run starts with Forest / the goldfish
 function saveState(s) {
   const values = Object.assign({}, s.values);
   for (const k of ARRIVALS) delete values[k];
@@ -92,6 +95,9 @@ function initialState() {
       const i = pair.indexOf(':'); if (i > 0) s.values[pair.slice(0, i).trim()] = parseValue(pair.slice(i + 1).trim());
     }
   }
+  // Forest and the goldfish: there from the start, or not yet (ARRIVAL_ODDS). ?state=forest_met:false
+  // (or :true) fixes it; ?state=fresh rolls the dice like a real start.
+  for (const k of ARRIVALS) if (!new RegExp('(^|,)\\s*' + k + '\\s*:').test(STATE_PARAM || '')) s.values[k] = Math.random() < ARRIVAL_ODDS[k];
   // Every session starts on the whole island: a washout left over from last time (the drought
   // ends with island_damage 50) is put right overnight. Saved, or the next finished episode would
   // read the old damage back from storage. ?state=island_damage:50 still starts on a damaged island.
@@ -334,7 +340,8 @@ function pickEpisode() {
   if (urgent.length && sinceSpecial >= 1) pool = urgent;
   // Nothing may play: relax the resting rule rather than stand still.
   if (!pool.length) pool = EPISODES.filter(ep => { const w = whyNot(ep); return !w || w === 'resting'; });
-  if (!pool.length) pool = EPISODES.filter(ep => !ep.time || ep.time === desiredTime());
+  // (still never Forest's or the goldfish's stories before they have arrived)
+  if (!pool.length) pool = EPISODES.filter(ep => (!ep.time || ep.time === desiredTime()) && (W.state.forest_met || !usesForest(ep)) && (W.state.goldfish || !usesGoldfish(ep)));
   if (!pool.length) pool = EPISODES;
   const ep = weighted(pool);
   if (isQuiet(ep)) sinceSpecial++;
