@@ -34,21 +34,27 @@ function drawBackdrop(ctx, v) {
   const W0 = a.size[0];
   // Columns sx..sx+sw of the painting at world x dx, optionally mirrored; below the painting the same
   // columns again, upside down, for the sea in front.
-  const cols = (sx, sw, dx, flip) => {
+  // The copies overlap their neighbours by a couple of screen pixels on every side: two images that
+  // merely touch at a fractional pixel are each drawn half see-through there (GPU edge anti-aliasing),
+  // and the black behind showed through as a thin dark stripe on wide screens. The painting itself
+  // stays exactly in place; only the copies drawn over its edges stretch by that sliver.
+  const e = 2 / v.s;
+  const cols = (sx, sw, dx, flip, pad) => {
     const dw = sw / k;
     if (dx > v.right || dx + dw < v.left) return;
     for (let j = 0; j <= 1; j++) {
       if (j && v.bottom <= y0 + h) break;
-      ctx.save(); ctx.translate(dx + (flip ? dw : 0), y0 + (j ? 2 * h - 0.02 : 0)); ctx.scale(flip ? -1 : 1, j ? -1 : 1);
-      ctx.drawImage(im, sx, 0, sw, a.size[1], 0, 0, dw + 0.03, h); ctx.restore();
+      ctx.save(); ctx.translate(dx + (flip ? dw : 0), y0 + (j ? 2 * h : 0)); ctx.scale(flip ? -1 : 1, j ? -1 : 1);
+      const px = pad ? e : 0, py = j ? e : 0;
+      ctx.drawImage(im, sx, 0, sw, a.size[1], -px, -py, dw + 2 * px, h + py); ctx.restore();
     }
   };
-  cols(0, W0, x0, false);
+  cols(0, W0, x0, false, false);
   // Wide screens: a strip of open sea and sky from the painting's edge, mirrored back and forth.
   // The strips stop short of the moon (left, at night) and the island (right).
   const sl = Math.min(180, W0), sr = Math.max(40, W0 - (a.island.cx + a.island.rx) - 8);
-  for (let n = 1; x0 - (n - 1) * sl / k > v.left; n++) cols(0, sl, x0 - n * sl / k, n % 2 === 1);
-  for (let n = 1; x0 + w + (n - 1) * sr / k < v.right; n++) cols(W0 - sr, sr, x0 + w + (n - 1) * sr / k, n % 2 === 1);
+  for (let n = 1; x0 - (n - 1) * sl / k > v.left; n++) cols(0, sl, x0 - n * sl / k, n % 2 === 1, true);
+  for (let n = 1; x0 + w + (n - 1) * sr / k < v.right; n++) cols(W0 - sr, sr, x0 + w + (n - 1) * sr / k, n % 2 === 1, true);
   // Above the painting: open sky in the colour of its top edge, blended in.
   if (v.top < y0 + 16 && a.skyTop) {
     const [r, g, b] = a.skyTop, deep = `rgb(${r * 0.82 | 0},${g * 0.82 | 0},${b * 0.9 | 0})`;

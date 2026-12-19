@@ -483,6 +483,39 @@ function drawSeaTurtle(ctx, C) {
       tu.rot = 0;
     }
   };
+  // Forest lying on the sand gets nudged aside by a turtle or a crab walking into him, rolling
+  // away instead of the two of them being drawn through each other.
+  const nudgeForest = (dt) => {
+    const F = W.props.forest; if (F.state !== 'rest') return;
+    for (const [a, r] of [[W.animals.turtle, 15], [W.animals.hermit, 8]]) {
+      if (!a || !a.visible || !r || Math.abs(a.y - GROUND) > 6) continue;
+      const d = F.x - a.x; if (Math.abs(d) >= r) continue;
+      const away = d === 0 ? (a.dir || 1) : Math.sign(d), lo = shoreEdge() + 4, hi = SAND_RIGHT - 4;
+      let nx = F.x + away * Math.min(r - Math.abs(d), 40 * dt);
+      if (nx < lo || nx > hi) nx = clamp(F.x - away * 40 * dt, lo, hi);   // pinned at the water: round the other side
+      F.rot = (F.rot || 0) + (nx - F.x) / 5; F.x = nx;
+    }
+  };
+  const update3 = updateWildlife2;
+  updateWildlife2 = function (dt) { update3(dt); nudgeForest(dt); };
   drawWildlife2Mid = function (ctx, C) { mid2(ctx, C); drawSeaTurtle(ctx, C); };
   drawWildlife2Front = function (ctx, C) { front2(ctx, C); if (W.animals.migrants.m) drawMigrants(ctx, W.animals.migrants.m); };
 }
+
+/* ---------------------------------------------------------------- clear the stage */
+// { "do": "clear", "what": "forest", "from": [84, 118], "to": 148 }: if that prop is lying on the
+// sand between "from", Wilson walks up and kicks it over to "to" first (a lob, so it clears the
+// rock); otherwise nothing happens. For stories that need a stretch of beach to themselves.
+EXTRA_BLOCKS.clear = s => {
+  const p = W.props[s.what], [lo, hi] = s.from || [-1e9, 1e9];
+  if (!p || p.state !== 'rest' || p.x < lo || p.x > hi) return { update: () => true };
+  const right = (s.to ?? p.x) > p.x;
+  return sequence([
+    { do: 'walk', to: p.x + (right ? -7 : 7) },
+    { do: 'face', dir: right ? 'right' : 'left' },
+    { together: [
+      { do: 'anim', anim: 'kick', for: 0.9 },
+      { then: [{ do: 'wait', for: 0.35 }, { do: 'drop', what: s.what, from: s.what, onto: [s.to, GROUND], time: 1, bounce: 0 }] }
+    ] }
+  ]);
+};

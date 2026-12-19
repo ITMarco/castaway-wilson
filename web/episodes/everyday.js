@@ -5,6 +5,7 @@ castawayEpisode({
   "id": "stroll",
   "title": "A Stroll",
   "kind": "everyday",
+  "quiet": true,
   "weight": 2,
   "script": [
     {
@@ -63,6 +64,7 @@ castawayEpisode({
   "id": "ship-ahoy",
   "title": "Ship Ahoy",
   "kind": "everyday",
+  "quiet": true,
   "weight": 1,
   "time": "day",
   "script": [
@@ -175,6 +177,7 @@ castawayEpisode({
   "id": "nap",
   "title": "Forty Winks",
   "kind": "everyday",
+  "quiet": true,
   "weight": 1.5,
   "script": [
     {
@@ -228,6 +231,7 @@ castawayEpisode({
   "id": "forest-chat",
   "title": "A Word with Forest",
   "kind": "everyday",
+  "quiet": true,
   "weight": 1.5,
   "requires": {
     "mood": [
@@ -290,6 +294,7 @@ castawayEpisode({
   "id": "fishing",
   "title": "Gone Fishing",
   "kind": "everyday",
+  "quiet": true,
   "weight": 2,
   "script": [
     {
@@ -493,6 +498,7 @@ castawayEpisode({
   "id": "cookout",
   "title": "Catch of the Day",
   "kind": "everyday",
+  "quiet": true,
   "weight": 2,
   "script": [
     {
@@ -653,6 +659,7 @@ castawayEpisode({
   "id": "reading",
   "title": "A Good Book",
   "kind": "everyday",
+  "quiet": true,
   "weight": 1.5,
   "time": "day",
   "script": [
@@ -780,6 +787,7 @@ castawayEpisode({
   "id": "beach-dig",
   "title": "Treasure Hunting",
   "kind": "everyday",
+  "quiet": true,
   "weight": 1,
   "script": [
     {
@@ -845,6 +853,7 @@ castawayEpisode({
   "id": "coconut-snack",
   "title": "A Snack",
   "kind": "everyday",
+  "quiet": true,
   "weight": 1.5,
   "script": [
     {
@@ -954,6 +963,7 @@ castawayEpisode({
   "id": "exercise",
   "title": "Keeping Fit",
   "kind": "everyday",
+  "quiet": true,
   "weight": 1,
   "time": "day",
   "script": [
@@ -1012,6 +1022,7 @@ castawayEpisode({
   "id": "stargazing",
   "title": "Stargazing",
   "kind": "everyday",
+  "quiet": true,
   "weight": 2,
   "time": "night",
   "script": [

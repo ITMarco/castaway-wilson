@@ -38,7 +38,7 @@
                  optionally "depth" (0 the horizon .. 1 the near sea, default 0.45) and "size" (default
                  2.2). It surfaces, blows and dives. (Set depth and size before play: numbers ease.)
      turtle      a sea turtle that comes ashore (move it with "land": true; with "water" it swims).
-                 tweak: dig (0..1 sand flying from her back flippers), sink (0..1 settling into the
+                 tweak: dig (0..1: her front flippers sweep and a spray of sand flies up and back over her shell), sink (0..1 settling into the
                  pit), crawl (true while she drags herself along: her flippers row)
      nest        the clutch: tweak "eggs" (0..1 the eggs appearing in the pit), "cover" (0..1 sand
                  over them), "mound" (0..1 just the little mound, after), "hatch" (0..1 the sand
@@ -406,6 +406,7 @@ function updateWildDots(dt) {
     if (p.drag) { const f = Math.max(0, 1 - p.drag * dt); p.vx *= f; p.vy *= f; }
     if (p.k === 'leaf') { p.rot += dt * 4; p.vy = Math.sin(W.t * 3 + i) * 6; }
     if (p.k === 'honey' && p.y >= p.floor) { p.life = 0; if (p.into) p.into(); }
+    if (p.k === 'grit' && p.vy > 0 && p.y >= p.floor) p.life = 0;
     if (p.life <= 0) wildDots.splice(i, 1);
   }
 }
@@ -414,6 +415,7 @@ function drawWildDots(ctx, C, back) {
     if ((p.k === 'spout') !== back) continue;
     const a = clamp(p.life / (p.max || 1), 0, 1);
     if (p.k === 'spout') { const r = p.r * (1 + (1 - a) * (p.grow || 0)); ctx.globalAlpha = 0.75 * a; ell(ctx, p.x, p.y, r, r, night() ? '#b8c6e0' : '#f4fbff'); ctx.globalAlpha = 1; }
+    else if (p.k === 'grit') { ctx.globalAlpha = Math.min(1, a * 2); ell(ctx, p.x, p.y, 0.45, 0.36, night() ? '#a8a488' : '#f4e2b0'); ctx.globalAlpha = 1; }
     else if (p.k === 'sand') { ctx.globalAlpha = a; ell(ctx, p.x, p.y, 0.4, 0.25, C.sandDark || '#c8a878'); ctx.globalAlpha = 1; }
     else if (p.k === 'honey') { ell(ctx, p.x, p.y, 0.45, 0.65, '#e8a018'); ell(ctx, p.x - 0.12, p.y - 0.2, 0.15, 0.2, '#fff0a0'); }
     else if (p.k === 'leaf') inked(ctx, () => { ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ell(ctx, 0, 0, 2.4, 0.6, night() ? '#2e5a34' : '#4f9a3c'); ctx.restore(); });
@@ -502,7 +504,16 @@ function updateWildlife(dt) {
     pd.v = POD_DEF.spawn(pd.play === 'come' ? 1 : -1, pd.play === 'come' ? Math.max(view.left - 10, edge - 120) : null, 0.5); pd.visible = true; pd.play = 'on'; }
   if (pd.v) { pd.v.life -= dt; POD_DEF.update(pd.v, dt); pd.x = pd.v.x; pd.y = pd.v.water; if (pd.v.life <= 0) { pd.v = null; pd.visible = false; } }
   const tu = A.turtle; tu.phase += dt * (tu.crawl ? 5 : 2);
-  if (tu.visible && tu.dig > 0 && rnd() < dt * 20 * tu.dig) W.parts.push({ k: 'sand', x: tu.x - tu.dir * 5, y: tu.y - 1, vx: -tu.dir * lerp(10, 25, rnd()), vy: -lerp(15, 30, rnd()), g: 80, life: 1.2, max: 1.2 });
+  // digging: each backstroke of the front flippers flings a spray of sand up and back over her shell,
+  // the way a nesting turtle digs her body pit (see turtleDig for the stroke)
+  if (tu.visible && tu.dig > 0) {
+    const st = turtleDig(tu), was = tu.lastStroke ?? st; tu.lastStroke = st;
+    // a fine spray of grains (not clods), from both front flippers, landing all round her
+    if (st > 0.45 && st < 0.95) for (let i = 0; i < Math.round(90 * dt * 10 * tu.dig); i++) {
+      const side = i % 2 ? 1 : -1;
+      wildDots.push({ k: 'grit', x: tu.x + tu.dir * (2.2 + side * 0.8) * 1.5 + (rnd() - 0.5) * 2, y: tu.y - 0.8, vx: -tu.dir * lerp(6, 32, rnd()) + side * rnd() * 6, vy: -lerp(22, 46, rnd()), g: 70, life: 1.6, max: 1.6, floor: tu.y + rnd() * 2 });
+    }
+  } else tu.lastStroke = null;
   const fl = P.flies;
   if (fl.state !== 'hidden') { if (!fl.on) { fl.on = true; storyFlies = newFlies(16, fl.x, fl.y, 22, 9); } moveFireflies(storyFlies, dt, fl.x, fl.y, 22, 9); } else fl.on = false;
 }
@@ -574,22 +585,36 @@ function drawHatchlings(ctx, C) {
     if (wet) ctx.restore();
   }
 }
+// Where a digging turtle is in her stroke: 0 flippers forward .. 1 swept back (about 1.1 strokes a second).
+function turtleDig(a) { return 0.5 - 0.5 * Math.cos(W.t * 7); }
 // A sea turtle coming ashore: side on, a domed shell, a beaked head, flippers that row as she crawls.
 function drawTurtle(ctx, C, a) {
   if (!a.visible) return;
   const n = night(), shell = n ? '#4a5640' : '#7a8a42', plate = n ? '#3a4432' : '#5e6c32', skin = n ? '#6a7a6a' : '#9ab88a', d = a.dir || 1;
   const wet = a.water != null && a.y >= a.water - 1;
   if (wet) { ctx.save(); ctx.beginPath(); ctx.rect(view.left, view.top, view.vw, a.water + 0.4 - view.top); ctx.clip(); }
-  const f = a.crawl ? Math.sin(a.phase) : 0, k = 1.5;
+  const f = a.crawl ? Math.sin(a.phase) : 0, k = 1.5, dg = a.dig > 0 ? turtleDig(a) * 2 - 1 : null;   // -1 reaching forward .. 1 swept back
   inked(ctx, () => scaled(ctx, a.x, a.y + (a.sink || 0) * 2.2, () => {
     ctx.scale(d, 1);
     // far flippers, the shell, the head, near flippers
-    ell(ctx, 3.2 + f * 0.8, -0.6, 2.4, 0.7, dim(skin, 0.2), -0.4 - f * 0.4);
+    if (dg != null) ctx.rotate(Math.sin(W.t * 7) * 0.025 * a.dig);   // she rocks with the effort
+    // digging: big sweeps of the front flippers, forward and down then back and up, out to the side
+    const fx1 = dg != null ? 3.4 - dg * 2.2 : 3.2 + f * 0.8, fr1 = dg != null ? -0.2 - dg * 0.9 : -0.4 - f * 0.4;
+    ell(ctx, fx1, -0.6 - (dg != null ? Math.max(0, dg) * 1.2 : 0), 2.6, 0.75, dim(skin, 0.2), fr1);
     shape(ctx, shell, c => { c.moveTo(-5.4, -0.6); c.quadraticCurveTo(-4.6, -4.8, 0.4, -4.9); c.quadraticCurveTo(4.6, -4.6, 5.2, -0.8); c.quadraticCurveTo(0, 0.4, -5.4, -0.6); c.closePath(); });
     ell(ctx, 6.8, -1.9, 1.7, 1.2, skin, -0.2);
     shape(ctx, skin, c => { c.moveTo(5, -1); c.quadraticCurveTo(6, -2.6, 6.4, -1.4); c.lineTo(5.6, -0.2); c.closePath(); });
-    ell(ctx, 3 - f * 0.8, 0.1, 2.6, 0.8, skin, 0.35 + f * 0.4);
-    ell(ctx, -4.6 + f * 0.5, 0, 1.6, 0.6, skin, -0.2);
+    if (dg != null) {
+      // the near front flipper: a long paddle, raised as it sweeps back, with a fan of sand off its tip
+      const ang = 0.4 + dg * 1.3, px = 3.4 - dg * 2.8, py = 0.2 - Math.max(0, dg) * 2.2;
+      ell(ctx, px, py, 3.4, 1, skin, ang);
+      if (!INK) for (let i = 0; i < 4; i++) ell(ctx, px - Math.cos(ang) * 2.8 + (i - 1.5) * 0.5, py - Math.sin(ang) * 2.8 + Math.abs(i - 1.5) * 0.3, 0.3, 0.22, C.sandDark || '#c8a878');
+      // rear flipper braced and shuffling
+      ell(ctx, -4.6, 0.1, 1.7, 0.6, skin, -0.2 - 0.5 * Math.max(0, Math.sin(W.t * 7 + 1)));
+    } else {
+      ell(ctx, 3 - f * 0.8, 0.1, 2.6, 0.8, skin, 0.35 + f * 0.4);
+      ell(ctx, -4.6 + f * 0.5, 0, 1.6, 0.6, skin, -0.2);
+    }
     if (INK) return;
     for (const [x, y, w] of [[-2.6, -2.6, 1.6], [0.2, -3.4, 1.8], [2.8, -2.6, 1.5], [-1.2, -1.2, 1.4], [1.6, -1.2, 1.4]]) ell(ctx, x, y, w, 0.75, plate);
     ell(ctx, -0.6, -4, 2.4, 0.4, 'rgba(255,255,255,0.22)');

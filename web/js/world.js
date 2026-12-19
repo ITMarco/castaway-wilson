@@ -72,7 +72,7 @@ function tidyWorld() {
 // Two kinds of episode take turns, like the old screensavers did:
 //   everyday ("kind": "everyday")  short bits of island life (fishing, a nap, a stroll). They follow on
 //                                  from wherever Wilson is, without a title card, and chain loosely.
-//   specials (everything else)    the stories. After a run of everyday activities (see EVERYDAY_RUN
+//   specials (everything else)    the stories. Between little stories and quiet life (the cadence, see SMALL_RUN
 //                                  in story.js) the scheduler drops one in, with a title card.
 // A scene change (the clock has turned to night, the tide has turned) always fades through black;
 // a special sometimes does anyway (FADE_CHANCE), and "fade": true on an episode always does.

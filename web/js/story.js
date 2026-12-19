@@ -211,7 +211,9 @@ function finishEpisode(ep) {
   s.kinds[kind] = (s.kinds[kind] || 0) + 1;
   s.played[ep.id] = (s.played[ep.id] || 0) + 1;
   s.last[ep.id] = s.kinds[kind];
-  if (kind === 'special') { s.lastSpecial = ep.id; lastSpecialAt = W.t; gapNeed = null; }
+  if (kind === 'special') s.lastSpecial = ep.id;
+  lasted[ep.id] = W.t - episodeStart;
+  if (!isQuiet(ep)) { lastSpecialAt = W.t; gapNeed = null; }   // the quiet time starts when it ENDS
   s.recent = [ep.id, ...s.recent.filter(id => id !== ep.id)].slice(0, 6);
   if (typeof soreSeatTick === 'function') soreSeatTick(ep, s.values);   // a bee-stung behind heals one story at a time (wildlife.js)
   if (SAVES) {
@@ -221,7 +223,9 @@ function finishEpisode(ep) {
 }
 // An episode that is cut short (N key, or another one picked) leaves no trace: its live changes are undone.
 let valuesAtStart = null;
-function beginEpisode() { pendingChanges = []; valuesAtStart = Object.assign({}, story.values); }
+function beginEpisode() { pendingChanges = []; valuesAtStart = Object.assign({}, story.values); episodeStart = W.t; }
+let episodeStart = 0;
+const lasted = {};   // how long each episode took last time (s), so a wait is filled with things that fit
 function abandonEpisode() {
   pendingChanges = [];
   if (valuesAtStart) { story.values = W.state = valuesAtStart; valuesAtStart = null; }
@@ -241,17 +245,21 @@ function abandonEpisode() {
 //   "fade": true       always start after a fade through black
 //   "urgent": true     plays after just one everyday activity once it may (putting the island right)
 const kindOf = ep => ep.kind === 'everyday' ? 'everyday' : 'special';
-// Pacing: island life first, a story now and then. Between two specials there are at least
-// EVERYDAY_RUN everyday activities (a random number in that range) AND at least STORY_GAP minutes of
-// island time (also random in its range), whichever takes longer. The first story of a session
-// comes after half a gap. ?gap=1 (minutes) shortens the gap for testing; ?gap=0 drops it.
-const EVERYDAY_RUN = [1, 3];
-const GAP_PARAM = params.get('gap'), STORY_GAP = GAP_PARAM != null && !isNaN(Number(GAP_PARAM)) ? [Number(GAP_PARAM), Number(GAP_PARAM)] : [1, 1.5];
-let sinceSpecial = 0, runLength = 0, lastSpecialAt = null, gapNeed = null;
-function storyGap() { return 60 * lerp(STORY_GAP[0], STORY_GAP[1], Math.random()); }
-// Seconds of island life still to go before a story may play (0: one may).
+// Pacing (Marco's cadence, 12-19): a story, then two to four little stories, then the next story:
+//   story, 30-60 s of island life, small story, 30-60 s, small story (... SMALL_RUN of them), 60 s, story ...
+// "Island life" is the QUIET everyday activities ("quiet": true: a stroll, fishing, a nap...); a little
+// story is any other everyday one (a crab, a butterfly, a pelican), with no title card. Each wait is
+// timed from the END of the last story and filled with quiet activities (at least one). ?gap=1 (minutes)
+// sets every wait to that for testing; ?gap=0 drops them.
+const SMALL_RUN = [2, 4], SMALL_GAP = [30, 60], STORY_GAP = 60, GAP_SLACK = 10;   // seconds
+const GAP_PARAM = params.get('gap'), GAP_FIXED = GAP_PARAM != null && !isNaN(Number(GAP_PARAM)) ? Number(GAP_PARAM) * 60 : null;
+const isQuiet = ep => ep.kind === 'everyday' && !!ep.quiet;
+// smallLeft: little stories still to come before the next big one; sinceSpecial: quiet activities since the last story
+let smallLeft = 0, sinceSpecial = 0, lastSpecialAt = null, gapNeed = null;
+function nextGap() { return GAP_FIXED ?? (smallLeft > 0 ? lerp(SMALL_GAP[0], SMALL_GAP[1], Math.random()) : STORY_GAP); }
+// Seconds of island life still to go before the next story may play (0: it may).
 function quietLeft() {
-  if (gapNeed == null) { gapNeed = storyGap(); if (lastSpecialAt == null) gapNeed *= 0.5; }
+  if (gapNeed == null) gapNeed = nextGap();
   return Math.max(0, gapNeed - (W.t - (lastSpecialAt ?? 0)));
 }
 const sagaParts = {};
@@ -288,12 +296,21 @@ function whyNot(ep) {
 function pickEpisode() {
   // Christmas Day and the turn of the year follow the real calendar, and nothing else plays then
   const h = holidayEpisode(); if (h) return h;
-  // A run of everyday activities, then a special (when one may play).
-  if (!runLength) runLength = EVERYDAY_RUN[0] + Math.floor(Math.random() * (EVERYDAY_RUN[1] - EVERYDAY_RUN[0] + 1));
+  // island life until the wait is over, then a little story or a big one (see the cadence above)
   const ok = EPISODES.filter(ep => !whyNot(ep));
-  const specials = ok.filter(ep => kindOf(ep) === 'special'), everyday = ok.filter(ep => kindOf(ep) === 'everyday');
-  const storyDue = sinceSpecial >= runLength && quietLeft() <= 0;
-  let pool = storyDue && specials.length ? specials : everyday.length ? everyday : specials;
+  const specials = ok.filter(ep => kindOf(ep) === 'special'), quiet = ok.filter(isQuiet);
+  const minors = ok.filter(ep => kindOf(ep) === 'everyday' && !isQuiet(ep));
+  // (a few seconds short is close enough: a whole stroll more would overshoot by far more)
+  const left = quietLeft(), storyDue = sinceSpecial >= 1 && left <= GAP_SLACK;
+  let pool;
+  if (!storyDue) {
+    pool = quiet.length ? quiet : ok.filter(ep => kindOf(ep) === 'everyday');
+    // near the end of a wait, something short enough to fit (going by how long it took last time)
+    const fits = pool.filter(ep => lasted[ep.id] == null || lasted[ep.id] <= left + GAP_SLACK);
+    if (fits.length) pool = fits;
+  }
+  else if (smallLeft > 0) pool = minors.length ? minors : specials.length ? specials : quiet;
+  else pool = specials.length ? specials : minors.length ? minors : quiet;
   // "urgent": true (putting the island right) comes after one everyday activity, not a whole run
   const urgent = ok.filter(ep => ep.urgent);
   if (urgent.length && sinceSpecial >= 1) pool = urgent;
@@ -302,7 +319,12 @@ function pickEpisode() {
   if (!pool.length) pool = EPISODES.filter(ep => !ep.time || ep.time === desiredTime());
   if (!pool.length) pool = EPISODES;
   const ep = weighted(pool);
-  if (kindOf(ep) === 'special') { sinceSpecial = 0; runLength = 0; } else sinceSpecial++;
+  if (isQuiet(ep)) sinceSpecial++;
+  else {
+    sinceSpecial = 0;
+    if (kindOf(ep) === 'special' && !ep.urgent) smallLeft = SMALL_RUN[0] + Math.floor(Math.random() * (SMALL_RUN[1] - SMALL_RUN[0] + 1));
+    else if (smallLeft > 0) smallLeft--;
+  }
   return ep;
 }
 function weighted(pool) {
