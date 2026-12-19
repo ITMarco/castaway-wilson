@@ -320,21 +320,30 @@ castawayEpisode({
     { "do": "think", "icon": "?", "for": 1.5 },
     { "do": "walk", "to": "turtle", "offset": 26, "anim": "sneak", "speed": 8 },
     { "do": "face", "at": "turtle" },
+    { "comment": "the body pit: front flippers sweep, sand flies, she settles in" },
     { "together": [
-      { "do": "tweak", "what": "turtle", "dig": 1, "for": 0.5 },
-      { "do": "anim", "anim": "stare", "for": 5 }
+      { "do": "tweak", "what": "turtle", "pose": "pit" },
+      { "do": "tweak", "what": "turtle", "sink": 0.6, "for": 6 },
+      { "do": "anim", "anim": "stare", "for": 6 }
     ] },
-    { "do": "tweak", "what": "turtle", "dig": 0, "sink": 1, "for": 1 },
-    { "do": "show", "what": "nest", "at": { "at": "turtle", "dx": -13, "dy": 1.5 } },
-    { "do": "tweak", "what": "turtle", "tear": true },
+    { "comment": "the egg chamber: rear flippers take turns scooping it out" },
+    { "do": "show", "what": "nest", "at": { "at": "turtle", "dx": -11.5, "dy": 1.5 } },
+    { "together": [
+      { "do": "tweak", "what": "turtle", "pose": "chamber" },
+      { "do": "tweak", "what": "nest", "hole": 1, "for": 6 },
+      { "then": [ { "do": "anim", "anim": "stare", "for": 3 }, { "do": "think", "icon": "?", "for": 1.6 }, { "do": "anim", "anim": "stare", "for": 1.4 } ] }
+    ] },
+    { "do": "tweak", "what": "turtle", "pose": "lay", "tear": true },
     { "together": [
       { "do": "tweak", "what": "nest", "eggs": 1, "for": 6 },
       { "then": [ { "do": "anim", "anim": "stare", "for": 2 }, { "do": "think", "icon": "turtle", "for": 3 }, { "do": "expression", "is": "happy", "for": 3 } ] }
     ] },
-    { "do": "tweak", "what": "turtle", "tear": false, "dig": 0.7, "for": 0.3 },
-    { "do": "tweak", "what": "nest", "cover": 1, "for": 2.5 },
-    { "do": "tweak", "what": "nest", "mound": 1, "for": 0.5 },
-    { "do": "tweak", "what": "turtle", "dig": 0, "sink": 0, "for": 1 },
+    { "comment": "covering up: rear flippers sweep the sand back and pat it down, then a few flings to hide the spot" },
+    { "do": "tweak", "what": "turtle", "tear": false, "pose": "cover" },
+    { "do": "tweak", "what": "nest", "cover": 1, "for": 4 },
+    { "do": "tweak", "what": "nest", "mound": 1, "for": 1.5 },
+    { "do": "tweak", "what": "turtle", "pose": null },
+    { "do": "tweak", "what": "turtle", "sink": 0, "for": 1.2 },
     { "do": "tweak", "what": "turtle", "crawl": true },
     { "together": [
       { "do": "move", "who": "turtle", "path": [{ "at": "turtle" }, { "at": "shore", "dx": 4, "dy": 0 }, { "at": "shore", "dx": -12, "dy": 2, "sea": true }], "water": 134, "land": true, "time": 9 },

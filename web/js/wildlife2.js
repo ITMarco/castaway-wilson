@@ -439,17 +439,15 @@ W.animals.migrants = { kind: 'migrants', visible: false, x: 0, y: 0, play: null,
 /* ---------------------------------------------------------------- a sea turtle to ride */
 // "seaturtle": a big sea turtle as a prop, so Wilson can "board" it. Move it with "float": true
 // along the waterline (y about 135); tweak "sink" (0..1) to take it under. "deck" is where he sits.
-W.props.seaturtle = { kind: 'seaturtle', state: 'hidden', x: 0, y: 0, rot: 0, sink: 0, deck: 6.4, dir: -1, lastX: 0, phase: 0 };
+W.props.seaturtle = { kind: 'seaturtle', state: 'hidden', x: 0, y: 0, rot: 0, sink: 0, deck: 5.6, dir: -1, lastX: 0, phase: 0 };
 REST_HEIGHT.seaturtle = 0;
 function drawSeaTurtle(ctx, C) {
   const p = W.props.seaturtle; if (p.state === 'hidden') return;
-  const sink = p.sink || 0;
-  // drawn half again as big as the nesting turtle: a big old one, big enough to sit on
-  ctx.save(); ctx.translate(p.x, p.y); ctx.scale(1.8, 1.8); ctx.translate(-p.x, -p.y);
-  drawTurtle(ctx, C, { visible: true, x: p.x, y: p.y + 2.5 + sink * 6, water: p.y, dir: p.dir, crawl: true, phase: p.phase, sink: 0 });
-  ctx.restore();
-  // a wake behind her when she swims
-  if (p.moving) { ctx.globalAlpha = 0.5; ell(ctx, p.x - p.dir * 9, p.y + 0.4, 4, 0.6, C.foam); ctx.globalAlpha = 1; }
+  // the rigged turtle (turtle.js), half again as big as the nesting one, swimming at the waterline
+  const b = p.body || (p.body = { visible: true, seed: 0.3 });
+  Object.assign(b, { x: p.x, y: p.y + 2.6 + (p.sink || 0) * 9, water: p.y, dir: p.dir, k: 2.6, sink: 0 });
+  drawTurtle(ctx, C, b);
+  if (p.moving) { ctx.globalAlpha = 0.5; ell(ctx, p.x - p.dir * 14, p.y + 0.4, 5, 0.7, C.foam); ctx.globalAlpha = 1; }
 }
 
 /* ---------------------------------------------------------------- hooks for batch 3 */
