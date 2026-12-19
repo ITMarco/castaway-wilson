@@ -320,6 +320,8 @@ castawayEpisode({
     { "do": "think", "icon": "?", "for": 1.5 },
     { "do": "walk", "to": "turtle", "offset": 26, "anim": "sneak", "speed": 8 },
     { "do": "face", "at": "turtle" },
+    { "comment": "dinner?" },
+    { "together": [ { "do": "think", "icon": "soup", "for": 3 }, { "then": [ { "do": "wait", "for": 1 }, { "do": "anim", "anim": "lick", "for": 1.6 } ] } ] },
     { "comment": "the body pit: front flippers sweep, sand flies, she settles in" },
     { "together": [
       { "do": "tweak", "what": "turtle", "pose": "pit" },
@@ -336,7 +338,7 @@ castawayEpisode({
     { "do": "tweak", "what": "turtle", "pose": "lay", "tear": true },
     { "together": [
       { "do": "tweak", "what": "nest", "eggs": 1, "for": 6 },
-      { "then": [ { "do": "anim", "anim": "stare", "for": 2 }, { "do": "think", "icon": "turtle", "for": 3 }, { "do": "expression", "is": "happy", "for": 3 } ] }
+      { "then": [ { "do": "anim", "anim": "stare", "for": 1 }, { "do": "think", "icon": "turtle", "for": 2.6 }, { "do": "think", "icon": "nosoup", "for": 2.2 }, { "do": "expression", "is": "happy", "for": 2.5 } ] }
     ] },
     { "comment": "covering up: rear flippers sweep the sand back and pat it down, then a few flings to hide the spot" },
     { "do": "tweak", "what": "turtle", "tear": false, "pose": "cover" },

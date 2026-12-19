@@ -11,7 +11,7 @@ castawayEpisode({
   "title": "O Christmas Palm",
   "time": "night",
   "weight": 3,
-  "requires": { "month": 12 },
+  "requires": { "month": 12, "goldfish": false },
   "scene": {
     "props": { "forest": { "x": 96 } }
   },
