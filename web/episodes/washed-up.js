@@ -1,16 +1,14 @@
 // Washed Up: Forest's debut. On a brand-new island Wilson is alone, and even the crab won't stay.
 // Then a plain, blank volleyball drifts in on the tide. A ketchup sachet from his office shirt
 // pocket gives it a face, a tuft of beach grass gives it hair, and Wilson has a best friend.
-// It plays once, early on a new island ("urgent"), and sets forest_met: until then Forest is not on
-// the island, and stories with him in their script wait (see usesForest in story.js). Islands saved
-// before this episode existed already know Forest, so it never plays there by itself.
+// Every run of the screensaver starts without Forest (Marco, 12-19). This story brings him, at most
+// once a run, and sets forest_met: until then stories with him in their script wait (see usesForest
+// in story.js), and from then on he is in every story until the screensaver stops (ARRIVALS).
 // Episode data: plain JSON.
 castawayEpisode({
   "id": "washed-up",
   "title": "Washed Up",
-  "weight": 3,
-  "once": true,
-  "urgent": true,
+  "weight": 6,
   "requires": { "forest_met": false },
   "scene": {
     "props": { "forest": { "x": 102, "hidden": true }, "anvil": { "x": 208 } }

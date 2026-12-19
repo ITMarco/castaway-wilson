@@ -5,6 +5,8 @@ const REST_HEIGHT = { shell: 1, ball: 3.4 * PROP_SCALE, stick: 0.6, fish: 1.2, b
 function restHeight(p) { return REST_HEIGHT[p.kind] ?? coconutHalfHeight(); }
 function resetWorld() {
   const P = W.props;
+  // the goldfish's bowl stays where the last story left it (see placeBowl)
+  if (P.fishbowl.state === 'rest') W.bowlHome = { x: P.fishbowl.x, y: P.fishbowl.y };
   Object.assign(P.coconut, { state: 'palm', rot: 0 });
   Object.assign(P.shell, { state: 'hidden' });
   Object.assign(P.hole, { state: 'hidden', size: 0 });
@@ -34,7 +36,26 @@ function resetWorld() {
   // What earlier stories left behind.
   W.island.damage = Number(W.state.island_damage) || 0;
   Object.assign(P.sprout, W.state.sprout ? { state: 'rest', size: 1, x: PALM_BASE.x + 14, y: GROUND } : { state: 'hidden', size: 0 });
+  placeBowl();
   settleOnShore();
+}
+// Once the goldfish has arrived (O Christmas Palm sets "goldfish"), its bowl is on the beach in every
+// story and every bit of island life until the screensaver stops (Marco, 12-19), not only in its own
+// stories. A new scene puts it next to Forest (setupScene); island life leaves it where it was.
+const BOWL_HOME = [106, GROUND];
+function placeBowl() {
+  if (!W.state.goldfish) return;
+  const h = W.bowlHome || resolvePt(BOWL_HOME);
+  Object.assign(W.props.fishbowl, { state: 'rest', x: h.x, y: h.y });
+}
+// Where the bowl stands in a new scene: where the story's opening "show" puts it (the goldfish
+// stories), otherwise beside Forest, on the side away from whatever stands to his right.
+function bowlSpot(ep) {
+  const first = (ep.script || []).slice(0, 4).find(b => b && b.do === 'show' && b.what === 'fishbowl' && b.at);
+  if (first) return resolvePt(first.at);
+  const fo = W.props.forest;
+  if (fo.state !== 'rest') return resolvePt(BOWL_HOME);
+  return { x: onSand(fo.x + (fo.x > 150 ? -9 : 8)), y: GROUND };
 }
 
 let current = null, director = null, firstScene = true;
@@ -59,6 +80,8 @@ function setupScene(ep) {
   resetWorld();
   W.hat = pickHat();
   applyScene(ep.scene);
+  if (W.state.goldfish && !bringsGoldfish(ep)) { W.bowlHome = bowlSpot(ep); placeBowl(); }
+  else if (bringsGoldfish(ep)) W.props.fishbowl.state = 'hidden';   // (forced again from the picker)
   // asleep or sitting by the palm when the scene opens (the very first one starts him asleep there)
   const g = W.wilson, l = isSitting(g) && palmBackSpot(g, g.dir); if (l) g.x = l.x;
 }
@@ -102,10 +125,15 @@ function playEpisode(ep, opts = {}) {
       }
     }
     // A story with Forest in it that plays before he has washed up (forced with ?ep=, or the
-    // scheduler had nothing else): he is there anyway, so the story still makes sense.
+    // scheduler had nothing else): he is there anyway, so the story still makes sense. And since
+    // he has now turned up, he stays for the rest of the run (Marco, 12-19).
     const fo = W.props.forest, sp = (ep.scene && ep.scene.props && ep.scene.props.forest) || {};
-    if (!W.state.forest_met && usesForest(ep) && fo.state === 'hidden' && !sp.hidden)
+    if (!W.state.forest_met && usesForest(ep) && fo.state === 'hidden' && !sp.hidden) {
       Object.assign(fo, { state: 'rest', x: islandX(sp.x ?? 102), y: GROUND - restHeight(fo) });
+      W.state.forest_met = true;
+    }
+    // the same for the goldfish: a story with it in it, forced before Santa brought it
+    if (!W.state.goldfish && usesGoldfish(ep)) W.state.goldfish = true;
     beginEpisode();
     if (!everyday && ep.card !== false) showCard(ep);
   };

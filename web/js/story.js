@@ -26,7 +26,8 @@ const STATE_DEFAULTS = {
   mood: 'calm',                // calm, grumpy (he got hurt and someone will pay), happy
   bonks: 0,                    // things that have landed on Wilson's head
   pinches: 0,                  // times a crab has hung from him (nose or seat)
-  forest_met: false,           // Forest has washed up and has a face (washed-up.js)
+  forest_met: false,           // Forest has washed up and has a face (washed-up.js); for this run only, see ARRIVALS
+  goldfish: false,             // Santa's goldfish lives in its bowl on the beach (xmas-palm.js); for this run only
   mummy_gull: false,           // the gull Wilson taped up is out there, drifting (doctor-on-call.js)
   help_sent: false,            // his HELP! letter is out at sea in a bottle (bottle-help.js, bottle-deja-vu.js)
   hive: false,                 // a beehive hangs in the palm (honey-trap, wildlife.js)
@@ -36,6 +37,16 @@ const STATE_DEFAULTS = {
   turtles: 0                   // baby turtles he has seen safely to the sea
 };
 const STATE_KEY = 'state';
+// Arrivals (Marco, 12-19): Forest and the goldfish are not on the island when the screensaver starts.
+// One of the stories brings them (Washed Up, O Christmas Palm), and from then on they stay, in every
+// story, until the screensaver stops. So these keys are never saved or loaded, and once true they
+// stay true: an episode cut short does not take them away again (abandonEpisode).
+const ARRIVALS = ['forest_met', 'goldfish'];
+function saveState(s) {
+  const values = Object.assign({}, s.values);
+  for (const k of ARRIVALS) delete values[k];
+  store.set(STATE_KEY, JSON.stringify(Object.assign({}, s, { values })));
+}
 
 // Bookkeeping kept next to the story state: how many episodes have played,
 // and for each episode how often it played and when it last did.
@@ -47,8 +58,8 @@ function loadState() {
   try { s = JSON.parse(store.get(STATE_KEY) || 'null'); } catch (e) { s = null; }
   const f = freshState();
   if (!s || s.v !== 1) return f;
-  // Islands saved before Forest had a debut already know him: he has been there all along.
-  if (s.values && s.values.forest_met === undefined && (s.episodes || 0) > 0) s.values.forest_met = true;
+  // each run starts without Forest and the goldfish, whatever an older save says (see ARRIVALS)
+  if (s.values) for (const k of ARRIVALS) delete s.values[k];
   // Saves from before everyday activities counted "last" in all episodes, not per kind: start that afresh.
   if (!s.kinds) s.last = {};
   return { v: 1, values: Object.assign(f.values, s.values), episodes: s.episodes || 0, played: s.played || {}, last: s.last || {}, recent: s.recent || [],
@@ -86,7 +97,7 @@ function initialState() {
   // read the old damage back from storage. ?state=island_damage:50 still starts on a damaged island.
   if (!/(^|,)\s*island_damage\s*:/.test(STATE_PARAM || '') && s.values.island_damage) {
     s.values.island_damage = 0;
-    if (SAVES) store.set(STATE_KEY, JSON.stringify(s));
+    if (SAVES) saveState(s);
   }
   return s;
 }
@@ -206,6 +217,7 @@ function finishEpisode(ep) {
   const changes = pendingChanges; pendingChanges = []; valuesAtStart = null;
   const s = SAVES ? loadState() : story;
   if (SAVES) for (const [key, change] of changes) applyChange(s.values, key, change);
+  for (const k of ARRIVALS) s.values[k] = !!W.state[k];   // this run's, never read back from storage
   s.episodes++;
   const kind = kindOf(ep);
   s.kinds[kind] = (s.kinds[kind] || 0) + 1;
@@ -217,7 +229,7 @@ function finishEpisode(ep) {
   s.recent = [ep.id, ...s.recent.filter(id => id !== ep.id)].slice(0, 6);
   if (typeof soreSeatTick === 'function') soreSeatTick(ep, s.values);   // a bee-stung behind heals one story at a time (wildlife.js)
   if (SAVES) {
-    store.set(STATE_KEY, JSON.stringify(s));
+    saveState(s);
     Object.assign(story, s); W.state = story.values;
   }
 }
@@ -228,7 +240,10 @@ let episodeStart = 0;
 const lasted = {};   // how long each episode took last time (s), so a wait is filled with things that fit
 function abandonEpisode() {
   pendingChanges = [];
+  // ...except an arrival: once Forest or the goldfish has turned up, they stay (see ARRIVALS)
+  const arrived = ARRIVALS.filter(k => W.state[k]);
   if (valuesAtStart) { story.values = W.state = valuesAtStart; valuesAtStart = null; }
+  for (const k of arrived) W.state[k] = true;
 }
 
 /* ------------------------------------------------------------ scheduler */
@@ -274,6 +289,9 @@ function usesForest(ep) {
   if (!forestCast.has(ep)) forestCast.set(ep, JSON.stringify(ep.script || []).includes('"forest"'));
   return forestCast.get(ep);
 }
+// The goldfish's stories ask for it ("requires": { "goldfish": true }); the one that brings it sets it.
+const usesGoldfish = ep => !!(ep.requires && ep.requires.goldfish === true);
+const bringsGoldfish = ep => JSON.stringify(ep.script || []).includes('"goldfish":true');
 const HOLIDAY_REST = 6;
 function whyNot(ep) {
   if (ep.calendar && holidayEpisode() !== ep) return 'only on its day (holidays.js)';
