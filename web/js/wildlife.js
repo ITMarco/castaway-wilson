@@ -7,7 +7,9 @@
      butterfly   flutters across the beach (day, everyday life only)
      hermit      a hermit crab scuttling over the sand; it pulls into its shell when Wilson is close
      fireflies   a little cloud of blinking lights round the palm (night, everyday life only)
-     whale       surfaces far out, blows, and shows its flukes as it dives
+     whale       surfaces far out or (half the time) close in, blows a column of spray from its
+                 blowhole, and shows its flukes as it dives
+     pod         a pod of four to seven dolphins leaping past one after another (day)
      turtle      a sea turtle's head and shell breaking the surface for a while
      flyfish     a few flying fish skipping over the waves (day)
      flock       a V of birds high up (day)
@@ -30,6 +32,8 @@
      raincloud   a rain cloud for a passing shower (move it; tweak "rain" 0..1: it rains under it,
                  on sand, sea and Wilson alike; "size")
      rainbow     a rainbow over the sea; tweak "show" (0..1)
+     pod         a pod of dolphins for a story: tweak "play": "come" (leaping in from the left towards
+                 the island, about 20 s) or "go" (leaping away to the left)
      whale       the whale for a story: tweak "play": "surface" with "at" (an x such as "L+60"),
                  optionally "depth" (0 the horizon .. 1 the near sea, default 0.45) and "size" (default
                  2.2). It surfaces, blows and dives. (Set depth and size before play: numbers ease.)
@@ -166,9 +170,18 @@ addVisitor({
 /* ---------------------------------------------------------------- the whale */
 // t runs the show: 0-2.4 the back rolls up, 1.2 it blows, 2.4-4 under, 4.4-6.6 the flukes go up
 // and slide under. k sizes it (far out small), y its waterline.
+// Where the blowhole is now: just ahead of the middle of the back as it rolls forward.
+const blowhole = v => ({ x: v.x + v.dir * ((v.t / 3.6 - 0.5) * 6 + 2.6) * v.k, y: v.y - 2.4 * v.k * Math.sin(clamp(v.t / 3.6, 0, 1) * Math.PI) });
 function whaleShow(v, dt) {
   const was = v.t; v.t += dt;
-  if (was < 1.2 && v.t >= 1.2) for (let i = 0; i < 26; i++) wildDots.push({ k: 'spout', x: v.x + (rnd() - 0.5) * 0.8 * v.k, y: v.y - 2 * v.k, vx: (rnd() - 0.5) * 6 * v.k, vy: -lerp(16, 28, rnd()) * v.k, g: 22 * v.k, life: 1.8, max: 1.8, r: 0.9 * v.k });
+  // the blow: a column of spray straight up out of the blowhole for most of a second, opening into
+  // a misty cloud that drifts and fades; a WHOOSH of foam at the bottom
+  if (v.t > 1 && v.t < 1.8) {
+    const b = blowhole(v);
+    for (let n = dt * 70; n > 0; n--) if (n >= 1 || rnd() < n)
+      wildDots.push({ k: 'spout', x: b.x + (rnd() - 0.5) * 0.6 * v.k, y: b.y, vx: (rnd() - 0.5) * 5 * v.k, vy: -lerp(20, 32, rnd()) * v.k, g: 18 * v.k, drag: 1.4, life: lerp(1.4, 2.2, rnd()), max: 2.2, r: 0.55 * v.k, grow: 2.2 });
+  }
+  if (was < 1 && v.t >= 1) { const b = blowhole(v); for (let i = 0; i < 8; i++) wildDots.push({ k: 'spout', x: b.x, y: b.y + 0.5, vx: (rnd() - 0.5) * 14 * v.k, vy: -lerp(2, 6, rnd()) * v.k, g: 12 * v.k, life: 0.8, max: 0.8, r: 0.5 * v.k, grow: 1 }); }
   if (was < 4.4 && v.t >= 4.4) fx('splash', { x: v.x - v.dir * 6 * v.k, y: v.y });
   return v.t < 7.2;
 }
@@ -181,6 +194,7 @@ function drawWhale(ctx, C, v) {
     inked(ctx, () => scaled(ctx, v.x + d * (roll - 0.5) * 6 * k, v.y + (1 - up) * 3 * k, () => {
       ctx.scale(d, 1);
       ell(ctx, 0, 1.2, 7.5, 3 * up + 0.2, body);
+      if (!INK && up > 0.3) { ell(ctx, 2.6, -1.6 * up, 0.5, 0.18, dim(body, 0.4)); ell(ctx, 0, 1.6, 6.8, 0.6, belly); }
       shape(ctx, body, c => { c.moveTo(-3.6 + roll * 3, -1.1 * up); c.lineTo(-2.6 + roll * 3, -2.6 * up); c.lineTo(-1.6 + roll * 3, -1.4 * up); c.closePath(); });
       if (!INK) ell(ctx, 1.5, -0.9 * up, 3, 0.4 * up, 'rgba(255,255,255,0.18)');
     }, k));
@@ -199,10 +213,44 @@ function drawWhale(ctx, C, v) {
 }
 addVisitor({
   kind: 'whale', weight: 1.1,
-  spawn: (dir) => { const depth = lerp(0.05, 0.35, rnd()); return { x: seaX(), y: seaY(depth), k: lerp(1, 1.8, depth / 0.35), dir, t: 0, n: 1 + (rnd() < 0.5 ? 1 : 0), life: 40 }; },
+  spawn: (dir) => {
+    // far out, or (half the time) close in: big, and you see it blow
+    const near = rnd() < 0.5, depth = near ? lerp(0.4, 0.7, rnd()) : lerp(0.05, 0.35, rnd());
+    return { x: seaX(), y: seaY(depth), k: near ? lerp(2.4, 3.2, rnd()) : lerp(1, 1.8, depth / 0.35), dir, t: 0, n: 1 + (rnd() < 0.6 ? 1 : 0), life: 40 };
+  },
   update(v, dt) { if (!whaleShow(v, dt)) { if (--v.n > 0) { v.t = -2; v.x += v.dir * 14 * v.k; } else v.life = 0; } },
   draw: drawWhale
 });
+
+/* ---------------------------------------------------------------- a pod of dolphins */
+// Four to seven dolphins leaping along one after another, out in the open sea (never over the sand).
+const POD_DEF = {
+  kind: 'pod', weight: 1.6, night: false,
+  spawn(dir, x0_, depthAt) {
+    const edge = Math.min(ISLAND.x - ISLAND.rx - 25, view.right - 30), depth = depthAt ?? lerp(0.15, 0.6, rnd()), k = lerp(0.6, 1.15, depth / 0.6);
+    const x0 = x0_ ?? (dir > 0 ? view.left - 10 : edge), x1 = dir > 0 ? edge : view.left - 20;
+    const n = 4 + Math.floor(rnd() * 4);
+    return { x: x0, x0, x1, dir, k, water: seaY(depth), t: 0, fins: Array.from({ length: n }, (_, i) => ({ dx: -dir * (i * 13 + rnd() * 6) * k, dy: (rnd() - 0.5) * 6, off: i * 0.45 + rnd() * 0.3, big: rnd() < 0.3 })), life: 60 };
+  },
+  update(v, dt) {
+    v.t += dt; v.x += v.dir * 9 * v.k * dt;
+    for (const f of v.fins) {
+      const hop = (v.t - f.off) / 1.1, fr = hop - Math.floor(hop), py = f.y ?? v.water;
+      f.x = v.x + f.dx + v.dir * fr * 9 * v.k; f.y = v.water + f.dy * v.k * 0.3 + 2 * v.k - Math.sin(fr * Math.PI) * (f.big ? 9 : 6) * v.k;
+      f.ang = Math.cos(fr * Math.PI) * -0.9; f.phase = v.t * 12;
+      if (hop > 0 && (py - v.water) * (f.y - v.water) < 0) fx('splash', { x: f.x, y: v.water + f.dy * v.k * 0.3 });
+    }
+    if ((v.x1 - (v.x - v.fins.length * 15 * v.k * v.dir)) * v.dir < 0) v.life = 0;
+  },
+  draw(ctx, C, v) {
+    for (const f of v.fins) {
+      if (f.x == null || (v.t - f.off) < 0) continue;
+      if (v.dir > 0 ? f.x > v.x1 : f.x < view.left - 15) continue;   // it has dived out of sight by the island
+      drawDolphin(ctx, C, { x: f.x, y: f.y, dir: v.dir, ang: f.ang, phase: f.phase, k: v.k, water: v.water + f.dy * v.k * 0.3 });
+    }
+  }
+};
+addVisitor(POD_DEF);
 
 /* ---------------------------------------------------------------- the sea turtle */
 function drawTurtleSwim(ctx, C, x, y, dir, k, show) {
@@ -355,6 +403,7 @@ function updateWildDots(dt) {
   for (let i = wildDots.length - 1; i >= 0; i--) {
     const p = wildDots[i]; p.life -= dt;
     p.vy += (p.g || 0) * dt; p.x += p.vx * dt; p.y += p.vy * dt;
+    if (p.drag) { const f = Math.max(0, 1 - p.drag * dt); p.vx *= f; p.vy *= f; }
     if (p.k === 'leaf') { p.rot += dt * 4; p.vy = Math.sin(W.t * 3 + i) * 6; }
     if (p.k === 'honey' && p.y >= p.floor) { p.life = 0; if (p.into) p.into(); }
     if (p.life <= 0) wildDots.splice(i, 1);
@@ -364,7 +413,7 @@ function drawWildDots(ctx, C, back) {
   for (const p of wildDots) {
     if ((p.k === 'spout') !== back) continue;
     const a = clamp(p.life / (p.max || 1), 0, 1);
-    if (p.k === 'spout') { ctx.globalAlpha = 0.8 * a; ell(ctx, p.x, p.y, p.r, p.r, night() ? '#b8c6e0' : '#f4fbff'); ctx.globalAlpha = 1; }
+    if (p.k === 'spout') { const r = p.r * (1 + (1 - a) * (p.grow || 0)); ctx.globalAlpha = 0.75 * a; ell(ctx, p.x, p.y, r, r, night() ? '#b8c6e0' : '#f4fbff'); ctx.globalAlpha = 1; }
     else if (p.k === 'sand') { ctx.globalAlpha = a; ell(ctx, p.x, p.y, 0.4, 0.25, C.sandDark || '#c8a878'); ctx.globalAlpha = 1; }
     else if (p.k === 'honey') { ell(ctx, p.x, p.y, 0.45, 0.65, '#e8a018'); ell(ctx, p.x - 0.12, p.y - 0.2, 0.15, 0.2, '#fff0a0'); }
     else if (p.k === 'leaf') inked(ctx, () => { ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ell(ctx, 0, 0, 2.4, 0.6, night() ? '#2e5a34' : '#4f9a3c'); ctx.restore(); });
@@ -378,6 +427,7 @@ W.animals.swarm = { kind: 'swarm', visible: false, x: 0, y: 0, dir: 1, chase: fa
 W.animals.butterfly = { kind: 'butterfly', visible: false, x: 0, y: 0, dir: 1, perch: null, col: 0 };
 W.animals.raincloud = { kind: 'raincloud', visible: false, x: 0, y: 0, dir: 1, rain: 0, size: 1 };
 W.props.rainbow = { kind: 'rainbow', state: 'hidden', x: 0, y: 0, rot: 0, show: 0 };
+W.animals.pod = { kind: 'pod', visible: false, x: 0, y: 0, dir: 1, play: null, v: null };
 W.animals.whale = { kind: 'whale', visible: false, x: 0, y: 0, dir: 1, t: 0, k: 0.8, play: null };
 W.animals.turtle = { kind: 'turtle', visible: false, x: 0, y: 0, dir: 1, dig: 0, sink: 0, crawl: false, water: null, phase: 0 };
 W.props.nest = { kind: 'nest', state: 'hidden', x: 0, y: 0, rot: 0, eggs: 0, cover: 0, mound: 0, hatch: 0 };
@@ -397,6 +447,7 @@ function resetWildlife() {
   Object.assign(A.raincloud, { visible: false, rain: 0, size: 1 });
   Object.assign(P.rainbow, { state: 'hidden', show: 0 });
   Object.assign(A.whale, { visible: false, t: 0, play: null });
+  Object.assign(A.pod, { visible: false, play: null, v: null });
   Object.assign(A.turtle, { visible: false, dig: 0, sink: 0, crawl: false, water: null });
   Object.assign(P.nest, { state: 'hidden', eggs: 0, cover: 0, mound: 0, hatch: 0 });
   Object.assign(P.hatchlings, { state: 'hidden', go: 0 });
@@ -404,6 +455,7 @@ function resetWildlife() {
   P.shell.honey = 0;
   // once found, the hive stays in the palm, with a few bees about it
   if (W.state && W.state.hive) Object.assign(P.hive, { state: 'palm', buzz: 0.6 });
+  if (typeof resetWildlife2 === 'function') resetWildlife2();   // wildlife2.js
 }
 
 // Where the hive hangs: under a frond just left of the coconuts, swaying with the palm.
@@ -412,6 +464,7 @@ function hiveSpot() { const a = art(); return a.nut ? palmXf({ x: a.nut.x - 6.5,
 function updateWildlife(dt) {
   const P = W.props, A = W.animals, g = W.wilson;
   updateWildDots(dt);
+  if (typeof updateWildlife2 === 'function') updateWildlife2(dt);
   // his stung behind fades of its own accord, over a few minutes
   if (g.swell > 0 && !(current && current.id === 'honey-trap')) g.swell = Math.max(0, g.swell - dt / 400);
   const h = P.hive;
@@ -443,6 +496,11 @@ function updateWildlife(dt) {
   const w = A.whale;
   if (w.play === 'surface') { w.play = 'on'; w.t = 0; w.visible = true; w.x = typeof w.at === 'string' ? resolveX(w.at) : (w.at ?? seaX()); w.y = seaY(w.depth ?? 0.45); w.k = w.size ?? 2.2; }
   if (w.play === 'on' && !whaleShow(w, dt)) { w.play = null; w.visible = false; }
+  // the story pod: "come" leaps in from the left towards the island, "go" leaps away to the left
+  const pd = A.pod;
+  if (pd.play === 'come' || pd.play === 'go') { const edge = Math.min(ISLAND.x - ISLAND.rx - 25, view.right - 30);
+    pd.v = POD_DEF.spawn(pd.play === 'come' ? 1 : -1, pd.play === 'come' ? Math.max(view.left - 10, edge - 120) : null, 0.5); pd.visible = true; pd.play = 'on'; }
+  if (pd.v) { pd.v.life -= dt; POD_DEF.update(pd.v, dt); pd.x = pd.v.x; pd.y = pd.v.water; if (pd.v.life <= 0) { pd.v = null; pd.visible = false; } }
   const tu = A.turtle; tu.phase += dt * (tu.crawl ? 5 : 2);
   if (tu.visible && tu.dig > 0 && rnd() < dt * 20 * tu.dig) W.parts.push({ k: 'sand', x: tu.x - tu.dir * 5, y: tu.y - 1, vx: -tu.dir * lerp(10, 25, rnd()), vy: -lerp(15, 30, rnd()), g: 80, life: 1.2, max: 1.2 });
   const fl = P.flies;
@@ -563,6 +621,7 @@ function drawWildlifeBack(ctx, C) {
   const P = W.props, A = W.animals;
   if (P.rainbow.state !== 'hidden') drawRainbow(ctx, P.rainbow.x, P.rainbow.r || 60, P.rainbow.show);
   if (A.whale.visible) drawWhale(ctx, C, A.whale);
+  if (A.pod.v) POD_DEF.draw(ctx, C, A.pod.v);
   drawWildDots(ctx, C, true);
 }
 // After the palm and before Wilson: the hive in the crown, the nest in the sand, the turtle.
@@ -571,6 +630,7 @@ function drawWildlifeMid(ctx, C) {
   drawNest(ctx, C);
   drawTurtle(ctx, C, W.animals.turtle);
   drawHatchlings(ctx, C);
+  if (typeof drawWildlife2Mid === 'function') drawWildlife2Mid(ctx, C);
 }
 // In front of Wilson: bees, butterflies, fireflies, honey, the rain cloud, his sore behind.
 function drawWildlifeFront(ctx, C) {
@@ -590,6 +650,7 @@ function drawWildlifeFront(ctx, C) {
   }
   const rc = A.raincloud;
   if (rc.visible) { if (rc.rain > 0) drawRainCurtain(ctx, rc.x + 1.5 * rc.size, rc.y + 4 * rc.size, 22 * rc.size, GROUND + 3, rc.rain, -1); drawRainCloud(ctx, rc.x, rc.y, rc.size); }
+  if (typeof drawWildlife2Front === 'function') drawWildlife2Front(ctx, C);
   drawWildDots(ctx, C, false);
 }
 function drawVisitorsFront(ctx, C) { for (const v of W.visitors) if (v.def && v.def.front) v.def.draw(ctx, C, v); }

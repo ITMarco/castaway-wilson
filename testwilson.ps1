@@ -31,7 +31,9 @@ param(
         'message-in-a-bottle', 'storm-night', 'seagull-heist', 'the-upgrade', 'fishing-ethics',
         'coconut-snack', 'exercise', 'stargazing', 'palm-shade', 'watch-the-waves', 'moonlit-doze',
         'christmas-day', 'new-years-eve', 'bottle-help', 'bottle-deja-vu', 'trick-or-treat', 'kings-day',
-        'honey-trap', 'butterfly', 'passing-shower', 'fireflies', 'whale-watching', 'turtle-night', 'turtle-dash')]
+        'sinterklaas', 'easter-eggs', 'valentine', 'carnival', 'april-fools', 'midsummer', 'heatwave', 'autumn-storm', 'nye-evening',
+        'leap-day', 'st-maarten', 'liberation-day', 'pancake-day', 'mothers-day', 'fathers-day', 'friday-13', 'spring-cleaning', 'back-to-school',
+        'honey-trap', 'butterfly', 'passing-shower', 'fireflies', 'whale-watching', 'turtle-night', 'turtle-dash', 'dolphin-volley', 'gone-with-the-wind', 'pelican-brief', 'shell-game', 'full-house', 'turtle-taxi')]
     [string]$Episode,
 
     # 'fresh' (a brand-new island, the default) or values such as "island_damage:50,crabs:hostile".
@@ -57,8 +59,8 @@ param(
     [string]$Variant,
 
     # Send this passer-by first (weather and wildlife): butterfly, hermit, fireflies, whale, turtle,
-    # flyfish, flock, meteor, shower, gust, gull, dolphin, plane.
-    [ValidateSet('butterfly', 'hermit', 'fireflies', 'whale', 'turtle', 'flyfish', 'flock', 'meteor', 'shower', 'gust', 'gull', 'dolphin', 'plane')]
+    # flyfish, flock, meteor, shower, gust, pod, gull, dolphin, plane.
+    [ValidateSet('butterfly', 'hermit', 'fireflies', 'whale', 'turtle', 'flyfish', 'flock', 'meteor', 'shower', 'gust', 'pod', 'jelly', 'starfish', 'thunder', 'fog', 'mirage', 'waders', 'octopus', 'waterspout', 'migrants', 'gull', 'dolphin', 'plane')]
     [string]$Visitor,
 
     # Fast-forward, 0.25 to 8.

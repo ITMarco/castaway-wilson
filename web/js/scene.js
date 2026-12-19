@@ -68,6 +68,7 @@ function bubbleAnchor(who) {
   }
   if (who === 'goldfish' || who === 'mermaid' || who === 'gull' || who === 'gull2') return fishBubbleAnchor(who);
   const kb = kidsBubble(who); if (kb) return kb;
+  if (who === 'chick') { const c = W.animals.chick; return { x: c.x, y: c.y - 5, d: c.dir || 1 }; }
   if (who === 'ranger') { const r = W.animals.ranger; return { x: r.x + (r.dir || 1) * 1, y: r.y - 40 * RANGER_K, d: r.dir || 1 }; }
   const r = W.wilson.rig; return { x: r.head.x, y: r.head.y - 4 * WILSON_SCALE, d: r.front ? 1 : r.d };
 }
@@ -212,6 +213,7 @@ function drawBubbles(ctx, C, t, skin) {
       }
       else if (drawXmasIcon(ctx, b, t)) { /* xmas.js */ }
       else if (drawKingsdayIcon(ctx, b, t)) { /* kingsday.js */ }
+      else if (drawSeasonsIcon(ctx, b, t, C)) { /* seasons.js */ }
       else if (drawGoldfishIcon(ctx, b, t)) { /* goldfish.js */ }
       else if (drawGoldfish2Icon(ctx, b, t)) { /* goldfish2.js */ }
       else if (drawWildlifeIcon(ctx, b, t)) { /* wildlife.js */ }

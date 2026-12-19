@@ -40,6 +40,8 @@ Object.assign(ANIMS, {
   hoist: t => ({ armL: 2.9 + 0.05 * Math.sin(t * 9), armR: 3.05 + 0.05 * Math.sin(t * 9 + 1), bendL: 0.2, bendR: 0.2, lean: -0.12, lift: 0.6, head: 0.35, mouth: 'flat' })
 });
 
+SITTING.push('drinkSit');   // so rise and the stash know he is sitting
+
 /* ------------------------------------------------------------ the flag on the palm */
 // In the palm frame (as xmas.js): where the pole is lashed to the trunk, and its angle and length.
 const NLFLAG = { y: -22, ang: -2.62, len: 38, hoistAt: 0.4, drop: 14 };
@@ -83,7 +85,8 @@ function drawNlFlag(ctx, C) {
     band(0, 1 / 3 + 0.01, N(NL.red)); band(1 / 3, 2 / 3 + 0.01, N(NL.white)); band(2 / 3, 1, N(NL.blue));
     // a little shade in the folds
     ctx.globalAlpha = 0.18; for (let i = 0; i < 4; i++) { const u = 0.15 + i * 0.25, q0 = pt(u, 0), q1 = pt(u, 1); curve(ctx, 1.1, '#000000', c => { c.moveTo(q0.x, q0.y); c.lineTo(q1.x, q1.y); }); } ctx.globalAlpha = 1;
-    // the wimpel: a long orange pennant from the tip, streaming out and down
+    // the wimpel: a long orange pennant from the tip, streaming out and down (not on 5 May: "wimpel": false)
+    if (p.wimpel !== false) {
     const W2 = 30 * un;
     const wp = (u, side) => {
       const w = Math.sin(W.t * (5 + wind * 4) - u * 6) * (0.5 + 2.4 * u) * (0.4 + wind);
@@ -95,6 +98,7 @@ function drawNlFlag(ctx, C) {
     ctx.closePath();
     if (INK_W > 0) { ctx.strokeStyle = INK_COL; ctx.lineWidth = INK_W * 2; ctx.stroke(); }
     ctx.fillStyle = N(NL.orange); ctx.fill();
+    }
   }
   // the pole, a white-and-red striped flagpole with a gold knob, and the rope lashing it to the trunk
   line(ctx, P.base.x, P.base.y, tip.x, tip.y, 1.1, INK_W > 0 ? INK_COL : '#000');

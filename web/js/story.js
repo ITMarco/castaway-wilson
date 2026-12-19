@@ -104,7 +104,9 @@ W.state = story.values;
 //   "unplayed": "id" or [...]        those episodes have never played
 // Some keys are facts about the world rather than story state:
 //   "time": "day"/"night", "tide": "high"/"low", "season": "winter"/"spring"/"summer"/"autumn",
-//   "holiday": "christmas"/"newyear"/"halloween"/"valentine"/"kingsday"/"none", "month": 1..12
+//   "holiday": "christmas"/"newyear"/"halloween"/"valentine"/"kingsday"/"sinterklaas"/"easter"/
+//   "carnival"/"pancake"/"aprilfools"/"midsummer"/"leapday"/"stmaarten"/"liberation"/"mothersday"/
+//   "fathersday"/"spring"/"school"/"friday13"/"none", "month": 1..12
 // And "chance": 0.3 passes that often (use it in "if" blocks for variety, not in "requires").
 // "variant": "name" labels an "if" for testing: with ?variant=name in the URL that branch is taken
 // (and every other labelled one skipped) whatever its chance; without it, "variant" is ignored.
@@ -117,11 +119,43 @@ function kingsDay(d) {
   const day = new Date(d.getFullYear(), 3, 27).getDay() === 0 ? 26 : 27;
   return d.getDate() >= day - 7 && d.getDate() <= day;
 }
+// More days for seasonal stories (seasons.js). Easter by the Gregorian computus; Carnival (carnaval)
+// runs from the Saturday to the Tuesday before Ash Wednesday, 46 days before Easter.
+function easterSunday(y) {
+  const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3);
+  const h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const month = Math.floor((h + l - 7 * m + 114) / 31), day = ((h + l - 7 * m + 114) % 31) + 1;
+  return new Date(y, month - 1, day);
+}
+// The nth Sunday of a month (n from 1), for Mother's Day (2nd Sunday of May) and Father's Day (3rd of June).
+function nthSunday(y, m, n) { const first = new Date(y, m - 1, 1), d = 1 + (7 - first.getDay()) % 7; return new Date(y, m - 1, d + 7 * (n - 1)); }
+function seasonalHoliday(d) {
+  const m = d.getMonth() + 1, day = d.getDate(), y = d.getFullYear();
+  const at = new Date(y, m - 1, day), days = o => Math.round((at - o) / 864e5);
+  const e = days(easterSunday(y));
+  if (e >= -2 && e <= 1) return 'easter';            // Good Friday to Easter Monday
+  if (m === 2 && day === 29) return 'leapday';
+  if (e === -47) return 'pancake';                   // Shrove Tuesday: pancakes (the last day of carnival)
+  if (e >= -50 && e <= -48) return 'carnival';       // Saturday to Monday before Ash Wednesday
+  if ((m === 11 && day >= 20) || (m === 12 && day <= 5)) return 'sinterklaas';   // from the steamboat to pakjesavond
+  if (m === 2 && day >= 10 && day <= 14) return 'valentine';
+  if (m === 4 && day === 1) return 'aprilfools';
+  if (m === 11 && (day === 10 || day === 11)) return 'stmaarten';               // Sint Maarten, the evening of the 11th
+  if (m === 5 && day === 5) return 'liberation';                                // Bevrijdingsdag
+  const mum = days(nthSunday(y, 5, 2)), dad = days(nthSunday(y, 6, 3));
+  if (mum >= -2 && mum <= 0) return 'mothersday';                               // the weekend up to the Sunday
+  if (dad >= -2 && dad <= 0) return 'fathersday';
+  if (m === 6 && day >= 20 && day <= 24) return 'midsummer';
+  if (m === 3 && (day === 20 || day === 21)) return 'spring';                    // the first day of spring
+  if (m === 9 && day <= 7 && d.getDay() >= 1 && d.getDay() <= 5) return 'school';   // the first school week
+  if (day === 13 && d.getDay() === 5) return 'friday13';
+  return 'none';
+}
 function facts() {
   const d = today(), m = d.getMonth() + 1, day = d.getDate();
   const season = [0, 'winter', 'winter', 'spring', 'spring', 'spring', 'summer', 'summer', 'summer', 'autumn', 'autumn', 'autumn', 'winter'][m];
   const holiday = (m === 12 && day >= 18 && day <= 26) ? 'christmas' : ((m === 12 && day === 31) || (m === 1 && day === 1)) ? 'newyear'
-    : (m === 10 && day >= 25) ? 'halloween' : (m === 2 && day === 14) ? 'valentine' : kingsDay(d) ? 'kingsday' : 'none';
+    : (m === 10 && day >= 25) ? 'halloween' : kingsDay(d) ? 'kingsday' : seasonalHoliday(d);
   return { time: desiredTime(), tide: currentTide(), season, holiday, month: m };
 }
 const FACT_KEYS = ['time', 'tide', 'season', 'holiday', 'month'];
@@ -232,6 +266,7 @@ function usesForest(ep) {
   if (!forestCast.has(ep)) forestCast.set(ep, JSON.stringify(ep.script || []).includes('"forest"'));
   return forestCast.get(ep);
 }
+const HOLIDAY_REST = 6;
 function whyNot(ep) {
   if (ep.calendar && holidayEpisode() !== ep) return 'only on its day (holidays.js)';
   if (ep.time && ep.time !== desiredTime()) return 'wrong time of day';
@@ -244,7 +279,9 @@ function whyNot(ep) {
     if (prev && prev.saga === ep.saga) return 'saga just played';
   }
   if (!conditionHolds(ep.requires)) return 'requirements not met';
-  const kind = kindOf(ep), rest = Math.min(ep.rest ?? 2, EPISODES.filter(o => kindOf(o) === kind).length - 1);
+  // a story for a special day comes back at most every HOLIDAY_REST stories, however heavily it is weighted
+  const minRest = ep.requires && ep.requires.holiday ? HOLIDAY_REST : 0;
+  const kind = kindOf(ep), rest = Math.min(Math.max(ep.rest ?? 2, minRest), EPISODES.filter(o => kindOf(o) === kind).length - 1);
   if (story.last[ep.id] != null && (story.kinds[kind] || 0) - story.last[ep.id] < rest) return 'resting';
   return null;
 }
