@@ -19,6 +19,7 @@
     .\testwilson.ps1 -Lint                           # episode lint report (add -Episode for one story)
     .\testwilson.ps1 -Mask -Episode special-delivery # the story with the island's sand mask shown
     .\testwilson.ps1 -Episode stroll -Visitor whale   # a whale passes by first
+    .\testwilson.ps1 -Episode nap -Lens              # rain on the screen, whatever the weather
 #>
 [CmdletBinding()]
 param(
@@ -108,7 +109,10 @@ param(
     [switch]$Lint,
 
     # Play as normal with the island's sand mask over the scene: land in red, swimmers as dots.
-    [switch]$Mask
+    [switch]$Mask,
+
+    # Rain on the screen from the start, whatever the weather (a downpour wets it by itself).
+    [switch]$Lens
 )
 
 $ErrorActionPreference = 'Stop'
@@ -159,6 +163,7 @@ if ($Now) { $query.now = $Now }
 if ($Gap -ge 0) { $query.gap = $Gap.ToString([Globalization.CultureInfo]::InvariantCulture) }
 if ($Variant) { $query.variant = $Variant }
 if ($Visitor) { $query.visitor = $Visitor }
+if ($Lens) { $query.lens = '1' }
 if ($Zoom -gt 0) { $query.zoom = $Zoom.ToString([Globalization.CultureInfo]::InvariantCulture) }
 
 $qs = ($query.GetEnumerator() | ForEach-Object { "$($_.Key)=$([uri]::EscapeDataString([string]$_.Value))" }) -join '&'

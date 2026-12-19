@@ -205,7 +205,7 @@ function updateWorld(dt) {
   updateShore(dt);
   updateFeast(dt); updateWreck(dt); updateGalleon(dt);
   updateAirdrop(dt);
-  updateSanta(dt); updateXmas(dt); updateGoldfish(dt); updateAdventures(dt); updateGoldfish2(dt); updateHalloween(dt); updateSeasons(dt); updateWildlife(dt);
+  updateSanta(dt); updateXmas(dt); updateGoldfish(dt); updateAdventures(dt); updateGoldfish2(dt); updateHalloween(dt); updateSeasons(dt); updateWildlife(dt); if (typeof updateLens === 'function') updateLens(dt);
   updateCig(dt);
   updateSky(dt);
   updateHolidays(dt);   // Christmas Day, New Year's Eve (holidays.js)

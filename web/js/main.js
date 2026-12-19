@@ -217,6 +217,7 @@ function render() {
     out.imageSmoothingEnabled = false;
     out.drawImage(low, 0, 0, low.width * v.px, low.height * v.px);
   }
+  drawLens(out);   // rain on the glass in a downpour (lens.js)
 }
 
 /* ------------------------------------------------------------- loop */
