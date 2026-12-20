@@ -283,12 +283,13 @@ function fishbowl(ctx, x, y, held) {
 }
 
 // What is behind the bowl seen through it (Marco, 12-19: Forest behind the bowl must show through it).
-// A round bowl of water is a lens: under the water line the scene behind is magnified and flipped
-// left to right, bulging most in the middle and squeezed at the sides, with a slow wobble from the
-// water; above it (air in the glass) it is only nudged by the curve of the glass. The water's own
+// A round bowl of water is a lens: under the water line the scene behind bulges a little, most in
+// the middle, with a slight wobble from the water; above it (air in the glass) it is only nudged by the curve of the glass. The water's own
 // colour is painted over it afterwards, so it is tinted too. Copied from the picture drawn so far,
 // so everything behind the bowl (Forest, Wilson, the palm, the sea) shows, in the pixel look too.
-const BOWL_MAG = 1.5, BOWL_MAG_Y = 1.12;
+// (Marco, 12-20: the first version flipped and blew it up; too much, he lost Forest's outline. Now the
+// bending is gentle: no flip, a mild bulge, so what is behind stays readable with its edges.)
+const BOWL_MAG = 1.14, BOWL_MAG_Y = 1.04;
 function bowlLens(ctx, x, cy, R, wl, t) {
   const m = ctx.getTransform(), cv = ctx.canvas, k = m.a;
   if (!(k > 0) || m.b || m.c) return;
@@ -313,10 +314,10 @@ function bowlLens(ctx, x, cy, R, wl, t) {
     for (let i = 0; i < n; i++) {
       const dx = px - pr + i * w, u = (dx + w / 2 - px) / pr;             // -1 .. 1 across the bowl
       const edge = Math.sqrt(Math.max(0, 1 - u * u));                     // the glass is thinner at the sides
-      const mag = lerp(1.05, BOWL_MAG, edge);
-      const srcX = px - u * pr / mag + Math.sin(t * 1.7 + u * 4) * 0.35 * k; // flipped (minus), with a wobble
+      const mag = lerp(1, BOWL_MAG, edge);
+      const srcX = px + u * pr / mag + Math.sin(t * 1.7 + u * 4) * 0.15 * k; // a gentle bulge, with a slight wobble
       const magY = lerp(1, BOWL_MAG_Y, edge), hh = pr / magY;
-      const srcY = py - hh + Math.sin(t * 2.1 + u * 3) * 0.25 * k;
+      const srcY = py - hh + Math.sin(t * 2.1 + u * 3) * 0.1 * k;
       ctx.drawImage(tmp, srcX - w / (2 * mag) - sx0, srcY - sy0, w / mag, hh * 2, dx, py - pr, w + 0.5, pr * 2);
     }
     ctx.restore();
