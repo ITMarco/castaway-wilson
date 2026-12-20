@@ -356,8 +356,9 @@ function drawParts(ctx, C, skin) {
     else if (p.k === 'rain') line(ctx, p.x, p.y - 1.6, p.x, p.y, 0.35, '#7fb6e8');
     else if (p.k === 'pour') {
       // a streak as long as the drop's motion blur, along the way it is falling
-      const L = p.len, col = W.time === 'night' ? '159,178,214' : '214,230,246';
-      line(ctx, p.x - p.vx * L, p.y - p.vy * L, p.x, p.y, lerp(0.18, 0.62, p.z * p.z), `rgba(${col},${p.a.toFixed(2)})`);
+      // (pours from a watering can or a little rain cloud carry no depth: drawn as near, solid drops)
+      const L = p.len ?? 0.03, z = p.z ?? 0.8, a = p.a ?? 0.8, col = W.time === 'night' ? '159,178,214' : '214,230,246';
+      line(ctx, p.x - p.vx * L, p.y - p.vy * L, p.x, p.y, lerp(0.18, 0.62, z * z), `rgba(${col},${a.toFixed(2)})`);
     } else if (p.k === 'plip') {
       const e = 1 - k, s = lerp(0.6, 1.6, p.z), col = W.time === 'night' ? '170,190,225' : '235,245,255';
       ctx.strokeStyle = `rgba(${col},${(0.55 * k).toFixed(2)})`; ctx.lineWidth = 0.15 + 0.12 * p.z;
