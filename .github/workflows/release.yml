@@ -141,8 +141,14 @@ jobs:
             gh release upload $env:TAG @assets --clobber
           }
           else {
-            # The release page is a download page, so it carries the line SignPath Foundation asks for.
-            $notes = "Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org). See the [code signing policy](https://github.com/${{ github.repository }}#code-signing-policy)."
+            # Signed through SignPath Foundation: the release page is a download page, so it carries the
+            # line they ask for. Unsigned: say so, with the SmartScreen way round.
+            if ('${{ vars.SIGNPATH_ORGANIZATION_ID }}') {
+              $notes = "Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org). See the [code signing policy](https://github.com/${{ github.repository }}#code-signing-policy)."
+            }
+            else {
+              $notes = "This release is not code-signed, so Windows SmartScreen may say ""Windows protected your PC"": click More info, then Run anyway. See the [code signing policy](https://github.com/${{ github.repository }}#code-signing-policy)."
+            }
             gh release create $env:TAG @assets --title "Castaway Wilson $env:TAG" --generate-notes --notes $notes
           }
           if ($LASTEXITCODE -ne 0) { throw "gh failed with exit code $LASTEXITCODE." }

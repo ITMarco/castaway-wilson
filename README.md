@@ -150,7 +150,7 @@ On top of all that, the island lives its own life: day and night follow the cloc
 
 You need Windows 10 or 11 (64-bit). You only do this once: after that the screensaver keeps itself up to date.
 
-> **Code signing:** this project uses the [SignPath Foundation](https://signpath.org) for code signing. Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org). Until the first signed release is out, Windows SmartScreen still warns (see below). Details: [Code signing policy](#code-signing-policy).
+> **Code signing:** releases are not code-signed (yet), so Windows SmartScreen shows "Windows protected your PC" the first time: click **More info**, then **Run anyway**. Every release is built by GitHub Actions straight from this repository. Details: [Code signing policy](#code-signing-policy).
 
 ### The easy way: the installer
 
@@ -240,8 +240,8 @@ The guide also holds the technical documentation: how the engine works, the full
 
 Releases are built from this repository by GitHub Actions (`.github/workflows/release.yml`) and nothing else.
 
-- Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org). *(Applied for; until it is approved, releases are unsigned and Windows SmartScreen will show its "Windows protected your PC" warning: More info, Run anyway.)*
-- Committers and reviewers: [ITMarco](https://github.com/ITMarco). Approver of every signed release: [ITMarco](https://github.com/ITMarco).
+- Releases are currently unsigned: a free open-source certificate (SignPath Foundation) was turned down for now because the project is still small, so Windows SmartScreen shows its "Windows protected your PC" warning: More info, Run anyway. The release pipeline can sign as soon as a certificate is available (see CONTRIBUTING.md).
+- Committers and reviewers: [ITMarco](https://github.com/ITMarco). Approver of every release: [ITMarco](https://github.com/ITMarco).
 - Privacy: this program does not send any information to other networked systems unless you ask it to. The one exception is the update check: once a day while the screensaver runs it asks the GitHub Releases API whether a newer version exists, and downloads it if so. You can switch that off in the screensaver settings.
 
 ## Licence
