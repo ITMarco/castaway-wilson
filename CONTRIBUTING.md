@@ -258,7 +258,7 @@ castawayEpisode({
 | `show`, `hide`, `wait` | | |
 | `together`, `then` | list of blocks | Run in parallel / in sequence |
 | `cloud` | `size`, `storm` (0..1), `rain` (0..1), `at` (a point, or `home`), `pop`, `icon`, `trail`, `for` | Works on the thought cloud of a `think` block with `"keep": true`: grow it, darken it, make it rain, send it off, pop it. `icon` swaps the picture in it; `"trail": true` keeps the puffs back to his head while it is loose (a dream) |
-| `weather` | `rain` (0..1), `dark` (0..1), `for` | A downpour over the whole scene; dark storms flash with lightning |
+| `weather` | `rain` (0..1), `dark` (0..1), `for` | A downpour over the whole scene: every drop at its own depth (near ones long, fast and thick, far ones short and thin, landing nearer the horizon, with a ring or splash where they land), the rain swelling and easing, heavier bands sweeping across, the wind gusting; dark storms flash with lightning |
 | `palm` | `dry` (0..1), `for` | The palm parches (straw-coloured, drooping) and recovers |
 | `flood` | `to` (island damage 0..100), `for` | The sea takes the island from the left, with splashes along the shore; pair it with a `set` of `island_damage` |
 | `grow` | `what`, `to` (0..1), `for` | A prop growing in place, such as the `sprout` or the `fire` |

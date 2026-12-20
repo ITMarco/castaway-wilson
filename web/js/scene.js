@@ -304,7 +304,13 @@ function updateParts(dt) {
       if (p.big) { if (p.k === 'drop') fx('splash', { x: p.x, y: p.floor }); else fx('dust', { x: p.x, y: p.floor }); }
       continue;
     }
-    if (p.life <= 0 || ((p.k === 'sand' || p.k === 'rain') && p.y > GROUND) || ((p.k === 'pour' || p.k === 'burst') && p.y > p.floor)) { P.splice(i, 1); continue; }
+    if (p.k === 'pour' && p.y > p.floor) {
+      P.splice(i, 1);
+      // where it lands: a ring on the sea (or a crown on the sand), only for the nearer drops
+      if (p.z > 0.2 && Math.random() < 0.6) P.push({ k: 'plip', x: p.x, y: p.floor, z: p.z, life: 0.32, max: 0.32, sand: onLand(p.x, p.floor) });
+      continue;
+    }
+    if (p.life <= 0 || ((p.k === 'sand' || p.k === 'rain') && p.y > GROUND) || (p.k === 'burst' && p.y > p.floor)) { P.splice(i, 1); continue; }
     if (p.vx !== undefined) { p.vy += (p.g || 0) * dt; p.x += p.vx * dt; p.y += p.vy * dt; }
     if (p.k === 'feather') p.x += Math.sin(W.t * 4 + p.ph) * 0.3;
     if (p.drag) { const f = Math.max(0, 1 - p.drag * dt); p.vx *= f; p.vy *= f; }
@@ -348,7 +354,16 @@ function drawParts(ctx, C, skin) {
     else if (p.k === 'dust' || p.k === 'sand') ell(ctx, p.x, p.y, 1.1 * K, 0.9 * K, C.sandDark);
     else if (p.k === 'feather') drawFeather(ctx, p, K, C);
     else if (p.k === 'rain') line(ctx, p.x, p.y - 1.6, p.x, p.y, 0.35, '#7fb6e8');
-    else if (p.k === 'pour') line(ctx, p.x + 0.7, p.y - 3.6, p.x, p.y, 0.3, W.time === 'night' ? '#9fb2d6' : '#c9ddf0');
+    else if (p.k === 'pour') {
+      // a streak as long as the drop's motion blur, along the way it is falling
+      const L = p.len, col = W.time === 'night' ? '159,178,214' : '214,230,246';
+      line(ctx, p.x - p.vx * L, p.y - p.vy * L, p.x, p.y, lerp(0.18, 0.62, p.z * p.z), `rgba(${col},${p.a.toFixed(2)})`);
+    } else if (p.k === 'plip') {
+      const e = 1 - k, s = lerp(0.6, 1.6, p.z), col = W.time === 'night' ? '170,190,225' : '235,245,255';
+      ctx.strokeStyle = `rgba(${col},${(0.55 * k).toFixed(2)})`; ctx.lineWidth = 0.15 + 0.12 * p.z;
+      if (p.sand) { for (const d of [-1, 0, 1]) line(ctx, p.x + d * 0.3 * s, p.y, p.x + d * (0.4 + e) * s, p.y - (1 - e * 0.6) * 1.2 * s * (d ? 0.7 : 1), 0.12 + 0.1 * p.z, `rgba(${col},${(0.6 * k).toFixed(2)})`); }
+      else { ctx.beginPath(); ctx.ellipse(p.x, p.y, (0.3 + e * 1.4) * s, (0.1 + e * 0.35) * s, 0, 0, TAU); ctx.stroke(); }
+    }
     else if (p.k === 'burst') line(ctx, p.x + 0.3, p.y - 4.5, p.x, p.y, 0.5, W.time === 'night' ? '#8fb0e0' : '#9ccaf2');
     else if (p.k === 'tear') ell(ctx, p.x, p.y, 0.55, 0.75, '#7fc4f5');
     else if (p.k === 'spray') ell(ctx, p.x, p.y, 0.7, 0.7, C.foam);
