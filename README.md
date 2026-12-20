@@ -202,7 +202,7 @@ The **Preview** button shows your choice right away. **Story picker** opens the 
 
 ### Pick a story yourself
 
-Don't feel like waiting hours for the crab to show up? Double-click **`CastawayWilson.exe`** (the `.exe`, not the `.scr`) in the folder you unpacked. A window opens with a menu of every story: click one and it plays, and the menu comes back when it is over. Pick a speed of **1x, 2x, 4x or 8x** for the impatient. Stories with more than one ending have small **force** buttons to choose which one. Keys: **M** opens or closes the menu, **1** to **4** set the speed, **N** skips. Whatever you play here is off the record: the island's memory is not changed.
+Don't feel like waiting hours for the crab to show up? Double-click **`CastawayWilson.exe`** (the `.exe`, not the `.scr`) in the folder you unpacked. A window opens with a menu of every story, sorted A to Z: click one and it plays, and the menu comes back when it is over. Pick a speed of **1x, 2x, 4x or 8x** for the impatient. Stories with more than one ending have small **force** buttons to choose which one. Keys: **M** opens or closes the menu, **1** to **4** set the speed, **N** skips. Whatever you play here is off the record: the island's memory is not changed.
 
 ### Updates
 

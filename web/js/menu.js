@@ -24,7 +24,10 @@ function buildMenu() {
       `<button type="button" class="chip" data-ep="${esc(ep.id)}" data-variant="${esc(v === 'other' ? 'none' : v)}">${esc(v)}</button>`).join('')}</span>` : '';
     return `<div class="ep"><button type="button" data-ep="${esc(ep.id)}"><span>${esc(ep.title || ep.id)}</span><small>${esc(ep.id)}${when}</small></button>${chips}</div>`;
   };
-  const specials = EPISODES.filter(ep => kindOf(ep) === 'special'), everyday = EPISODES.filter(ep => kindOf(ep) !== 'special');
+  // Each list A-Z by the title shown (case and accents ignored, "Day 2" before "Day 10"), so a story is easy to find.
+  const byTitle = (a, b) => String(a.title || a.id).localeCompare(String(b.title || b.id), undefined, { sensitivity: 'base', numeric: true });
+  const specials = EPISODES.filter(ep => kindOf(ep) === 'special').sort(byTitle);
+  const everyday = EPISODES.filter(ep => kindOf(ep) !== 'special').sort(byTitle);
   menuEl.querySelector('.box').innerHTML =
     `<h2>Pick a story</h2><div class="muted">Click a story to play it; the menu comes back when it ends. Small buttons force a branch. ` +
     `Keys: M menu · Esc close · 1-4 speed · N next. Test mode: nothing is saved.</div>` +
