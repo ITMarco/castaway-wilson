@@ -299,7 +299,16 @@ function drawClaus(ctx, C) {
 /* ------------------------------------------------------------ the goldfish bowl */
 function drawFishbowl(ctx, C) {
   const p = W.props.fishbowl, pr = W.props.present;
-  if (p.state !== 'hidden') fishbowl(ctx, p.x, p.y, p.state === 'held');
+  if (p.state !== 'hidden') {
+    if (p.water === true) {
+      // drifting in the sea (Something Fishy): it rides low, only the top of the glass above the
+      // water, bobbing, in a ring of foam; under the surface it shows faint through the sea
+      const C2 = COLORS[W.time] || C, bob = Math.sin(W.t * 2.2) * 0.45, y = p.y + bob, wl = p.y - BOWL_R * 0.75;
+      ctx.save(); ctx.beginPath(); ctx.rect(view.left, view.top, view.vw, wl - view.top); ctx.clip(); fishbowl(ctx, p.x, y, true); ctx.restore();
+      ctx.save(); ctx.beginPath(); ctx.rect(view.left, wl, view.vw, 40); ctx.clip(); ctx.globalAlpha = 0.35; fishbowl(ctx, p.x, y, true); ctx.restore();
+      ctx.globalAlpha = 0.8; ell(ctx, p.x, wl + 0.2, BOWL_R * 1.15, 0.9, C2.foam); ctx.globalAlpha = 1;
+    } else fishbowl(ctx, p.x, p.y, p.state === 'held');
+  }
   // rising up out of the present
   if (pr.state !== 'hidden' && pr.open && pr.bowl > 0.01) {
     const top = pr.y - 4.2 * PROP_SCALE;

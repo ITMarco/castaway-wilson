@@ -26,7 +26,7 @@ param(
     # The episode to start with. Leave it out to let the scheduler pick.
     [ValidateSet(
         'special-delivery', 'the-great-feast', 'the-drought', 'the-sun-returns', 'shovel-the-sea', 'bail-out', 'sand-by-moonlight', 'x-marks-the-spot',
-        'coconut-economy', 'washed-up', 'forest-kick', 'forest-dolphin', 'missed-the-boat',
+        'coconut-economy', 'washed-up', 'something-fishy', 'forest-kick', 'forest-dolphin', 'missed-the-boat',
         'stroll', 'ship-ahoy', 'nap', 'forest-chat', 'fishing', 'cookout', 'reading', 'beach-dig', 'smoke-break', 'happy-new-year', 'wifi-connection', 'timber', 'dressed-for-the-job', 'doctor-on-call', 'raft-fire', 'mermaid-sighting', 'green-thumb', 'crab-rematch', 'crab-best-of-three', 'santa-claus', 'xmas-palm', 'wrong-way-wilson', 'ghost-galleon',
         'the-great-escape', 'fish-out-of-water', 'the-rival', 'mermaid-connection', 'bowl-cam',
         'message-in-a-bottle', 'storm-night', 'seagull-heist', 'the-upgrade', 'fishing-ethics',
