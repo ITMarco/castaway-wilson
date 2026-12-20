@@ -164,16 +164,32 @@ function settleOnShore() {
 }
 
 /* ------------------------------------------------------------------ weather */
-// A downpour: long slanted streaks over the whole view, falling to somewhere between the horizon
-// and the bottom of the screen. Dark storms flash with lightning now and then.
+// A downpour, the way real rain looks: every drop at its own depth, so near ones are long, fast,
+// thick and see-through, far ones short, thin and slow, each landing at its own distance (far ones
+// near the horizon, near ones low on the screen) with a little splash. It doesn't fall evenly
+// either: the downpour swells and eases, heavier bands sweep across the view, and the wind gusts,
+// so the slant keeps changing and no two drops fall quite alike. Dark storms flash with lightning.
+function rainGust(t) { return 0.55 * Math.sin(t * 0.61) + 0.3 * Math.sin(t * 1.73 + 1.1) + 0.15 * Math.sin(t * 4.3 + 2.4); }
 function updateWeather(dt) {
-  const w = W.weather;
+  const w = W.weather, t = W.t;
   if (w.rain > 0) {
-    let n = w.rain * 260 * dt;
+    // the downpour swells and eases
+    const swell = 0.7 + 0.3 * Math.sin(t * 0.37) * Math.sin(t * 0.23 + 2) + 0.12 * Math.sin(t * 1.9);
+    let n = w.rain * 850 * swell * dt;
+    const wind = (w.wind || 0) + 0.12, gust = rainGust(t);
     while (n > 0) {
       if (n >= 1 || Math.random() < n) {
-        W.parts.push({ k: 'pour', x: view.left + Math.random() * (view.vw + 30), y: view.top - 6, vx: -26 - (w.wind || 0) * 120, vy: 150, g: 40, life: 2, max: 2,
-          floor: lerp(HORIZON, view.bottom, Math.random()) });
+        const x = view.left - 30 + Math.random() * (view.vw + 70);
+        // heavier bands of rain sweep across: skip some drops outside them
+        const band = 0.55 + 0.45 * Math.sin(x * 0.035 - t * 0.8) * Math.sin(x * 0.011 + t * 0.3 + 1);
+        if (Math.random() < band + 0.25) {
+          const z = Math.pow(Math.random(), 1.4);   // 0 far .. 1 near; more far drops than near
+          const vy = lerp(95, 230, z) * (0.85 + Math.random() * 0.3);
+          const vx = (-18 - wind * 120 - gust * 26 * (0.6 + z)) * (0.8 + Math.random() * 0.4) * (vy / 160);
+          W.parts.push({ k: 'pour', x, y: view.top - 4 - Math.random() * 14, vx, vy, g: 30, life: 3, max: 3, z,
+            len: lerp(0.012, 0.052, z * z) * (0.75 + Math.random() * 0.5), a: Math.min(0.9, lerp(0.42, 0.75, 1 - Math.abs(z - 0.45) * 1.2) * (0.65 + Math.random() * 0.5)),
+            floor: clamp(lerp(HORIZON + 1, view.bottom + 6, z) + (Math.random() - 0.5) * 10, HORIZON + 0.5, view.bottom + 8) });
+        }
       }
       n -= 1;
     }

@@ -27,15 +27,57 @@
 
 /* ================================================================= ambient */
 /* ---------------------------------------------------------------- jellyfish */
+// A jellyfish is mostly water: a see-through bell (brighter at its rim, where the light runs
+// through more jelly), four pale rings inside, frilly oral arms, and long fine tentacles. The
+// bell's pulse sends a wave down every tentacle, and the tentacles fade to nothing as they trail
+// off, the way they vanish into the water. The deeper the jelly, the more the sea swallows it.
 function drawJelly(ctx, x, y, k, t, col, a, water) {
-  const pulse = 0.5 + 0.5 * Math.sin(t * 2.4), n = night();
-  ctx.save(); ctx.globalAlpha = a * (n ? 0.5 : 0.6);
-  ctx.translate(x, y); ctx.scale(k, k);
-  // trailing tentacles, then the bell
-  ctx.strokeStyle = col; ctx.lineWidth = 0.25;
-  for (let i = -2; i <= 2; i++) { ctx.beginPath(); ctx.moveTo(i * 0.6, 0.6); for (let s = 1; s <= 5; s++) ctx.lineTo(i * 0.6 + Math.sin(t * 2 + s + i) * 0.5, 0.6 + s * 1.1); ctx.stroke(); }
-  ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(0, 0, 2.2 - pulse * 0.4, 1.5 + pulse * 0.3, 0, Math.PI, TAU); ctx.lineTo(2.2, 0.6); ctx.quadraticCurveTo(0, 1.2 - pulse * 0.4, -2.2, 0.6); ctx.closePath(); ctx.fill();
-  ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.beginPath(); ctx.ellipse(-0.6, -0.8, 0.8, 0.4, -0.3, 0, TAU); ctx.fill();
+  const ph = t * 2.4, pulse = 0.5 + 0.5 * Math.sin(ph), n = night();
+  const deep = clamp((y - water) / 7, 0, 1), fog = a * (n ? 0.75 : 1) * (1 - deep * 0.55);
+  const bw = 2.3 - pulse * 0.45, bh = 1.45 + pulse * 0.35, rimY = 0.55 - pulse * 0.15;
+  ctx.save(); ctx.translate(x, y); ctx.scale(k, k); ctx.lineCap = 'round';
+  // tentacles: a ring of eight round the rim, each a chain whose segments lag the one above
+  const N = 9;
+  for (let i = 0; i < 8; i++) {
+    const u = (i + 0.5) / 8 * 2 - 1, x0 = u * bw * 0.92, len = 1.05 + 0.25 * Math.sin(i * 7.3);
+    let px = x0, py = rimY;
+    for (let s = 1; s <= N; s++) {
+      const f = s / N, sway = Math.sin(ph - s * 0.75 + i * 1.7) * (0.12 + f * 0.55) + u * f * 0.6;
+      const nx = x0 + sway, ny = rimY + s * len * (1 - pulse * 0.08);
+      ctx.globalAlpha = fog * 0.55 * Math.pow(1 - f, 1.8);   // fades to nothing at the tip
+      ctx.strokeStyle = col; ctx.lineWidth = 0.22 * (1 - f * 0.6);
+      ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(nx, ny); ctx.stroke();
+      px = nx; py = ny;
+    }
+  }
+  // oral arms: four short frilly ribbons under the middle, also fading
+  for (let i = 0; i < 4; i++) {
+    const x0 = (i - 1.5) * 0.35; let px = x0, py = rimY - 0.2;
+    for (let s = 1; s <= 5; s++) {
+      const f = s / 5, nx = x0 + Math.sin(ph * 0.8 - s * 0.9 + i * 2.1) * (0.15 + f * 0.35), ny = rimY - 0.2 + s * 0.75;
+      ctx.globalAlpha = fog * 0.5 * Math.pow(1 - f, 1.4);
+      ctx.strokeStyle = col; ctx.lineWidth = 0.55 * (1 - f * 0.5) + Math.sin(s * 2 + ph) * 0.12;
+      ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(nx, ny); ctx.stroke();
+      px = nx; py = ny;
+    }
+  }
+  // the bell: nearly clear in the middle, denser towards the rim
+  const bell = () => { ctx.beginPath(); ctx.ellipse(0, 0, bw, bh, 0, Math.PI, TAU); ctx.lineTo(bw, rimY); ctx.quadraticCurveTo(0, rimY + 0.55 - pulse * 0.35, -bw, rimY); ctx.closePath(); };
+  const g = ctx.createRadialGradient(0, -bh * 0.1, 0.2, 0, 0, bw * 1.05);
+  g.addColorStop(0, mixHex(col, '#ffffff', 0.3)); g.addColorStop(0.65, col); g.addColorStop(1, mixHex(col, '#ffffff', 0.45));
+  ctx.globalAlpha = fog * (n ? 0.35 : 0.42); ctx.fillStyle = g; bell(); ctx.fill();
+  // the dome's edge catches the light; the open underside doesn't
+  ctx.globalAlpha = fog * 0.5; ctx.strokeStyle = mixHex(col, '#ffffff', 0.5); ctx.lineWidth = 0.16;
+  ctx.beginPath(); ctx.ellipse(0, 0, bw, bh, 0, Math.PI, TAU); ctx.lineTo(bw, rimY); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-bw, 0); ctx.lineTo(-bw, rimY); ctx.stroke();
+  // four horseshoe rings in a circle round the middle, seen at a slant through the bell
+  ctx.globalAlpha = fog * 0.32; ctx.strokeStyle = mixHex(col, '#ffffff', 0.15); ctx.lineWidth = 0.17;
+  for (let i = 0; i < 4; i++) {
+    const an = Math.PI / 4 + i * Math.PI / 2, cx = Math.cos(an) * bw * 0.32, cy = -bh * 0.42 + Math.sin(an) * bh * 0.16;
+    ctx.beginPath(); ctx.ellipse(cx, cy, 0.3, 0.17, 0, an + 0.6, an + 0.6 + TAU * 0.78); ctx.stroke();
+  }
+  // a soft sheen on top
+  ctx.globalAlpha = fog * 0.5; ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.ellipse(-bw * 0.35, -bh * 0.62, bw * 0.3, bh * 0.16, -0.35, 0, TAU); ctx.fill();
   ctx.restore();
   // where the bell breaks the surface: a ring
   if (y - 1.5 * k < water) { ctx.globalAlpha = 0.4 * a; ell(ctx, x, water + 0.2, 2.5 * k, 0.4 * k, '#e8f6ff'); ctx.globalAlpha = 1; }
